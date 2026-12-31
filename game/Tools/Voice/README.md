@@ -9,7 +9,8 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
 
 1. **Record** five tones: calm, cheerful, annoyed, upset and loudspeaker. Each is a short text to read in character.
 2. **Make**: every line is spoken in its tone (Chatterbox), checked by listening to it (Whisper), and tried up to three
-   times. Passenger lines are then shifted to six voices, from huge to tiny. Announcements get the loudspeaker effect.
+   times. Passenger lines are then shifted to six voices, from huge to tiny. Announcements get the loudspeaker effect. The recorded voice
+   itself is never used: even the closest one is shifted a little.
 3. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
 
 Only what has changed is made again. A new recording, a new text or a changed voice makes just the lines it affects.

@@ -45,6 +45,8 @@ namespace Wayc.Game
             parts.Add(upper, Capsule(1.16f, 2.32f, 30), new Vector3(0, .1f, 0), trousers, .1f).transform.localScale = new Vector3(girth * 1.12f, .72f, .8f * girth);
             parts.Add(upper, Cylinder(1.32f, .26f, 30), new Vector3(0, .02f, 0), Palette.Shadow, .3f).transform.localScale = new Vector3(girth, 1, .76f * girth);
             parts.Add(upper, Cylinder(.5f, 1, 20), new Vector3(0, 4.5f, 0), skin);
+            bool shirt = police || look.topStyle == TopStyle.Shirt;
+            if (shirt) AddCollarAndButtons(top, girth);
             if (police) parts.Add(upper, Cylinder(.24f, .08f, 6), new Vector3(.6f, 3f, -1.0f * girth), Palette.ToyOrange, .8f, new Vector3(80, 0, 0));
 
             float shoulder = 1.28f * Mathf.Lerp(1, girth, .8f);
@@ -61,13 +63,24 @@ namespace Wayc.Game
                 arms[i] = parts.Pivot(upper, new Vector3(side * shoulder, ShoulderHeight - HipHeight, 0));
                 parts.Add(arms[i], Capsule(.43f * limb, 2.1f), new Vector3(0, -.75f, 0), top, .1f);
                 forearms[i] = parts.Pivot(arms[i], new Vector3(0, -1.55f, 0));
-                parts.Add(forearms[i], Capsule(.34f * limb, 1.9f), new Vector3(0, -.65f, 0), police ? parts.OwnMaterial(top, .1f) : skin);
+                parts.Add(forearms[i], Capsule(.34f * limb, 1.9f), new Vector3(0, -.65f, 0), shirt ? parts.OwnMaterial(top, .1f) : skin);
                 parts.Add(forearms[i], Capsule(.36f, .95f), new Vector3(0, -1.65f, 0), skin);
             }
 
             head = parts.Pivot(upper, new Vector3(0, HeadHeight - HipHeight, -.1f));
             BuildHead(look, skin, police);
             Update();
+        }
+
+        private void AddCollarAndButtons(Color cloth, float girth)
+        {
+            Color fold = Color.Lerp(cloth, Color.white, .14f);
+            parts.Add(upper, Lathe(28, true, new Vector2(.5f, 0), new Vector2(.74f, -.06f), new Vector2(.62f, .42f), new Vector2(.5f, .42f)), new Vector3(0, 4.12f, 0), fold, .1f);
+            foreach (int side in new[] { -1, 1 })
+                parts.Add(upper, RoundedBox(.5f, .1f, .44f, .04f), new Vector3(side * .34f, 4.12f, -.62f), fold, .1f, new Vector3(-62, side * 24, side * 14));
+            // The front of the chest, from the collar down: height and how far out it is.
+            foreach (Vector2 at in new[] { new Vector2(3.5f, 1.2f), new Vector2(2.8f, 1.37f), new Vector2(2.1f, 1.41f), new Vector2(1.4f, 1.39f), new Vector2(.7f, 1.35f) })
+                parts.Add(upper, Cylinder(.075f, .06f, 12), new Vector3(0, at.x, -at.y * .74f * girth), Palette.Paper, .5f, new Vector3(90, 0, 0));
         }
 
         private void BuildHead(Appearance look, Material skin, bool police)

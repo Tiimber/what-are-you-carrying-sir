@@ -5,6 +5,7 @@ namespace Wayc.Rules
     public enum HairStyle { Bald, Buzz, Short, Quiff, SidePart, Fringe, Receding, Curly, Bob, Long, Bun }
     public enum BeardStyle { None, Stubble, Moustache, Goatee, Full }
     public enum GlassesStyle { None, Round, Square }
+    public enum TopStyle { TShirt, Shirt }
     public enum Headwear { None, Cap, CapBackwards, Beanie }
 
     /// <summary>
@@ -15,7 +16,7 @@ namespace Wayc.Rules
     [Serializable]
     public sealed class Appearance
     {
-        public const int SkinTones = 8, HairColours = 9, EyeColours = 5, ClothesColours = 10;
+        public const int SkinTones = 8, HairColours = 9, EyeColours = 5, ClothesColours = 11;
 
         public float height = 1, girth = 1;
         public float headWidth = 1, jawWidth = 1, chinLength = 1;
@@ -29,6 +30,7 @@ namespace Wayc.Rules
         public BeardStyle beard;
         public GlassesStyle glasses;
         public Headwear headwear;
+        public TopStyle topStyle;
         /// <summary>How deep the voice is. 1 is average, higher is lighter.</summary>
         public float voicePitch = 1;
 
@@ -49,7 +51,7 @@ namespace Wayc.Rules
                 beard = beardChance ? (BeardStyle)(1 + random.Index(Enum.GetValues(typeof(BeardStyle)).Length - 1)) : BeardStyle.None,
                 glasses = random.Chance(.3f) ? (GlassesStyle)(1 + random.Index(2)) : GlassesStyle.None,
                 headwear = random.Chance(.18f) ? (Headwear)(1 + random.Index(3)) : Headwear.None,
-                voicePitch = Around(.45f)
+                voicePitch = Around(.45f), topStyle = random.Chance(.3f) ? TopStyle.Shirt : TopStyle.TShirt
             };
         }
     }

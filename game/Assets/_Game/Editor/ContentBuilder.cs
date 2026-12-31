@@ -48,19 +48,27 @@ namespace Wayc.EditorTools
 
             ItemDefinition book = Item(ItemProps.Book(), "Book", V(1.4f, .34f, 2.05f));
 
-            var usual = new[] { (shirt, .55f, 4), (slippers, .4f, 1), (laptop, .6f, 1), (pills, .4f, 1), (clippers, .4f, 1), (soda, .35f, 1), (book, .45f, 1) };
+            ItemDefinition console = Item(ItemProps.GameConsole(), "Nontendo Glitch", V(2.46f, .32f, 1.04f));
+            ItemDefinition slight = Item(ItemProps.GameConsoleSlight(), "Nontendo Glitch Slight", V(2f, .26f, .88f));
+            ItemDefinition blameBoy = Item(ItemProps.BlameBoy(), "Nontendo Blame Boy", V(.9f, .34f, 1.48f));
+            ItemDefinition dualScream = Item(ItemProps.DualScream(), "Nontendo Dual Scream", V(1.32f, .18f, 1.5f));
+
+            var usual = new[] { (shirt, .55f, 4), (slippers, .4f, 1), (laptop, .6f, 1), (pills, .4f, 1), (clippers, .4f, 1), (soda, .35f, 1), (book, .45f, 1), (console, .1f, 1), (slight, .08f, 1), (blameBoy, .08f, 1), (dualScream, .08f, 1) };
             var reader = new[] { (shirt, .4f, 3), (slippers, .2f, 1), (laptop, .5f, 1), (pills, .3f, 1), (clippers, .4f, 1), (soda, .3f, 1), (book, 1f, 2) };
+            var gadgets = new[] { (laptop, 1f, 1), (laptop, .35f, 1), (console, .9f, 1), (slight, .3f, 1), (blameBoy, .45f, 1), (dualScream, .4f, 1), (shirt, .6f, 3), (slippers, .2f, 1), (pills, .2f, 1), (clippers, .2f, 1), (soda, .35f, 1), (book, 1f, 1) };
             var trouble = new[] { waterPistol, knife, pistol };
             PassengerDefinition anyone = Passenger("Anyone", usual, trouble, .6f);
             PassengerDefinition lars = Passenger("Lars Wide Mark", reader, trouble, .5f, "Norrlänning", "1980-12-31", "Modorööööv!", People.Lars,
-                new Book("ScrumBut - By the Book", "Rob Been"), new Book("Lé biblis", "Gott ze Almightie"));
+                new Book("ScrumBut - By the Book", "Mister Rob Bean"), new Book("Lé biblis", "Gott ze Almightie"));
+            PassengerDefinition rob = Passenger("Mister Rob Bean", gadgets, trouble, .3f, "Smålänning", "1983-03-31", "I made this :)", People.Robbin,
+                new Book("ScrumBut - By the Book", "Mister Rob Bean"), new Book("How we created itsGame", "Anbbin Ivepper"));
             PassengerDefinition javier = Passenger("Javier Baristo", reader, trouble, .5f, "Argentinian", "2005-06-04", "I like my coffee as my women, hot!", People.Javier,
                 new Book("I will be the greatest [INSERT SOMETHING HERE] ever!", "Dolan J Droumpf"), new Book("Tis but a scratch", "Montgomery P Y Thon"));
 
             var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/MalmoPuruts.asset");
             Set(airport, ("displayName", "Malmö Puruts Airport"), ("code", "MMP"), ("machineName", "Scan-o-Matic 1"));
 
-            BuildScene(airport, new[] { anyone, lars, anyone, javier, anyone, anyone });
+            BuildScene(airport, new[] { anyone, rob, anyone, lars, anyone, javier, anyone });
             AssetDatabase.SaveAssets();
         }
 

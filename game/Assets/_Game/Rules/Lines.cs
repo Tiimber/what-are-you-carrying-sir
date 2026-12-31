@@ -49,6 +49,12 @@ namespace Wayc.Rules
         public static readonly string[] GoodbyeHappy = { "Have a nice day!", "That went well.", "Best checkpoint this week." };
         public static readonly string[] GoodbyeSour = { "This security is stupid.", "I start to not like you anymore.", "I'm reporting you!", "Never again. Until Thursday." };
 
+        private static readonly string[] Consoles =
+        {
+            "Please don't press pause.", "I'm on the last boss. Have been since 2017.", "It's for work.", "Careful, I haven't saved.",
+            "You can be player two.", "It's for my kids. I don't have any kids.", "Have you tried blowing in it?"
+        };
+
         private static readonly Dictionary<string, string[]> Items = new Dictionary<string, string[]>
         {
             ["Shirt"] = new[] { "I cleaned it this morning.", "Watch out, it might be dirty.", "I don't think it will fit you.", "Want to try it on?", "Hey, it looks like yours!" },
@@ -57,6 +63,7 @@ namespace Wayc.Rules
             ["PillBottle"] = new[] { "It's for my allergies.", "It's for my phobophobia.", "It's for my arithmophobia. I'm supposed to take 2 every 4 hours, but I take 3 1/2 every 5 hours instead.", "Just take a pill, and no being ill." },
             ["NailClippers"] = new[] { "My nails are way too long.", "I take care of myself.", "Careful. They clip." },
             ["SodaCan"] = new[] { "One needs to drink.", "Hydrate regularly.", "Thirsty?", "That's my favourite!" },
+            ["GameConsole"] = Consoles, ["GameConsoleSlight"] = Consoles, ["BlameBoy"] = Consoles, ["DualScream"] = Consoles,
             ["Book"] = new[] { "I've read it at least 20 times.", "Don't spoil it, I haven't read it yet.", "I read everything by this author.", "I love how the main person did the thing with the other thing.", "Haven't you read it? It's great, everyone dies at the end." },
             ["ChefKnife"] = new[] { "I'm a chef.", "It's only for vegetables.", "Want me to make you a salad?", "It's not really sharp.", "I'm a nice person." },
             ["Pistol"] = new[] { "It's a cigarette lighter in the shape of a gun.", "It's not mine.", "Do you like it?", "It's broken.", "It's a water pistol." },

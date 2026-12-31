@@ -28,7 +28,10 @@ namespace Wayc.Tests
         public void AnnouncementsAboutMistakesAreSpoken() =>
             Assert.That(All.Select(l => l.Text), Does.Contain(Lines.Announcement(Threat.Weapon, 3)));
 
-        [TestCase(.55f, "huge"), TestCase(1f, "plain"), TestCase(1.45f, "tiny")]
+        [Test]
+        public void NobodySpeaksInTheRecordedVoiceItself() => Assert.That(Voice.All.All(v => v.Pitch != 0 && v.HeadSize != 0));
+
+        [TestCase(.55f, "huge"), TestCase(1f, "middle"), TestCase(1.45f, "tiny")]
         public void DeepPeopleGetDeepVoices(float pitch, string expected) => Assert.That(Voice.For(pitch).Id, Is.EqualTo(expected));
     }
 }

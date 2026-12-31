@@ -38,7 +38,7 @@ namespace Wayc.Rules
         private static readonly string[] Names =
         {
             "Terry Minal", "Gate Ehtien", "Carrie Onn", "Paige Turner", "Bill Ding", "Otto Pilot", "Anna Conda", "Miles Away",
-            "Justin Thyme", "Barry Cade", "Rhoda Runway", "Al Titude", "Lou Gage", "Sue Tkess", "Di Layed", "Rob Been",
+            "Justin Thyme", "Barry Cade", "Rhoda Runway", "Al Titude", "Lou Gage", "Sue Tkess", "Di Layed", "Ella Vator",
             "Jett Lagg", "Connie Vayer", "Phil Aisle", "Winnie Dowseat", "Wade Inline", "Stan Dby", "Holly Day", "Cole Umbro"
         };
 

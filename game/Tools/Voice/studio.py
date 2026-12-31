@@ -30,7 +30,7 @@ PRIVATE = Path(os.environ.get("WAYC_VOICE_PRIVATE", HERE / "private"))
 CLIPS = Path(os.environ.get("WAYC_VOICE_CLIPS", HERE.parents[1] / "Assets/_Game/Resources/Voices"))
 STATE = PRIVATE / "state.json"
 PORT = 8770
-EFFECTS = 1         # raise it when an effect in speech.py changes: all clips are then shifted again
+EFFECTS = 2         # raise it when an effect in speech.py changes: all clips are then shifted again
 
 # How lively the model speaks (0.25 calm to 1 wild), how to act it, and something to read that brings out the tone.
 TONES = {

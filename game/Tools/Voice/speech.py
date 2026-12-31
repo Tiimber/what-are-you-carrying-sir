@@ -95,7 +95,8 @@ def shift(a: np.ndarray, pitch: float, head: float) -> np.ndarray:
 
 
 def loudspeaker(a: np.ndarray) -> np.ndarray:
-    """A tired ceiling speaker in a large hall."""
+    """A tired ceiling speaker in a large hall. The voice is shifted too: nothing in the game is the recorded voice itself."""
+    a = shift(a, -2, -2)
     horn = sosfilt(butter(3, [380, 3600], "bandpass", fs=RATE, output="sos"), a)
     horn = np.tanh(2.2 * horn / (np.abs(horn).max() + 1e-9))
     n = int(1.3 * RATE)

@@ -24,6 +24,12 @@ namespace Wayc.Game
         public static Color Gunmetal => Hex(0x474D57);
         public static Color Wood => Hex(0x6B4630);
         public static Color Denim => Hex(0x4F76A8);
+        public static Color ConsoleCoral => Hex(0xF2564B);
+        public static Color ConsoleTeal => Hex(0x22B3B8);
+        public static Color ConsoleYellow => Hex(0xF4C430);
+        public static Color BrickGrey => Hex(0xC9C6BC);
+        public static Color PeaScreen => Hex(0x8C9A3B);
+        public static Color BrickButton => Hex(0x9C2458);
         public static Color ShirtCloth => Hex(0xA9CBE4);
         public static Color SlipperPink => Hex(0xF07BD8);
         public static Color ToyGreen => Hex(0x64D34E);
@@ -42,7 +48,7 @@ namespace Wayc.Game
         public static readonly Color[] SkinTones = { Hex(0xF2CDB2), Hex(0xEDBE9B), Hex(0xE5AE86), Hex(0xCF9266), Hex(0xB0754B), Hex(0x8C5735), Hex(0x6A3F27), Hex(0x4B2C1D) };
         public static readonly Color[] HairColours = { Hex(0x241D1B), Hex(0x4A3224), Hex(0x6F4A2F), Hex(0x96683E), Hex(0xD3AA62), Hex(0xB5522B), Hex(0x8D8C8C), Hex(0xE4E1DB), Hex(0x7B4FA3) };
         public static readonly Color[] EyeColours = { Hex(0x4C3020), Hex(0x7A5A30), Hex(0x5E7F5F), Hex(0x5B8FBF), Hex(0x7C8B97) };
-        public static readonly Color[] Clothes = { Hex(0x4F76A8), Hex(0xC8534A), Hex(0x33A433), Hex(0xF5BC42), Hex(0xE9E4D8), Hex(0x3C4252), Hex(0x8B6BB1), Hex(0xE58A3C), Hex(0x4FA39B), Hex(0x8A7763) };
+        public static readonly Color[] Clothes = { Hex(0x4F76A8), Hex(0xC8534A), Hex(0x33A433), Hex(0xF5BC42), Hex(0xE9E4D8), Hex(0x3C4252), Hex(0x8B6BB1), Hex(0xE58A3C), Hex(0x4FA39B), Hex(0x8A7763), Hex(0x3F5F94) };
         public static readonly Color[] BookCovers = { Hex(0x8C2F39), Hex(0x24566B), Hex(0x3F6B45), Hex(0x5B3F78), Hex(0xA65A1F), Hex(0x2C3350) };
         public static Color Lips => Hex(0xB4544F);
         public static Color Mouth => Hex(0x4A1C20);

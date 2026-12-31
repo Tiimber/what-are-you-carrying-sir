@@ -68,7 +68,7 @@ function draw(force){
   $('progress').max=Math.max(1,ready.length);$('progress').value=done.length;
   $('progressText').textContent=!ready.length?`${S.lines.length} lines are waiting for a recording.`:`${done.length} of ${ready.length} lines are made`+(ready.length<S.lines.length?`. ${S.lines.length-ready.length} more need a tone that is not recorded.`:'.')+(S.busy.length?` ${S.busy.length} in the queue.`:'');
   $('few').disabled=$('all').disabled=done.length===ready.length;$('stop').disabled=!S.busy.length;
-  if(!$('voice').options.length){$('voice').append(...S.voices.map(v=>el('option',{textContent:v.id,selected:v.id==='plain'})));$('filter').append(el('option',{textContent:'all'}),...S.tones.map(t=>el('option',{textContent:t.id})))}
+  if(!$('voice').options.length){$('voice').append(...S.voices.map(v=>el('option',{textContent:v.id,selected:v.id==='middle'})));$('filter').append(el('option',{textContent:'all'}),...S.tones.map(t=>el('option',{textContent:t.id})))}
   $('lines').replaceChildren(...S.lines.filter(l=>($('filter').value==='all'||l.tone===$('filter').value)&&(!$('doubt').checked||doubtful(l))).map(l=>{
     const busy=S.busy.includes(l.id),note=S.errors[l.id]?S.errors[l.id]:busy?'in the queue':doubtful(l)?`sounds like: ${l.check.heard}`:l.take?'your own recording':l.done?'':l.ready?'not made':'tone not recorded';
     const row=el('div',{className:'line'},el('div',{},l.text+' ',el('small',{className:S.errors[l.id]||doubtful(l)?'bad':'',textContent:`${l.tone}${note?', '+note:''}`})),

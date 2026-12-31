@@ -70,6 +70,97 @@ namespace Wayc.EditorTools
             return b;
         }
 
+        public static PropBuilder GameConsole()
+        {
+            var b = new PropBuilder("GameConsole");
+            b.Add(RoundedBox(1.7f, .15f, 1.02f, .05f), V(0, .1f, 0), Palette.Shadow, smoothness: .5f).XRay(Other, 1.4f);
+            b.Add(RoundedBox(1.5f, .02f, .84f, .01f, 1), V(0, .18f, 0), Palette.Gunmetal, smoothness: .95f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Color colour = side < 0 ? Palette.ConsoleTeal : Palette.ConsoleCoral;
+                b.Add(RoundedBox(.4f, .2f, 1.04f, .09f), V(side * 1.03f, .11f, 0), colour, smoothness: .5f).XRay(Other, 1.6f);
+                float stick = side < 0 ? .24f : -.18f, buttons = side < 0 ? -.18f : .24f;
+                b.Add(Cylinder(.1f, .12f, 18), V(side * 1.03f, .25f, stick), Palette.Shadow, smoothness: .3f).XRay(Other, 3);
+                foreach (Vector2 at in new[] { P(-.09f, 0), P(.09f, 0), P(0, -.09f), P(0, .09f) })
+                    b.Add(Cylinder(.04f, .05f, 12), V(side * 1.03f + at.x, .22f, buttons + at.y), Palette.Shadow, smoothness: .5f);
+                b.Hidden(RoundedBox(.2f, .07f, .5f, .02f), V(side * 1.03f, .1f, -.1f)).XRay(Organic, 6);
+                b.Hidden(Cylinder(.07f, .08f, 14), V(side * 1.03f, .12f, stick)).XRay(Metal, 7);
+            }
+            b.Hidden(RoundedBox(.8f, .08f, .6f, .02f), V(-.34f, .09f, -.08f)).XRay(Organic, 7);
+            b.Hidden(RoundedBox(.62f, .04f, .7f, .01f, 1), V(.46f, .09f, 0)).XRay(Metal, 2.5f);
+            b.Hidden(RoundedBox(.26f, .05f, .26f, .01f, 1), V(.46f, .09f, .1f)).XRay(Metal, 8);
+            b.Hidden(Ring(.05f, Ellipse(.26f, .26f), Ellipse(.18f, .18f)), V(.46f, .09f, -.24f)).XRay(Metal, 6);
+            return b;
+        }
+
+        public static PropBuilder GameConsoleSlight()
+        {
+            var b = new PropBuilder("GameConsoleSlight");
+            b.Add(RoundedBox(2f, .15f, .88f, .07f), V(0, .09f, 0), Palette.ConsoleYellow, smoothness: .45f).XRay(Other, 1.5f);
+            b.Add(RoundedBox(1.2f, .02f, .7f, .01f, 1), V(0, .17f, 0), Palette.Gunmetal, smoothness: .95f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                float stick = side < 0 ? .2f : -.14f, buttons = side < 0 ? -.14f : .2f;
+                b.Add(Cylinder(.085f, .1f, 18), V(side * .8f, .2f, stick), Palette.Paper, smoothness: .3f).XRay(Other, 3);
+                b.Hidden(Cylinder(.06f, .07f, 14), V(side * .8f, .1f, stick)).XRay(Metal, 7);
+                AddCross(b, V(side * .8f, .18f, buttons), .1f, Palette.Paper);
+            }
+            b.Hidden(RoundedBox(.66f, .07f, .5f, .02f), V(-.28f, .09f, -.06f)).XRay(Organic, 7);
+            b.Hidden(RoundedBox(.5f, .04f, .58f, .01f, 1), V(.36f, .09f, 0)).XRay(Metal, 2.5f);
+            b.Hidden(RoundedBox(.22f, .05f, .22f, .01f, 1), V(.36f, .09f, .08f)).XRay(Metal, 8);
+            return b;
+        }
+
+        /// <summary>Four batteries, one game, no light.</summary>
+        public static PropBuilder BlameBoy()
+        {
+            var b = new PropBuilder("BlameBoy");
+            b.Add(RoundedBox(.9f, .28f, 1.48f, .06f), V(0, .15f, 0), Palette.BrickGrey, smoothness: .3f).XRay(Other, 1.3f);
+            b.Add(RoundedBox(.76f, .02f, .62f, .01f, 1), V(0, .295f, .34f), Palette.Gunmetal, smoothness: .5f);
+            b.Add(RoundedBox(.48f, .02f, .44f, .01f, 1), V(0, .31f, .35f), Palette.PeaScreen, smoothness: .8f);
+            b.Text("BLAME BOY", V(-.1f, .302f, -.04f), new Vector2(.6f, .1f), .6f, Palette.Sign, V(90, 0, 0));
+            AddCross(b, V(-.24f, .3f, -.27f), .13f, Palette.Shadow);
+            foreach (Vector2 at in new[] { P(.13f, -.32f), P(.32f, -.23f) })
+                b.Add(Cylinder(.075f, .06f, 18), V(at.x, .31f, at.y), Palette.BrickButton, smoothness: .6f);
+            foreach (float x in new[] { -.14f, .06f })
+                b.Add(RoundedBox(.15f, .03f, .05f, .012f, 1), V(x, .295f, -.55f), Palette.MachineTrim, V(0, -25, 0));
+            for (int i = 0; i < 4; i++)
+            {
+                b.Hidden(Cylinder(.07f, .5f, 14), V(-.27f + i * .18f, .11f, -.38f), V(90, 0, 0)).XRay(Metal, 5);
+                b.Hidden(Cylinder(.03f, .56f, 10), V(-.27f + i * .18f, .11f, -.38f), V(90, 0, 0)).XRay(Metal, 5);
+            }
+            b.Hidden(RoundedBox(.6f, .05f, .55f, .01f, 1), V(0, .08f, .38f)).XRay(Metal, 2.5f);
+            b.Hidden(RoundedBox(.2f, .06f, .2f, .01f, 1), V(.05f, .08f, .4f)).XRay(Metal, 8);
+            return b;
+        }
+
+        /// <summary>One screen for the game and one for the screaming.</summary>
+        public static PropBuilder DualScream()
+        {
+            var b = new PropBuilder("DualScream");
+            foreach (int half in new[] { -1, 1 })
+            {
+                b.Add(RoundedBox(1.32f, .13f, .72f, .05f), V(0, .08f, half * .39f), Palette.Steel, smoothness: .5f).XRay(Other, 1.5f);
+                b.Add(RoundedBox(.66f, .02f, .5f, .01f, 1), V(0, .148f, half * .39f), Palette.Shadow, smoothness: .95f);
+                b.Hidden(RoundedBox(.62f, .03f, .46f, .01f, 1), V(0, .07f, half * .39f)).XRay(Metal, 2.5f);
+            }
+            b.Add(Cylinder(.06f, 1.1f, 16), V(0, .1f, 0), Palette.MachineTrim, V(0, 0, 90), .5f).XRay(Metal, 2);
+            AddCross(b, V(-.49f, .15f, -.36f), .09f, Palette.Paper);
+            foreach (Vector2 at in new[] { P(-.07f, 0), P(.07f, 0), P(0, -.07f), P(0, .07f) })
+                b.Add(Cylinder(.032f, .04f, 12), V(.49f + at.x, .155f, -.36f + at.y), Palette.Paper, smoothness: .5f);
+            foreach (int side in new[] { -1, 1 })
+                b.Add(Cylinder(.05f, .02f, 14), V(side * .49f, .145f, .39f), Palette.Shadow, smoothness: .1f);
+            b.Hidden(RoundedBox(.3f, .07f, .44f, .02f), V(.46f, .07f, -.39f)).XRay(Organic, 7);
+            b.Hidden(RoundedBox(.2f, .05f, .2f, .01f, 1), V(-.45f, .07f, -.42f)).XRay(Metal, 8);
+            return b;
+        }
+
+        private static void AddCross(PropBuilder b, Vector3 middle, float reach, Color colour)
+        {
+            b.Add(RoundedBox(reach * 2, .05f, reach * .66f, .015f, 1), middle, colour, smoothness: .4f);
+            b.Add(RoundedBox(reach * .66f, .05f, reach * 2, .015f, 1), middle, colour, smoothness: .4f);
+        }
+
         public static PropBuilder SodaCan()
         {
             var b = new PropBuilder("SodaCan");

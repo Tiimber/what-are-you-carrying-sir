@@ -4,7 +4,7 @@ namespace Wayc.Rules
 {
     /// <summary>
     /// A passenger voice. All of them are the same recorded voice with another pitch and another size of head, both in
-    /// semitones, so a new line is spoken once and then fits everybody.
+    /// semitones, so a new line is spoken once and then fits everybody. None of them is the recorded voice as it is.
     /// </summary>
     public readonly struct Voice
     {
@@ -19,7 +19,7 @@ namespace Wayc.Rules
         {
             new Voice("huge", .75f, -5, -4),
             new Voice("deep", .9f, -3, -2),
-            new Voice("plain", 1.05f, 0, 0),
+            new Voice("middle", 1.05f, -1.5f, 1.5f),
             new Voice("light", 1.2f, 3, 1.5f),
             new Voice("high", 1.32f, 6, 2.5f),
             new Voice("tiny", float.MaxValue, 8, 5)
