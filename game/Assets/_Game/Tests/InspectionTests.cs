@@ -54,6 +54,16 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void AMissedWeaponWipesOutThePointsOfTheBag()
+        {
+            Assert.AreEqual(0, new Inspection(new[] { Shirt, Shirt, Knife }, Ordinary).Finish().Points);
+            Assert.AreEqual(2 * Inspection.PointsPerItem, new Inspection(new[] { Shirt, Shirt, Soda }, Ordinary).Finish().Points);
+            var binned = new Inspection(new[] { Shirt, Knife }, Ordinary);
+            binned.Judge(binned.Items[1], Verdict.Bin);
+            Assert.AreEqual(Inspection.PointsPerItem, binned.Finish().Points, "at least it did not fly");
+        }
+
+        [Test]
         public void TrayDoesNotExcuseAKnife()
         {
             var inspection = new Inspection(new[] { Knife }, Ordinary);

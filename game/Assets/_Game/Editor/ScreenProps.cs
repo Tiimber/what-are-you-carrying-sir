@@ -15,29 +15,36 @@ namespace Wayc.EditorTools
         /// <summary>The same laptop from the outside. The X-ray does not agree.</summary>
         public static PropBuilder LaptopDummy() => Laptop("LaptopDummy", DeviceKind.Dummy);
 
+        /// <summary>The other brand. Heavier, greyer and bought by somebody else's employer.</summary>
+        public static PropBuilder LaptopPanes() => Laptop("LaptopPanes", DeviceKind.Panes);
+
         private static PropBuilder Laptop(string name, DeviceKind kind)
         {
+            bool dull = kind == DeviceKind.Panes;
+            Color shell = dull ? Palette.Gunmetal : Palette.MachineTrim;
             const float hinge = 1.0f, seam = .112f;
             var b = new PropBuilder(name);
-            b.Add(RoundedBox(3.1f, .11f, 2.1f, .05f), V(0, .055f, 0), Palette.MachineTrim, smoothness: .6f, metallic: .6f).XRay(Other, 1.2f);
+            b.Add(RoundedBox(3.1f, .11f, 2.1f, .05f), V(0, .055f, 0), shell, smoothness: .6f, metallic: .6f).XRay(Other, 1.2f);
             Mesh key = RoundedBox(.17f, .02f, .15f, .01f, 1);
             var keys = new Mesh();
             keys.CombineMeshes(Enumerable.Range(0, 70).Select(i => new CombineInstance { mesh = key, transform = Matrix4x4.Translate(V((i % 14 - 6.5f) * .2f, 0, (2 - i / 14) * .18f)) }).ToArray());
-            b.Add(keys, V(0, .112f, .35f), Palette.Shadow, smoothness: .3f);
+            b.Add(keys, V(0, .112f, .35f), dull ? Palette.MachineTrim : Palette.Shadow, smoothness: .3f);
             b.Add(Extrude(.008f, RoundedRect(.95f, .55f, .06f)), V(0, .111f, -.6f), Palette.Steel, smoothness: .6f);
 
             Transform lid = b.Pivot("Lid", V(0, seam, hinge));
             Vector3 OnLid(float x, float y, float z) => V(x, y - seam, z - hinge);
-            b.Add(RoundedBox(3.1f, .07f, 2.1f, .035f), OnLid(0, .15f, 0), Palette.MachineTrim, smoothness: .45f, metallic: .2f, parent: lid).XRay(Other, 1.2f);
-            // The Bapple: bitten on both sides, because it costs more.
-            b.Add(Extrude(.012f, Ellipse(.34f, .36f)), OnLid(0, .19f, 0), Palette.Paper, smoothness: .8f, parent: lid);
-            foreach (int side in new[] { -1, 1 })
-                b.Add(Extrude(.014f, Ellipse(.14f, .14f)), OnLid(side * .17f, .19f, .02f), Palette.MachineTrim, smoothness: .45f, metallic: .2f, parent: lid);
-            b.Add(Extrude(.012f, Ellipse(.06f, .14f)), OnLid(.05f, .19f, .24f), Palette.Paper, V(0, 30, 0), .8f, parent: lid);
+            b.Add(RoundedBox(3.1f, .07f, 2.1f, .035f), OnLid(0, .15f, 0), shell, smoothness: .45f, metallic: .2f, parent: lid).XRay(Other, 1.2f);
+            if (dull)
+            {
+                b.Text("DULL", OnLid(0, .19f, 0), P(1.5f, .5f), 6, Palette.MachineTrim, V(90, 0, 0), parent: lid);
+                b.Add(Extrude(.008f, RoundedRect(.8f, .3f, .04f)), OnLid(1, .187f, -.75f), Palette.Paper, parent: lid);
+                b.Text("PROPERTY OF\nSOMEBODY'S WORK", OnLid(1, .197f, -.75f), P(.74f, .26f), 1.4f, Palette.Shadow, V(90, 0, 0), parent: lid);
+            }
+            else Bapple(b, lid, OnLid);
             b.Add(Extrude(.006f, RoundedRect(3, 2, .06f)), OnLid(0, .114f, 0), Palette.Shadow, smoothness: .9f, parent: lid);
             GameObject display = Display(b, 2.8f, 1.806f, OnLid(0, .108f, 0), Quaternion.LookRotation(Vector3.up, Vector3.back), lid);
 
-            if (kind == DeviceKind.Laptop) Insides(b);
+            if (kind != DeviceKind.Dummy) Insides(b);
             else Mystery(b);
 
             BoxCollider body = b.Root.AddComponent<BoxCollider>();
@@ -49,6 +56,15 @@ namespace Wayc.EditorTools
             back.size = V(3.1f, .07f, 2.1f);
             Device(b, kind, lid, display, new Vector2(1000, 645), body, back);
             return b;
+        }
+
+        /// <summary>Bitten on both sides, because it costs more.</summary>
+        private static void Bapple(PropBuilder b, Transform lid, System.Func<float, float, float, Vector3> OnLid)
+        {
+            b.Add(Extrude(.012f, Ellipse(.34f, .36f)), OnLid(0, .19f, 0), Palette.Paper, smoothness: .8f, parent: lid);
+            foreach (int side in new[] { -1, 1 })
+                b.Add(Extrude(.014f, Ellipse(.14f, .14f)), OnLid(side * .17f, .19f, .02f), Palette.MachineTrim, smoothness: .45f, metallic: .2f, parent: lid);
+            b.Add(Extrude(.012f, Ellipse(.06f, .14f)), OnLid(.05f, .19f, .24f), Palette.Paper, V(0, 30, 0), .8f, parent: lid);
         }
 
         private static void Insides(PropBuilder b)

@@ -30,8 +30,10 @@ namespace Wayc.Rules
     {
         public int Points { get; }
         public IReadOnlyList<Mistake> Mistakes { get; }
+        /// <summary>A weapon went on board. Nothing else that was done right counts after that.</summary>
+        public bool WeaponMissed => Mistakes.Any(m => m.Kind == MistakeKind.LetThrough && m.Threat == Threat.Weapon);
 
-        public InspectionResult(int points, IReadOnlyList<Mistake> mistakes) { Points = points; Mistakes = mistakes; }
+        public InspectionResult(int points, IReadOnlyList<Mistake> mistakes) { Mistakes = mistakes; Points = WeaponMissed ? 0 : points; }
     }
 
     /// <summary>Everything one passenger brought, from the first scan until they walk away or are walked away.</summary>

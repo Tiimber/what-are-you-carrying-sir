@@ -199,7 +199,7 @@ namespace Wayc.EditorTools
             const float signZ = 34;
             float left = room.X(.06f, signZ), right = room.X(.94f, signZ), step = (right - left) / 8;
             const float ridge = 1.1f;
-            foreach ((float part, float z, float w, float h) in new[] { (.5f, 38f, 24f, 9f), (.05f, 48f, 26f, 13f), (.95f, 50f, 30f, 15f) })
+            foreach ((float part, float z, float w, float h) in new[] { (.5f, 45f, 28f, 9f), (.05f, 48f, 26f, 13f), (.95f, 50f, 30f, 15f) })
             {
                 GameObject hill = b.Add(Ball(1), V(room.X(part, z), Ground, z), part == .5f ? Palette.DryHill : Palette.Grass, smoothness: 0);
                 hill.transform.localScale = V(w * .8f, (h - 1) * .5f, 9);
@@ -207,24 +207,56 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(right - left + 7, ridge - Ground, 6, .5f), V((left + right) / 2, (ridge + Ground) / 2, signZ - .5f), Palette.DryHill, smoothness: 0);
             Transform sign = b.Pivot("Letters", Vector3.zero);
             const string real = "HOLLYWOOD", cardboard = "HOLYMOLEY";
-            Transform[] Row(string word, Color board, Color ink, float height) => word.Select((c, i) =>
+            Transform Post(char c, int i, float height)
             {
                 Transform letter = Joint(b, sign, c.ToString(), V(left + i * step, ridge, signZ));
-                foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.05f, height, 6), V(side * step * .25f, height / 2, .12f), Palette.Wood, parent: letter);
+                foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.05f, height, 6), V(side * step * .25f, height / 2, .22f), Palette.Wood, parent: letter);
+                return letter;
+            }
+            // The real ones stand by themselves, for a while. The replacements are painted on whatever was in the van.
+            Transform[] good = real.Select((c, i) =>
+            {
+                Transform letter = Post(c, i, 2.6f);
+                b.Add(Letter(c, step * .84f, 3, .52f, .3f), V(0, 1.55f, 0), Palette.Paper, FaceViewer, .1f, parent: letter);
+                return letter;
+            }).ToArray();
+            Transform[] Row(string word, Color board, Color ink, float height) => word.Select((c, i) =>
+            {
+                Transform letter = Post(c, i, height);
                 b.Add(RoundedBox(step * .86f, height, .14f, .04f, 1), V(0, height / 2 + .12f, 0), board, smoothness: .05f, parent: letter);
                 b.Text(c.ToString(), V(0, height * .62f, -.09f), P(step * .84f, height * 1.1f), 40, ink, parent: letter);
                 return letter;
             }).ToArray();
             Transform van = b.Pivot("Van", V(left - 1.4f, ridge, signZ - 2.2f));
             var letters = sign.gameObject.AddComponent<LettersOnHill>();
-            Transform[] good = Row(real, Palette.Paper, Palette.Shadow, 3), cheap = Row(cardboard, Palette.Cardboard, Palette.BananaBruise, 2.6f);
+            Transform[] cheap = Row(cardboard, Palette.Cardboard, Palette.BananaBruise, 2.6f);
             foreach (Transform letter in cheap) letter.gameObject.SetActive(false);
             Wire(letters, "letters", good);
             Wire(letters, "cardboard", cheap);
             ContentBuilder.Set(letters, ("figurePrefab", figure), ("van", van));
-            foreach ((float part, float z) in new[] { (.03f, 22f), (.97f, 24f), (.84f, 20f) }) Palm(b, V(room.X(part, z), Ground - 1.4f, z), 5.4f);
+            foreach ((float part, float z) in new[] { (.03f, 22f), (.97f, 24f), (.84f, 20f) }) Palm(b, V(room.X(part, z), Ground - 1.4f, z), 4.3f);
             Clouds(room, Palette.Paper, 120, (.3f, 20, .9f));
             return Finish(room, V(16.4f, 6.4f, 7));
+        }
+
+        /// <summary>A standing letter, as wide and high as asked for. Only knows the ones that are needed on the hill.</summary>
+        private static Mesh Letter(char c, float width, float height, float stroke, float depth)
+        {
+            float x = width / 2, y = height / 2, s = stroke;
+            switch (c)
+            {
+                case 'H': return Extrude(depth, P(-x, -y), P(s - x, -y), P(s - x, -s / 2), P(x - s, -s / 2), P(x - s, -y), P(x, -y), P(x, y), P(x - s, y), P(x - s, s / 2), P(s - x, s / 2), P(s - x, y), P(-x, y));
+                case 'L': return Extrude(depth, P(-x, -y), P(x, -y), P(x, s - y), P(s - x, s - y), P(s - x, y), P(-x, y));
+                case 'Y': return Extrude(depth, P(-s / 2, -y), P(s / 2, -y), P(s / 2, -.1f * y), P(x, y), P(x - s * 1.05f, y), P(0, .28f * y), P(s * 1.05f - x, y), P(-x, y), P(-s / 2, -.1f * y));
+                case 'W':
+                    float t = s * .72f, foot = x * .52f;
+                    return Extrude(depth, P(-foot - t / 2, -y), P(t / 2 - foot, -y), P(0, .1f * y), P(foot - t / 2, -y), P(foot + t / 2, -y), P(x, y), P(x - t, y), P(foot, -.35f * y), P(t / 2, .75f * y), P(-t / 2, .75f * y), P(-foot, -.35f * y), P(t - x, y), P(-x, y));
+                case 'O': return Ring(depth, RoundedRect(width, height, x * .95f), RoundedRect(width - s * 2, height - s * 2, (x - s) * .95f));
+                default:
+                    // A D: an O with the corners of its back left square.
+                    Vector2[] Bow(float w, float h, float r) => RoundedRect(w, h, r).Select(p => p.x < 0 ? P(-w / 2, p.y < 0 ? -h / 2 : h / 2) + (Mathf.Abs(p.y) < h / 2 - r ? P(0, p.y) - P(0, Mathf.Sign(p.y) * h / 2) : Vector2.zero) : p).ToArray();
+                    return Ring(depth, Bow(width, height, x * .95f), Bow(width - s * 2, height - s * 2, (x - s) * .95f));
+            }
         }
 
         private static void Palm(PropBuilder b, Vector3 at, float height)

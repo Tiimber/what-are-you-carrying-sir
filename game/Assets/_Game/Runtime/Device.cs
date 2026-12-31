@@ -4,7 +4,7 @@ using Wayc.Rules;
 
 namespace Wayc.Game
 {
-    public enum DeviceKind { Laptop, Bapplephone, Slamsmug, Dummy }
+    public enum DeviceKind { Laptop, Bapplephone, Slamsmug, Dummy, Panes }
 
     /// <summary>Something with a screen. While it is in your hand, a tap opens it, the next turns it on and the rest go to the screen.</summary>
     public sealed class Device : MonoBehaviour
@@ -25,7 +25,7 @@ namespace Wayc.Game
         private float angle;
 
         public DeviceKind Kind => kind;
-        public bool HasDisk => kind == DeviceKind.Laptop;
+        public bool HasDisk => kind is DeviceKind.Laptop or DeviceKind.Panes;
         public DiskFile Disk { get; private set; }
         public bool BatteryIsEmpty { get; private set; }
         public Vector2Int Resolution => Vector2Int.RoundToInt(resolution);

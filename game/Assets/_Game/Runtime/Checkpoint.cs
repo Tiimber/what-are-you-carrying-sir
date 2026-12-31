@@ -83,6 +83,7 @@ namespace Wayc.Game
             belt.Emptied += Leave;
             screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping); };
             screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted); };
+            screen.Crashed += () => { mood.Snooped(); Say(Lines.Crashed); };
             belt.Scanned += () => Tell(Signal.Scanned);
             // What has come out of the machine is no longer on its screen.
             belt.AtDesk += _ => rig.AtMonitor = false;
@@ -352,6 +353,7 @@ namespace Wayc.Game
             hud.ShowPassport(null, null);
             phase = Phase.Report;
             if (result.Mistakes.Count == 0) sounds.Good(); else sounds.Bad();
+            if (result.WeaponMissed) consequences.Add("No points for this bag. Whatever else you did right, nobody will remember it.");
             string title = result.Mistakes.Count == 0 ? $"{person.Name}: by the book" : $"{person.Name}: {result.Mistakes.Count} for the report";
             if (consequences.Count == 0) consequences.Add(inspection.PoliceCalled ? "The police say thank you. They never do that." : "Nothing happened. That is the job.");
             hud.ShowReport(title, consequences, result.Points,

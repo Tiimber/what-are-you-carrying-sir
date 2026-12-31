@@ -12,7 +12,7 @@ namespace Wayc.Game
     /// screens is made here rather than filmed, so there can always be more of it.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class DeviceScreen : MonoBehaviour
+    public sealed partial class DeviceScreen : MonoBehaviour
     {
         private const int BootTime = 1500;
 
@@ -53,7 +53,8 @@ namespace Wayc.Game
             root.style.height = what.Resolution.y;
             switch (what.Kind)
             {
-                case DeviceKind.Laptop when what.BatteryIsEmpty: Empty(); break;
+                case DeviceKind.Laptop or DeviceKind.Panes when what.BatteryIsEmpty: Empty(); break;
+                case DeviceKind.Panes: StartPanes(); break;
                 case DeviceKind.Laptop: Boot("Bapple", "It just works. Mostly.", Desktop); break;
                 case DeviceKind.Bapplephone: Boot("Bapple", null, Apps); break;
                 case DeviceKind.Slamsmug: warmth = 61; Boot("SLAMSMUG", "Do not hold near face", TooWarm); break;
@@ -86,7 +87,7 @@ namespace Wayc.Game
         {
             taps.Clear();
             root.Clear();
-            return Box(root, "page", kind);
+            return RunsPanes ? Box(root, "page", kind, "panes") : Box(root, "page", kind);
         }
 
         private static VisualElement Box(VisualElement parent, params string[] classes)
@@ -109,6 +110,7 @@ namespace Wayc.Game
         {
             VisualElement page = Page("boot");
             if (brand == "Bapple") page.Add(new Glyph(GlyphKind.Bapple, Palette.Paper, Color.black));
+            else if (brand == "Panes") page.Add(new Glyph(GlyphKind.Panes, Palette.Paper, Palette.Water));
             else Text(page, brand, "brand");
             if (slogan != null) Text(page, slogan, "slogan");
             VisualElement bar = Box(Box(page, "progress"), "progress-bar");
@@ -135,8 +137,9 @@ namespace Wayc.Game
         private void Desktop()
         {
             VisualElement page = Page("desktop");
-            Text(page, "Bapple     File     Edit     Regret", "menu-bar");
+            if (!RunsPanes) Text(page, "Bapple     File     Edit     Regret", "menu-bar");
             Icons(page, device.Disk, Desktop);
+            if (RunsPanes) AddTaskbar(page);
         }
 
         private void Icons(VisualElement parent, DiskFile folder, Action back)
@@ -161,7 +164,7 @@ namespace Wayc.Game
         private VisualElement Window(DiskFile file, Action back)
         {
             VisualElement page = Page("desktop"), window = Box(page, "window"), bar = Box(window, "window-bar");
-            Label close = Text(bar, "< Back", "window-back");
+            Label close = Text(bar, RunsPanes ? "Close" : "< Back", "window-back");
             Text(bar, file.Name, "window-title");
             taps[close] = back;
             return window;
@@ -175,18 +178,22 @@ namespace Wayc.Game
             {
                 case FileKind.Folder:
                     Icons(Window(file, back), file, Again);
+                    Advise(root[0], file);
                     if (first) Snooped?.Invoke(false);
                     break;
                 case FileKind.Text:
                     Text(Window(file, back), file.Text, "letter");
+                    Advise(root[0], file);
                     break;
                 case FileKind.Photo:
                     VisualElement frame = Window(file, back);
                     frame.Add(new Glyph(GlyphKind.Photo, Palette.Sky, Palette.Umbrella));
                     Text(frame, file.Text, "caption");
+                    Advise(root[0], file);
                     break;
                 case FileKind.Film:
                     Play(file, back);
+                    Advise(root[0], file);
                     if (first && file.IsPirated) Snooped?.Invoke(true);
                     break;
             }

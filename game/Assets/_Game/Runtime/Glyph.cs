@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Wayc.Game
 {
-    public enum GlyphKind { Folder, Film, Page, Photo, Bapple, Sun, Camera, Clock, Heart, House, Mail, Note, Bin, Battery, Play }
+    public enum GlyphKind { Folder, Film, Page, Photo, Bapple, Sun, Camera, Clock, Heart, House, Mail, Note, Bin, Battery, Play, Panes, Clip }
 
     /// <summary>Small pictures for the screens in the game, drawn in its own style.</summary>
     public sealed class Glyph : VisualElement
@@ -128,6 +128,34 @@ namespace Wayc.Game
                     Line(colour, .05f, (.08f, .3f), (.86f, .3f), (.86f, .7f), (.08f, .7f), (.08f, .3f));
                     Box(colour, .9f, .42f, .06f, .16f);
                     Box(second, .13f, .36f, .06f, .28f);
+                    break;
+                case GlyphKind.Panes:
+                    // A window with curtains, so that nobody sees what it is doing.
+                    Box(colour, .12f, .14f, .76f, .72f);
+                    for (int i = 0; i < 4; i++) Box(second, i % 2 == 0 ? .18f : .53f, i < 2 ? .2f : .53f, .29f, .27f);
+                    Shape(colour, (.12f, .14f), (.42f, .14f), (.3f, .5f), (.12f, .66f));
+                    Shape(colour, (.88f, .14f), (.58f, .14f), (.7f, .5f), (.88f, .66f));
+                    Line(colour, .06f, (.05f, .13f), (.95f, .13f));
+                    break;
+                case GlyphKind.Clip:
+                    var wire = new System.Collections.Generic.List<(float x, float y)> { (.4f, .4f) };
+                    void Bend(float x, float y, float radius, float from, float to)
+                    {
+                        for (int i = 0; i <= 10; i++) { float a = Mathf.Lerp(from, to, i / 10f) * Mathf.Deg2Rad; wire.Add((x + Mathf.Cos(a) * radius, y + Mathf.Sin(a) * radius)); }
+                    }
+                    Bend(.49f, .7f, .09f, 180, 0);
+                    Bend(.45f, .24f, .13f, 0, -180);
+                    Bend(.5f, .76f, .18f, 180, 0);
+                    wire.Add((.68f, .36f));
+                    Line(colour, .055f, wire.ToArray());
+                    foreach (float x in new[] { .37f, .61f })
+                    {
+                        Dot(Palette.Paper, x, .34f, .115f);
+                        Dot(second, x + .02f, .36f, .05f);
+                    }
+                    // Hopeful eyebrows.
+                    Line(second, .035f, (.26f, .2f), (.42f, .15f));
+                    Line(second, .035f, (.56f, .15f), (.72f, .2f));
                     break;
                 case GlyphKind.Play:
                     Shape(colour, (.25f, .15f), (.85f, .5f), (.25f, .85f));

@@ -61,6 +61,11 @@ namespace Wayc.Rules
             "That's a backup. Of a friend's copy.", "I only downloaded it to see if it was illegal.", "It came with the computer.", "I was going to buy it afterwards. If it was good."
         };
 
+        public static readonly string[] Crashed =
+        {
+            "It was working when I packed it.", "You said yes to him? Nobody says yes to him!", "I had 46 tabs open.", "Don't worry, it does that when somebody looks at it.", "That's work's computer. Leave it. I'm on holiday."
+        };
+
         public static readonly string[] AppDeleted =
         {
             "No! Not that one!", "Nine years of progress!", "My mother was in that app!", "You can undo that, right?", "I paid for that one! No, I didn't. But still!"
@@ -77,6 +82,7 @@ namespace Wayc.Rules
             ["Shirt"] = new[] { "I cleaned it this morning.", "Watch out, it might be dirty.", "I don't think it will fit you.", "Want to try it on?", "Hey, it looks like yours!" },
             ["Slippers"] = new[] { "Do you think I have big feet?", "Those are my favourite pair.", "I hope they don't smell too much.", "What size do you have?" },
             ["Laptop"] = new[] { "Oh crap, did I forget to lock it?", "Did you just hack my computer?", "I use it to mine Bitcoin.", "Don't look in my picture folder!", "Don't take out the floppy disk.", "Can you install anti-virus software for me?" },
+            ["LaptopPanes"] = new[] { "It's from work. I had no say in it.", "Don't say yes to the paperclip.", "It's been updating since Easter.", "It gets warm. I use it for toast." },
             ["LaptopDummy"] = new[] { "It's only sleeping.", "The battery ran out. In 2011.", "It's heavy because of all the files.", "Please don't shake it. I mean, shake it, why would I care?" },
             ["PotPlant"] = new[] { "His name is Gerald.", "He needs a window seat.", "He's plastic. Please don't water him.", "We've been through a lot together." },
             ["PillBottle"] = new[] { "It's for my allergies.", "It's for my phobophobia.", "It's for my arithmophobia. I'm supposed to take 2 every 4 hours, but I take 3 1/2 every 5 hours instead.", "Just take a pill, and no being ill." },
@@ -209,7 +215,7 @@ namespace Wayc.Rules
             {
                 (Greeting, Tone.Calm), (Waiting, Tone.Annoyed), (Approved, Tone.Cheerful), (Tray, Tone.Annoyed), (Binned, Tone.Upset),
                 (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm),
-                (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset)
+                (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset), (Crashed, Tone.Annoyed)
             };
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
             foreach (string airport in airports)

@@ -73,7 +73,7 @@ namespace Wayc.EditorTools
             ItemDefinition wallet = Item(ItemProps.Wallet(), "Wallet"), notebook = Item(ItemProps.Notebook(), "Notebook"), pen = Item(ItemProps.Pen(), "Pen");
             ItemDefinition crisps = Item(ItemProps.Crisps(), "Crisps"), chocolate = Item(ItemProps.Chocolate(), "Chocolate"), tissues = Item(ItemProps.Tissues(), "Tissues"), sandwich = Item(ItemProps.Sandwich(), "Sandwich", default, Threat.Food);
             // Has the same name as the real one, because that is what they say it is.
-            ItemDefinition dummy = Item(ItemProps.LaptopDummy(), "Bapple laptop", V(3.1f, .2f, 2.1f), Threat.Dummy, true), plant = Item(ItemProps.PotPlant(), "Gerald, a cactus", default, Threat.Food);
+            ItemDefinition dummy = Item(ItemProps.LaptopDummy(), "Bapple laptop", V(3.1f, .2f, 2.1f), Threat.Dummy, true), panes = Item(ItemProps.LaptopPanes(), "Dull laptop", V(3.1f, .2f, 2.1f), Threat.None, true), plant = Item(ItemProps.PotPlant(), "Gerald, a cactus", default, Threat.Food);
             ItemDefinition copy = Item(ItemProps.DiscCopy(), "Disc with handwriting on it", default, Threat.Piracy), film = Item(ItemProps.DiscBought(), "Die Very Hard 5, on disc");
             ItemDefinition script = Item(ItemProps.FilmScript(), "Film script", default, Threat.Piracy);
 
@@ -86,14 +86,14 @@ namespace Wayc.EditorTools
             };
             var own = new[]
             {
-                (laptop, .35f, 1), (bapplephone, .22f, 1), (slamsmug, .18f, 1), (powerBank, .22f, 1), (headphones, .18f, 1), (pills, .2f, 1), (clippers, .2f, 1), (banana, .18f, 1),
+                (laptop, .22f, 1), (panes, .2f, 1), (bapplephone, .22f, 1), (slamsmug, .18f, 1), (powerBank, .22f, 1), (headphones, .18f, 1), (pills, .2f, 1), (clippers, .2f, 1), (banana, .18f, 1),
                 (soda, .1f, 1), (water, .18f, 1), (shampoo, .12f, 1), (globe, .04f, 1), (lipstick, .14f, 1), (teddy, .06f, 1), (camera, .08f, 1), (dryer, .08f, 1), (umbrella, .12f, 1)
             };
             var usual = normal.Concat(own).Concat(new[] { (book, .35f, 1), (console, .04f, 1), (slight, .04f, 1), (blameBoy, .04f, 1), (dualScream, .04f, 1) }).ToArray();
             var reader = normal.Concat(own).Concat(new[] { (book, 1f, 2) }).ToArray();
             var gadgets = new[]
             {
-                (laptop, 1f, 1), (laptop, .35f, 1), (console, .9f, 1), (slight, .3f, 1), (blameBoy, .45f, 1), (dualScream, .4f, 1), (book, 1f, 1), (tshirt, .6f, 1), (shirt, .5f, 1),
+                (laptop, 1f, 1), (panes, .5f, 1), (console, .9f, 1), (slight, .3f, 1), (blameBoy, .45f, 1), (dualScream, .4f, 1), (book, 1f, 1), (tshirt, .6f, 1), (shirt, .5f, 1),
                 (jeans, .5f, 1), (socks, .5f, 1), (underpants, .5f, 1), (toothbrush, .6f, 1), (deodorant, .5f, 1), (charger, 1f, 2), (powerBank, .8f, 1), (keys, .5f, 1), (wallet, .5f, 1),
                 (headphones, .8f, 1), (camera, .4f, 1), (bapplephone, .8f, 1), (slamsmug, .5f, 1), (soda, .3f, 1), (chocolate, .3f, 1)
             };
@@ -107,10 +107,18 @@ namespace Wayc.EditorTools
                 new Book("I will be the greatest [INSERT SOMETHING HERE] ever!", "Dolan J Droumpf"), new Book("Tis but a scratch", "Montgomery P Y Thon"));
 
             var figure = FigurePrefab().GetComponent<Figure>();
-            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo);
-            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure));
-            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London);
-            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee);
+            var weapons = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "Knives, pistols, and cakes with something in them. They go to the police, and so does their owner. Nail clippers are fine, however suspicious they look.");
+            var toys = new Rule(Threat.Replica, Verdict.Bin, "Toy weapons", "They look real to somebody without glasses. In the bin. The police have asked us to stop calling about them.");
+            var drinks = new Rule(Threat.Liquid, Verdict.Bin, "Drinks and shampoo", "More than 100 millilitres goes in the bin, also when it is only water. It is always only water.");
+            var downloads = new Rule(Threat.Piracy, Verdict.Ok, "Downloaded films", "Not our problem. We have asked twice, and got a very short answer.");
+            var films = new Rule(Threat.Piracy, Verdict.Police, "Pirated films", "Discs with handwriting, leaked scripts and downloads. Open the laptop, turn it on and look in the folders. Nobody names a home video Like.This.CAM.avi.");
+            var props = new Rule(Threat.Replica, Verdict.Ok, "Toy weapons", "Those are props. Leave them alone. Last time, forty people had to wait for a rubber duck.");
+            var fakes = new Rule(Threat.Dummy, Verdict.Police, "Computers that are not", "If it does not turn on, and the X-ray shows things that no computer needs, call the police. An empty battery is only sad: it still shows a sign.");
+            var fruits = new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Chocolate and crisps are fine, as nothing in them has ever been alive.");
+            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo, weapons, toys, drinks, downloads);
+            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure), films, weapons, props, drinks);
+            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London, fakes, weapons, toys, drinks);
+            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, weapons, toys, drinks);
 
             (ItemDefinition, float, int)[] Exactly(params ItemDefinition[] items) => items.Select(i => (i, 1f, 1)).ToArray();
             var nothing = new ItemDefinition[0];
@@ -119,39 +127,23 @@ namespace Wayc.EditorTools
             PassengerDefinition les = Passenger("Les Reading", Exactly(laptop, water, jeans, bapplephone, headphones, keys), nothing, 0, "Didn't fill this in", "1991-11-31", "There were signs?", People.Les);
             PassengerDefinition con = Passenger("Con Vict", Exactly(cake, smuggled, toothbrush, socks), nothing, 0, "Cell block C", "None of your business", "I was never here.", People.Con);
             // With this seed there is room for everything the supervisor talks about.
-            var weapons = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "Knives, pistols, and cakes with something in them. They go to the police, and so does their owner. Nail clippers are fine, however suspicious they look.");
-            var toys = new Rule(Threat.Replica, Verdict.Bin, "Toy weapons", "They look real to somebody without glasses. In the bin. The police have asked us to stop calling about them.");
-            var drinks = new Rule(Threat.Liquid, Verdict.Bin, "Drinks and shampoo", "More than 100 millilitres goes in the bin, also when it is only water. It is always only water.");
-            MissionDefinition tutorial = Mission("Tutorial", malmo, "", new[] { weapons, toys, drinks }, 3, true, new[] { norma, les, con });
+            MissionDefinition tutorial = Mission("Tutorial", malmo, "", 3, true, new[] { norma, les, con });
             MissionDefinition ordinary = Mission("An ordinary shift", malmo, "Nothing special today. Nothing special any day.\n\nTap a line to read more about it.",
-                new[] { weapons, toys, drinks, new Rule(Threat.Piracy, Verdict.Ok, "Downloaded films", "Not our problem. We have asked twice, and got a very short answer.") },
                 0, false, new[] { anyone, rob, anyone, lars, anyone, javier, anyone }, .25f, .1f);
 
             PassengerDefinition extra = Passenger("Extra", usual.Concat(new[] { (laptop, .4f, 1), (copy, .22f, 1), (film, .4f, 1), (script, .16f, 1), (waterPistol, .15f, 1) }).ToArray(), trouble, .3f);
             PassengerDefinition cam = Passenger("Cam Ripper", Exactly(laptop, camera, copy, film, powerBank, crisps, tshirt).Concat(new[] { (copy, .8f, 2), (script, .5f, 1) }).ToArray(), nothing, 0,
                 "Seat J 14", "1999-12-24, in some countries earlier", "I'm only here for the popcorn.", People.Cam);
             MissionDefinition hollywood = Mission("Quiet on set", losAngeless, "The studios have had enough. Pirated films are now the worst crime there is.\n\nTap a line to read more about it.",
-                new[]
-                {
-                    new Rule(Threat.Piracy, Verdict.Police, "Pirated films", "Discs with handwriting, leaked scripts and downloads. Open the laptop, turn it on and look in the folders. Nobody names a home video Like.This.CAM.avi."),
-                    weapons, new Rule(Threat.Replica, Verdict.Ok, "Toy weapons", "Those are props. Leave them alone. Last time, forty people had to wait for a rubber duck."), drinks
-                }, 0, false, new[] { extra, cam, extra, extra, rob, extra }, .45f, 0);
+                0, false, new[] { extra, cam, extra, extra, rob, extra }, .45f, 0);
 
             PassengerDefinition commuter = Passenger("Commuter", usual.Where(u => u.Item1 != laptop).Concat(new[] { (laptop, .6f, 1), (dummy, .35f, 1), (umbrella, .5f, 1) }).ToArray(), trouble, .25f);
             MissionDefinition turnItOn = Mission("Please turn it on", london, "We have received information. It was mostly about the weather, but also about computers.\n\nTap a line to read more about it.",
-                new[]
-                {
-                    new Rule(Threat.Dummy, Verdict.Police, "Computers that are not", "If it does not turn on, and the X-ray shows things that no computer needs, call the police. An empty battery is only sad: it still shows a sign."),
-                    weapons, toys, drinks
-                }, 0, false, new[] { commuter, commuter, javier, commuter, commuter, lars, commuter }, .2f, .25f);
+                0, false, new[] { commuter, commuter, javier, commuter, commuter, lars, commuter }, .2f, .25f);
 
             PassengerDefinition backpacker = Passenger("Backpacker", usual.Where(u => u.Item1 != banana && u.Item1 != sandwich).Concat(new[] { (banana, .3f, 1), (sandwich, .22f, 1), (plant, .22f, 1) }).ToArray(), trouble, .25f);
             MissionDefinition fruit = Mission("No fruit, mate", sydknee, "Everything here can kill you, except fruit. Fruit can kill everything else.\n\nTap a line to read more about it.",
-                new[]
-                {
-                    new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Chocolate and crisps are fine, as nothing in them has ever been alive."),
-                    weapons, toys, drinks
-                }, 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
+                0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 
             BuildScene(malmo, figure, tutorial, ordinary, hollywood, turnItOn, fruit);
             AssetDatabase.SaveAssets();
@@ -187,15 +179,18 @@ namespace Wayc.EditorTools
             return size;
         }
 
-        private static AirportDefinition Airport(string file, string displayName, string code, string machineName, Color accent, Color machine, System.Func<AirportDefinition, GameObject> hall)
+        private static AirportDefinition Airport(string file, string displayName, string code, string machineName, Color accent, Color machine, System.Func<AirportDefinition, GameObject> hall, params Rule[] rules)
         {
             var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/{file}.asset");
             Set(airport, ("displayName", displayName), ("code", code), ("machineName", machineName), ("accent", accent), ("machineColour", machine));
             Set(airport, ("hall", hall(airport).GetComponent<Hall>()));
+            var data = new SerializedObject(airport);
+            Fill(data.FindProperty("rules"), rules);
+            data.ApplyModifiedPropertiesWithoutUndo();
             return airport;
         }
 
-        private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, Rule[] rules, int seed, bool tutorial, PassengerDefinition[] cast,
+        private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, int seed, bool tutorial, PassengerDefinition[] cast,
             float piracy = 0, float emptyBatteries = 0)
         {
             string file = new string(displayName.Where(char.IsLetterOrDigit).ToArray());
@@ -203,7 +198,6 @@ namespace Wayc.EditorTools
             Set(mission, ("displayName", displayName), ("airport", airport), ("briefing", briefing), ("seed", seed), ("tutorial", tutorial), ("piracy", piracy), ("emptyBatteries", emptyBatteries));
             var data = new SerializedObject(mission);
             Fill(data.FindProperty("cast"), cast);
-            Fill(data.FindProperty("rules"), rules);
             data.ApplyModifiedPropertiesWithoutUndo();
             return mission;
         }

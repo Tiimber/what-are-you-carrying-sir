@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wayc.Rules;
 
 namespace Wayc.Game
 {
@@ -9,10 +10,15 @@ namespace Wayc.Game
         [SerializeField] private string displayName;
         [SerializeField] private string code;
         [SerializeField] private string machineName;
+        [Tooltip("What to look out for. Whatever is not mentioned is allowed.")]
+        [SerializeField] private Rule[] rules = System.Array.Empty<Rule>();
+        [SerializeField] private bool laptopsAlone = true;
         [Tooltip("The room, the window and what goes on outside.")]
         [SerializeField] private Hall hall;
         [SerializeField] private Color accent = Color.blue;
         [SerializeField] private Color machineColour = Color.white;
+
+        private Protocol protocol;
 
         public string DisplayName => displayName;
         public string Code => code;
@@ -20,5 +26,8 @@ namespace Wayc.Game
         public Hall Hall => hall;
         public Color Accent => accent;
         public Color MachineColour => machineColour;
+        public Protocol Protocol => protocol ??= new Protocol(rules, laptopsAlone);
+
+        private void OnValidate() => protocol = null;
     }
 }
