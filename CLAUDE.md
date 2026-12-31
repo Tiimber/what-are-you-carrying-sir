@@ -102,6 +102,9 @@ a symbol is really needed, draw one in the game's own style.
 
 ## Long run, not now
 
+- Around 50 airports in the end, spread over the whole world. A map shows where they are and
+  the flight path travelled in the story. Promotions never lead to the nearest airport: the
+  journey goes back and forth over the globe.
 - Several airports, each with its own X-ray machine. Better machines get better
   features (density alarms, side view and other perspectives, sharper picture), and a
   body scanner. Some can freeze the picture or save screenshots of it, to look at while
