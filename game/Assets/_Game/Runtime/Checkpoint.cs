@@ -62,7 +62,7 @@ namespace Wayc.Game
             hud.VerdictPressed += Judge;
             hud.TrayPressed += UseTray;
             hud.NextPressed += Next;
-            hud.Announcing += sounds.Chime;
+            hud.Announcing += text => hud.HoldAnnouncement(sounds.Announce(text));
             pointer.OpenPressed += ToggleBag;
             pointer.BackPressed += PutBack;
             pointer.Tapped += Tap;
@@ -254,9 +254,10 @@ namespace Wayc.Game
 
         private void Say(string[] lines)
         {
-            float seconds = hud.Say(lines[Random.Range(0, lines.Length)]);
-            figure.Talk(seconds * .7f);
-            sounds.Babble(seconds * .7f, person.Appearance.voicePitch);
+            string line = lines[Random.Range(0, lines.Length)];
+            float reading = Hud.ReadingTime(line), speaking = sounds.Speak(line, person.Appearance.voicePitch, reading);
+            hud.Say(line, Mathf.Max(reading, speaking + .4f));
+            figure.Talk(speaking);
             nextRemark = Time.time + 16;
         }
 

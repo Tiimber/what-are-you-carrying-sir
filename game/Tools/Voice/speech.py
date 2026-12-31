@@ -1,0 +1,184 @@
+"""Sound in, sound out: speaks a text in a recorded voice, listens to the result, and shifts it to other voices."""
+import difflib
+import gc
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import butter, fftconvolve, sosfilt
+
+RATE = 24000                 # what the speech model makes
+WHISPER = "mlx-community/whisper-large-v3-turbo"
+GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
+_model = None
+_longest = 1000              # steps for the line being made: the model sometimes babbles until it is stopped
+
+
+# --- files ---
+
+def read(source: Path | bytes) -> np.ndarray:
+    """Any sound file as mono at RATE."""
+    data = source if isinstance(source, bytes) else source.read_bytes()
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+                         input=data, check=True, capture_output=True).stdout
+    return np.frombuffer(raw, np.float32).copy()
+
+
+def write(path: Path, a: np.ndarray, loudness: float = -19) -> None:
+    """Fades the ends and evens out the loudness, so no line jumps out. Written beside the old file, then swapped."""
+    a = a.astype(np.float32).copy()
+    fade = min(int(RATE * .012), len(a) // 4)
+    if fade:
+        a[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
+        a[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    voiced = np.abs(a) > .05 * (np.abs(a).max() + 1e-9)
+    rms = float(np.sqrt(np.mean(a[voiced] ** 2))) if voiced.any() else 0
+    if rms > 1e-5:
+        a *= 10 ** (loudness / 20) / rms
+        # Peaks above the limit are rounded off instead of cut.
+        a = np.where(np.abs(a) > .7, np.sign(a) * (.7 + .25 * np.tanh((np.abs(a) - .7) / .25)), a)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_name(path.stem + ".new" + path.suffix)
+    sf.write(new, a, RATE, **({"format": "OGG", "subtype": "VORBIS"} if path.suffix == ".ogg" else {"subtype": "PCM_16"}))
+    new.replace(path)
+
+
+def speech(a: np.ndarray, gap: float = .35) -> list[tuple[int, int]]:
+    """Where someone is speaking, as sample positions. Pauses shorter than `gap` seconds are part of the speech."""
+    hop = RATE // 50
+    n = len(a) // hop
+    if n < 3:
+        return []
+    rms = np.sqrt(np.mean(a[:n * hop].reshape(n, hop) ** 2, axis=1) + 1e-12)
+    floor, top = np.percentile(rms, 10), rms.max()
+    loud, quiet = rms > max(min(floor * 3, top * .3), top * .06), rms > max(min(floor * 2, top * .1), top * .004)
+    parts, i = [], 0
+    while i < n:
+        if not loud[i]:
+            i += 1
+            continue
+        start = i
+        while start > 0 and quiet[start - 1]:   # a word's quiet beginning and end belong to it
+            start -= 1
+        while i < n and quiet[i]:
+            i += 1
+        if parts and (start * hop - parts[-1][1]) < gap * RATE:
+            parts[-1][1] = i * hop
+        else:
+            parts.append([start * hop, i * hop])
+    return [(s, e) for s, e in parts if e - s > .1 * RATE]
+
+
+def trim(a: np.ndarray) -> np.ndarray | None:
+    """Without the silence at both ends. None if nobody spoke."""
+    parts = speech(a)
+    return a[max(0, parts[0][0] - int(.06 * RATE)):parts[-1][1] + int(.14 * RATE)].copy() if parts else None
+
+
+# --- effects ---
+
+def shift(a: np.ndarray, pitch: float, head: float) -> np.ndarray:
+    """Moves the pitch and the formants (the size of the head) separately, in semitones, at the same tempo."""
+    if not pitch and not head:
+        return a
+    k = 2 ** (head / 12)
+    with tempfile.TemporaryDirectory() as t:
+        # Played k times faster, pitch and formants both move. Rubber Band brings back the tempo and does the rest of
+        # the pitch while the formants stay.
+        sf.write(f"{t}/a.wav", a / (np.abs(a).max() + 1e-9) * .8, round(RATE * k), subtype="PCM_16")
+        subprocess.run(["rubberband", "-q", "-3", "-F", "-t", str(k), "-p", str(pitch - head), f"{t}/a.wav", f"{t}/b.wav"],
+                       check=True, capture_output=True)
+        return read(Path(f"{t}/b.wav"))
+
+
+def loudspeaker(a: np.ndarray) -> np.ndarray:
+    """A tired ceiling speaker in a large hall."""
+    horn = sosfilt(butter(3, [380, 3600], "bandpass", fs=RATE, output="sos"), a)
+    horn = np.tanh(2.2 * horn / (np.abs(horn).max() + 1e-9))
+    n = int(1.3 * RATE)
+    noise = np.random.default_rng(3).normal(0, 1, n) * np.exp(-np.arange(n) / RATE * 5)
+    hall = sosfilt(butter(2, 2400, fs=RATE, output="sos"), noise)
+    hall[:int(.03 * RATE)] = 0
+    hall /= np.sqrt(np.sum(hall ** 2))
+    dry = np.concatenate([horn, np.zeros(n)])
+    # The next speaker along the ceiling is a little late.
+    late = int(.11 * RATE)
+    dry[late:] += .25 * dry[:-late].copy()
+    echo = fftconvolve(horn, hall)
+    dry[:len(echo)] += .38 * echo
+    return dry.astype(np.float32)
+
+
+# --- speaking and listening ---
+
+def model():
+    global _model
+    if _model is None:
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        _model = ChatterboxMultilingualTTS.from_pretrained(device="mps")
+        inner = _model.t3.inference
+
+        def limited(*args, **named):
+            named["max_new_tokens"] = min(named.get("max_new_tokens") or 1000, _longest)
+            return inner(*args, **named)
+        _model.t3.inference = limited
+    return _model
+
+
+def words(s: str) -> str:
+    return re.sub(r"[^a-z0-9åäöéü]", "", s.lower())
+
+
+def heard(a: np.ndarray) -> tuple[str, float]:
+    """What a listener hears, and when the last word ends."""
+    import librosa
+    import mlx_whisper
+    r = mlx_whisper.transcribe(librosa.resample(a, orig_sr=RATE, target_sr=16000), path_or_hf_repo=WHISPER, language="en",
+                               word_timestamps=True, condition_on_previous_text=False)
+    last = [w["end"] for s in r["segments"] for w in s.get("words", [])]
+    return r["text"].strip(), float(last[-1]) if last else 0.0
+
+
+def score(text: str, got: str, seconds: float) -> float:
+    """0 to 1: how much of the text was heard, lowered when it takes far longer than the words need."""
+    same = difflib.SequenceMatcher(None, words(text), words(got), autojunk=False).ratio()
+    return same * min(1, (1.4 + syllables(text) * .45) / max(seconds, .01))
+
+
+def syllables(text: str) -> int:
+    return max(1, len(re.findall(r"[aeiouyåäö]+|\d", text.lower())))
+
+
+def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[np.ndarray, float, str]:
+    """Says `say` in the voice and tone of the sample. Tries again when it can't be understood → (sound, score, what was heard)."""
+    global _longest
+    import torch
+    m = model()
+    m.prepare_conditionals(str(sample), exaggeration=lively)
+    _longest = int(25 * (3 + .5 * syllables(say)))      # 25 steps are a second
+    best = None
+    for i in range(TRIES):
+        torch.manual_seed(seed * 100 + i + 1)
+        out = m.generate(say, language_id="en", exaggeration=lively).squeeze().detach().cpu().numpy().astype(np.float32)
+        gc.collect()
+        torch.mps.empty_cache()                          # it keeps its work memory otherwise, and grows by gigabytes
+        a = trim(out)
+        if a is None:
+            continue
+        got, end = heard(a)
+        parts = speech(a, .06)                           # a grunt after the last word and a pause is not part of the line
+        for (_, e), (s, _) in zip(parts, parts[1:]):
+            if end and s - e > .25 * RATE and s > (end + .2) * RATE:
+                a = a[:e + int(.14 * RATE)]
+                break
+        points = max(score(text, got, len(a) / RATE), score(say, got, len(a) / RATE))
+        if best is None or points > best[1]:
+            best = (a, points, got)
+        if points >= GOOD:
+            break
+    if best is None:
+        raise RuntimeError("the model only made silence; record the tone again, a little louder")
+    return best

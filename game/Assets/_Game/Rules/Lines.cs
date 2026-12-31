@@ -110,6 +110,28 @@ namespace Wayc.Rules
             return lines[System.Math.Clamp(severity, 1, lines.Length) - 1];
         }
 
+        /// <summary>Everything that is said out loud, once each, with the airport's name filled in.</summary>
+        public static IEnumerable<SpokenLine> Spoken(IEnumerable<string> airports)
+        {
+            var seen = new HashSet<string>();
+            IEnumerable<SpokenLine> New(IEnumerable<string> texts, Tone tone)
+            {
+                foreach (string text in texts) if (seen.Add(text)) yield return new SpokenLine(text, tone);
+            }
+            var groups = new List<(IEnumerable<string>, Tone)>
+            {
+                (Greeting, Tone.Calm), (Waiting, Tone.Annoyed), (Approved, Tone.Cheerful), (Tray, Tone.Annoyed), (Binned, Tone.Upset),
+                (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm)
+            };
+            foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
+            foreach (string airport in airports)
+                foreach (string line in Announcements) groups.Add((new[] { string.Format(line, airport) }, Tone.Loudspeaker));
+            foreach (Threat threat in System.Enum.GetValues(typeof(Threat)))
+                for (int severity = 1; severity <= 3; severity++) groups.Add((new[] { Announcement(threat, severity) }, Tone.Loudspeaker));
+            foreach ((IEnumerable<string> texts, Tone tone) in groups)
+                foreach (SpokenLine line in New(texts, tone)) yield return line;
+        }
+
         /// <summary>What the boss writes about mistakes nobody else needs to hear about.</summary>
         public static string Memo(MistakeKind kind) => kind switch
         {

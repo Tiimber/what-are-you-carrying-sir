@@ -1,0 +1,24 @@
+# Voice studio
+
+Makes the game's voices from a few recordings of one person. It runs on this Mac (Apple Silicon), and no sound is
+uploaded anywhere. The idea and the method come from the author's earlier point-and-click game.
+
+    Tools/Voice/setup.sh           once: installs the tools and the models
+    Tools/Voice/studio.sh          opens the studio in the browser
+    Tools/Voice/studio.sh --make   makes everything that is missing or out of date, without the page
+
+1. **Record** five tones: calm, cheerful, annoyed, upset and loudspeaker. Each is a short text to read in character.
+2. **Make**: every line is spoken in its tone (Chatterbox), checked by listening to it (Whisper), and tried up to three
+   times. Passenger lines are then shifted to six voices, from huge to tiny. Announcements get the loudspeaker effect.
+3. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
+
+Only what has changed is made again. A new recording, a new text or a changed voice makes just the lines it affects.
+
+| Where | What |
+|---|---|
+| `script.json` | Every spoken line and voice. Written by Unity from `Lines.cs` and `Voice.cs`; don't edit it |
+| `private/` | Recordings and work files. **Not in git: back it up**, the voices can't be remade without it |
+| `Assets/_Game/Resources/Voices/` | The finished clips. A line without one is mumbled |
+
+Tones and their texts are in `studio.py`, effects in `speech.py` (raise `EFFECTS` in `studio.py` after changing one).
+Chatterbox is MIT-licensed and marks its speech with an inaudible watermark.

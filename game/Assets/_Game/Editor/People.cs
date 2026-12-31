@@ -12,6 +12,13 @@ namespace Wayc.EditorTools
             hairStyle = HairStyle.Quiff, beard = BeardStyle.Full, voicePitch = .8f
         };
 
+        public static Appearance Robbin => new Appearance
+        {
+            girth = 1.08f, headWidth = 1.04f, jawWidth = 1.08f, chinLength = 1.02f, eyeSize = .9f, noseWidth = 1.15f, noseLength = 1.05f, earSize = 1.1f,
+            mouthWidth = 1.2f, browThickness = .95f, alertness = .68f, skin = 1, hair = 1, eyes = 3, top = 5, trousers = 0,
+            hairStyle = HairStyle.Fringe, beard = BeardStyle.Full, glasses = GlassesStyle.Square, voicePitch = 1
+        };
+
         public static Appearance Javier => new Appearance
         {
             girth = .92f, headWidth = .93f, jawWidth = .95f, chinLength = 1.1f, eyeSize = .92f, noseWidth = .95f, noseLength = 1.25f, mouthWidth = 1.1f,

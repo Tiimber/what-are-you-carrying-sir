@@ -71,6 +71,7 @@ namespace Wayc.Game
             {
                 float side = Mathf.Abs(angle);
                 float front = style == HairStyle.Receding ? Mathf.Lerp(.98f, .7f, Mathf.InverseLerp(0, .8f, Mathf.Abs(side - .1f)))
+                    : style == HairStyle.Fringe ? .43f + .13f * Mathf.Sin(angle * 1.6f + .5f)
                     : style == HairStyle.SidePart ? .58f + .1f * Mathf.Sin(angle) : .6f;
                 float back = style switch { HairStyle.Bob => -.75f, HairStyle.Long => -.95f, _ => -.4f };
                 float line = side < .8f ? front : side < 1.25f ? Mathf.Lerp(front, style >= HairStyle.Bob && style != HairStyle.Bun ? back : .02f, Mathf.SmoothStep(0, 1, (side - .8f) / .45f))
@@ -80,6 +81,7 @@ namespace Wayc.Game
                     HairStyle.Buzz => .05f,
                     HairStyle.Quiff => .13f + .24f * Mathf.Clamp01(1.3f - side) * Mathf.Clamp01((height - .5f) * 3) * Mathf.Clamp01((1 - height) * 9),
                     HairStyle.SidePart => .16f + .16f * Mathf.Clamp01(height) * (1 + Mathf.Sin(angle)) / 2,
+                    HairStyle.Fringe => .2f + .12f * Mathf.Clamp01(height) * (1 - .5f * Mathf.Sin(angle)),
                     HairStyle.Curly => .34f + .1f * Mathf.Sin(angle * 9) * Mathf.Sin(height * 13),
                     HairStyle.Bob => .3f, HairStyle.Long => .24f,
                     HairStyle.Receding => .09f,

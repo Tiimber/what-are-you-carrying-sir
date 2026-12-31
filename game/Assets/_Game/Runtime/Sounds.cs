@@ -1,13 +1,15 @@
 using System;
 using UnityEngine;
+using Wayc.Rules;
 
 namespace Wayc.Game
 {
-    /// <summary>Every sound, calculated instead of recorded, until there are real voices.</summary>
+    /// <summary>Every sound. Voices are clips made by the voice studio, everything else is calculated.</summary>
     public sealed class Sounds : MonoBehaviour
     {
         private const int Rate = 22050;
-        private AudioSource effects, voice, belt;
+        private const string Voices = "Voices/";
+        private AudioSource effects, voice, loudspeaker, belt;
         private AudioClip click, thud, good, bad, chime, alarm, syllable;
         private float talkUntil, nextSyllable, pitch = 1;
 
@@ -15,6 +17,7 @@ namespace Wayc.Game
         {
             effects = gameObject.AddComponent<AudioSource>();
             voice = gameObject.AddComponent<AudioSource>();
+            loudspeaker = gameObject.AddComponent<AudioSource>();
             belt = gameObject.AddComponent<AudioSource>();
             var noise = new System.Random(1);
             float Noise() => (float)noise.NextDouble() * 2 - 1;
@@ -39,10 +42,35 @@ namespace Wayc.Game
         public void Chime() => effects.PlayOneShot(chime);
         public void Alarm() => effects.PlayOneShot(alarm);
 
-        public void Babble(float seconds, float voicePitch)
+        /// <summary>Says a line in someone's voice, or mumbles it when it has not been recorded.</summary>
+        /// <returns>For how many seconds the mouth moves.</returns>
+        public float Speak(string text, float voicePitch, float readingTime)
         {
+            voice.Stop();
+            talkUntil = 0;
+            var clip = Resources.Load<AudioClip>($"{Voices}{Voice.For(voicePitch).Id}/{SpokenLine.IdOf(text)}");
+            if (clip != null)
+            {
+                voice.pitch = 1;
+                voice.PlayOneShot(clip);
+                return clip.length;
+            }
+            float seconds = readingTime * .7f;
             talkUntil = Time.time + seconds;
             pitch = voicePitch;
+            return seconds;
+        }
+
+        /// <summary>Chimes and reads an announcement.</summary>
+        /// <returns>How long it takes, or 0 when there is only the chime.</returns>
+        public float Announce(string text)
+        {
+            Chime();
+            var clip = Resources.Load<AudioClip>($"{Voices}loudspeaker/{SpokenLine.IdOf(text)}");
+            if (clip == null) return 0;
+            loudspeaker.clip = clip;
+            loudspeaker.PlayDelayed(1.1f);
+            return clip.length + 1.1f;
         }
 
         /// <param name="speed">0 is still, 1 is full speed.</param>

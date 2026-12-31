@@ -25,7 +25,7 @@ namespace Wayc.Game
         public event Action OpenPressed, TrayPressed, NextPressed;
         public event Action<Verdict> VerdictPressed;
         /// <summary>A loudspeaker message has started.</summary>
-        public event Action Announcing;
+        public event Action<string> Announcing;
 
         private void Awake()
         {
@@ -104,13 +104,13 @@ namespace Wayc.Game
             hintText.text = text;
         }
 
-        public float Say(string line)
+        public static float ReadingTime(string line) => 1.4f + line.Length * .045f;
+
+        public void Say(string line, float seconds)
         {
-            float seconds = 1.4f + line.Length * .045f;
             bubbleText.text = line;
             bubble.AddToClassList(Shown);
             bubbleUntil = Time.time + seconds;
-            return seconds;
         }
 
         /// <summary>The passport lies in the middle of the desk until something needs a closer look.</summary>
@@ -136,6 +136,9 @@ namespace Wayc.Game
         }
 
         public void Announce(string text) => messages.Enqueue(text);
+
+        /// <summary>Keeps the current announcement up while it is being read.</summary>
+        public void HoldAnnouncement(float seconds) => messageUntil = Mathf.Max(messageUntil, Time.time + seconds);
 
         public void ShowReport(string title, IEnumerable<string> lines, int earned)
         {
@@ -175,7 +178,7 @@ namespace Wayc.Game
             announcementText.text = text;
             announcement.AddToClassList(Shown);
             messageUntil = Time.time + 2.5f + text.Length * .045f;
-            Announcing?.Invoke();
+            Announcing?.Invoke(text);
         }
 
         private void KeepInSafeArea()
