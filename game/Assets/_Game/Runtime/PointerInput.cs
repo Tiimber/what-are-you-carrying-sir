@@ -1,0 +1,60 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Wayc.Game
+{
+    /// <summary>One pointer, whatever it is made of, and a few optional keys.</summary>
+    public sealed class PointerInput : MonoBehaviour
+    {
+        private const float TapDistance = .015f;
+
+        [SerializeField] private InputActionAsset actions;
+        [SerializeField] private Hud hud;
+        private InputAction point, press, belt;
+        private Vector2 startedAt, last;
+        private bool down, dragging;
+
+        /// <summary>Screen position of a press that did not turn into a drag.</summary>
+        public event Action<Vector2> Tapped;
+        /// <summary>Movement as a part of the screen's height.</summary>
+        public event Action<Vector2> Dragged;
+        public event Action OpenPressed, BackPressed;
+        public event Action<XRayMaterial> FilterPressed;
+
+        public float BeltKeys => belt.ReadValue<float>();
+
+        private void Awake()
+        {
+            InputActionMap map = actions.FindActionMap("Checkpoint", true);
+            point = map.FindAction("Point", true);
+            press = map.FindAction("Press", true);
+            belt = map.FindAction("Belt", true);
+            map.FindAction("Open", true).performed += _ => OpenPressed?.Invoke();
+            map.FindAction("Back", true).performed += _ => BackPressed?.Invoke();
+            foreach (XRayMaterial material in Enum.GetValues(typeof(XRayMaterial)))
+                map.FindAction("Filter " + material, true).performed += _ => FilterPressed?.Invoke(material);
+        }
+
+        private void OnEnable() => actions.FindActionMap("Checkpoint").Enable();
+        private void OnDisable() => actions.FindActionMap("Checkpoint").Disable();
+
+        private void Update()
+        {
+            Vector2 now = point.ReadValue<Vector2>();
+            if (press.WasPressedThisFrame() && !hud.Covers(now))
+            {
+                down = true;
+                dragging = false;
+                startedAt = last = now;
+            }
+            if (!down) return;
+            dragging |= (now - startedAt).magnitude > TapDistance * Screen.height;
+            if (dragging && now != last) Dragged?.Invoke((now - last) / Screen.height);
+            last = now;
+            if (press.IsPressed()) return;
+            down = false;
+            if (!dragging) Tapped?.Invoke(now);
+        }
+    }
+}

@@ -1,12 +1,17 @@
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine.UIElements;
 using Wayc.Game;
 using Wayc.Rules;
-using static Wayc.EditorTools.Shapes;
+using static Wayc.Game.Shapes;
+using Object = UnityEngine.Object;
 
 namespace Wayc.EditorTools
 {
@@ -30,6 +35,7 @@ namespace Wayc.EditorTools
             // First, because opening a scene unloads every asset that only this script still refers to.
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            MakeFont();
             ItemDefinition shirt = Item(ItemProps.Shirt(), "Shirt", V(2.1f, .36f, 2.6f));
             ItemDefinition slippers = Item(ItemProps.Slippers(), "Slippers", V(2.04f, .5f, 2.5f));
             ItemDefinition laptop = Item(ItemProps.Laptop(), "Bapple laptop", V(3.1f, .2f, 2.1f), tray: true);
@@ -40,12 +46,21 @@ namespace Wayc.EditorTools
             ItemDefinition knife = Item(ItemProps.ChefKnife(), "Kitchen knife", V(3.1f, .2f, .5f), Verdict.Police, Threat.Weapon);
             ItemDefinition pistol = Item(ItemProps.Pistol(), "Pistol", V(2.05f, .34f, 1.5f), Verdict.Police, Threat.Weapon);
 
-            PassengerDefinition passenger = Passenger("Everyday Traveller", new[]
-            {
-                (shirt, .6f, 4), (slippers, .5f, 1), (laptop, .7f, 1), (pills, .5f, 1), (clippers, .5f, 1), (soda, .4f, 1)
-            }, new[] { waterPistol, knife, pistol }, .6f);
+            ItemDefinition book = Item(ItemProps.Book(), "Book", V(1.4f, .34f, 2.05f));
 
-            BuildScene(passenger, Suitcase(), Machine(out Vector3 monitorPosition, out Vector2 monitorSize), Traveller(), Hall(), monitorPosition, monitorSize);
+            var usual = new[] { (shirt, .55f, 4), (slippers, .4f, 1), (laptop, .6f, 1), (pills, .4f, 1), (clippers, .4f, 1), (soda, .35f, 1), (book, .45f, 1) };
+            var reader = new[] { (shirt, .4f, 3), (slippers, .2f, 1), (laptop, .5f, 1), (pills, .3f, 1), (clippers, .4f, 1), (soda, .3f, 1), (book, 1f, 2) };
+            var trouble = new[] { waterPistol, knife, pistol };
+            PassengerDefinition anyone = Passenger("Anyone", usual, trouble, .6f);
+            PassengerDefinition lars = Passenger("Lars Wide Mark", reader, trouble, .5f, "Norrlänning", "1980-12-31", "Modorööööv!", People.Lars,
+                new Book("ScrumBut - By the Book", "Rob Been"), new Book("Lé biblis", "Gott ze Almightie"));
+            PassengerDefinition javier = Passenger("Javier Baristo", reader, trouble, .5f, "Argentinian", "2005-06-04", "I like my coffee as my women, hot!", People.Javier,
+                new Book("I will be the greatest [INSERT SOMETHING HERE] ever!", "Dolan J Droumpf"), new Book("Tis but a scratch", "Montgomery P Y Thon"));
+
+            var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/MalmoPuruts.asset");
+            Set(airport, ("displayName", "Malmö Puruts Airport"), ("code", "MMP"), ("machineName", "Scan-o-Matic 1"));
+
+            BuildScene(airport, new[] { anyone, lars, anyone, javier, anyone, anyone });
             AssetDatabase.SaveAssets();
         }
 
@@ -67,11 +82,18 @@ namespace Wayc.EditorTools
         }
 
         private static PassengerDefinition Passenger(string displayName, (ItemDefinition item, float probability, int max)[] belongings,
-            ItemDefinition[] contraband, float contrabandChance)
+            ItemDefinition[] contraband, float contrabandChance, string nationality = null, string born = null, string phrase = null,
+            Appearance appearance = null, params Book[] books)
         {
             var passenger = LoadOrCreate<PassengerDefinition>($"{Root}/Content/Passengers/{displayName.Replace(" ", "")}.asset");
             var data = new SerializedObject(passenger);
+            data.FindProperty("anyone").boolValue = appearance == null;
             data.FindProperty("displayName").stringValue = displayName;
+            data.FindProperty("nationality").stringValue = nationality;
+            data.FindProperty("dateOfBirth").stringValue = born;
+            data.FindProperty("idPhrase").stringValue = phrase;
+            if (appearance != null) data.FindProperty("appearance").boxedValue = appearance;
+            Fill(data.FindProperty("books"), books);
             data.FindProperty("contrabandChance").floatValue = contrabandChance;
             SerializedProperty list = data.FindProperty("belongings");
             list.arraySize = belongings.Length;
@@ -127,16 +149,25 @@ namespace Wayc.EditorTools
             foreach (float z in new[] { -.7f, 0, .7f })
                 b.Add(RoundedBox(4.1f, .1f, .2f, .05f), V(0, top, z), Palette.Luggage, smoothness: .5f, parent: lidShell).XRay(XRayMaterial.Other, .7f);
 
+            Transform net = b.Pivot("Net", V(0, top - .09f, 0));
+            net.SetParent(lid, true);
+            net.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
+            var shell = b.Root.AddComponent<BoxCollider>();
+            shell.center = V(0, top / 2, 0);
+            shell.size = V(width, top, depth);
+
             Transform interior = b.Pivot("Interior", V(0, floor, 0));
             var bag = new SerializedObject(b.Root.AddComponent<Bag>());
             bag.FindProperty("interior").objectReferenceValue = interior;
             bag.FindProperty("interiorSize").vector3Value = V(4.9f, 1.48f, 3.1f);
             bag.FindProperty("lid").objectReferenceValue = lid;
+            bag.FindProperty("lidNet").objectReferenceValue = net;
+            bag.FindProperty("shell").objectReferenceValue = shell;
             bag.ApplyModifiedPropertiesWithoutUndo();
             return b.Save(PrefabFolder);
         }
 
-        private static GameObject Machine(out Vector3 monitorPosition, out Vector2 monitorSize)
+        private static GameObject Machine(AirportDefinition airport, out Vector3 monitorPosition, out Vector2 monitorSize)
         {
             const float width = 9.6f, height = 6.1f, depth = 6.4f, front = -depth / 2;
             monitorSize = new Vector2(7, 4.2f);
@@ -153,38 +184,71 @@ namespace Wayc.EditorTools
                     b.Add(RoundedBox(.05f, 3.9f, .5f, .02f, 1), V(side * (width / 2 - .3f), 1.98f, -2.1f + i * .525f), Palette.Shadow, smoothness: .2f);
 
             b.Add(RoundedBox(monitorSize.x + .5f, monitorSize.y + .5f, .3f, .14f), V(monitorPosition.x, monitorPosition.y, front + .03f), Palette.Shadow, smoothness: .6f);
+            b.Add(RoundedBox(width - .5f, 3.9f, depth - .8f, .2f), V(0, -2.3f, 0), Palette.MachineTrim, smoothness: .4f);
+            b.Text(airport.MachineName, V(2.1f, -1.25f, front + .38f), new Vector2(4.4f, .7f), 4.5f, Palette.Paper);
+            b.Text($"{airport.Code} SECURITY", V(-.65f, height - .55f, front - .1f), new Vector2(6, .3f), 2.6f, Palette.Paper);
             Color[] lamps = { Palette.MetalLamp, Palette.OrganicLamp, Palette.LiquidLamp, Palette.OtherLamp };
             for (int i = 0; i < lamps.Length; i++)
             {
                 Vector3 at = V(3.95f, 4.5f - i * 1.03f, front - .08f);
                 b.Add(Cylinder(.36f, .12f, 32), at, Palette.MachineTrim, V(90, 0, 0), .6f, .5f);
-                b.Add(Cylinder(.27f, .2f, 32), at + V(0, 0, -.05f), lamps[i], V(90, 0, 0), .8f, 0, .9f);
+                b.Add(Cylinder(.27f, .2f, 32), at + V(0, 0, -.05f), lamps[i], V(90, 0, 0), .8f, 0, .9f).name = "Lamp " + (XRayMaterial)i;
             }
             b.Add(Cylinder(.28f, .24f, 24), V(3.6f, height + .5f, 0), Palette.MachineTrim, smoothness: .5f);
             b.Add(Capsule(.22f, .7f), V(3.6f, height + .8f, 0), Palette.ToyOrange, smoothness: .8f, glow: .5f);
             return b.Save(PrefabFolder);
         }
 
-        private static GameObject Traveller()
+        private static GameObject Tray()
         {
-            var b = new PropBuilder("Traveller");
-            Color skin = Palette.Passenger;
-            GameObject head = b.Add(Capsule(1.45f, 3.6f, 36), V(0, 8.3f, 0), skin, smoothness: .3f);
-            head.transform.localScale = V(1, 1, .92f);
-            b.Add(Lathe(32, true, new[] { new Vector2(0, 0), new Vector2(1.25f, .1f), new Vector2(1.5f, 1.6f), new Vector2(1.55f, 3.6f), new Vector2(1.4f, 5f),
-                new Vector2(.95f, 6f), new Vector2(.5f, 6.5f), new Vector2(0, 6.7f) }), V(0, .3f, 0), Palette.Denim, smoothness: .15f);
-            foreach (int side in new[] { -1, 1 })
-            {
-                b.Add(Capsule(.42f, 3.6f), V(side * 1.62f, 4.5f, -.35f), Palette.Denim, V(16, 0, side * 9), .15f);
-                b.Add(Capsule(.36f, .95f), V(side * 1.8f, 2.8f, -.85f), skin, V(20, 0, side * 8), .3f);
-                b.Add(Capsule(.13f, .34f, 14), V(side * .46f, 8.6f, -1.3f), Palette.Shadow, smoothness: .8f);
-                b.Add(RoundedBox(.52f, .1f, .12f, .05f), V(side * .48f, 9.06f, -1.24f), Palette.Shadow, V(0, 0, side * 7));
-            }
-            b.Add(RoundedBox(.62f, .08f, .1f, .04f), V(0, 7.72f, -1.3f), Palette.LuggageLining);
+            const float width = 3.7f, depth = 2.8f;
+            var b = new PropBuilder("Tray");
+            Vector2[] outer = RoundedRect(width, depth, .35f), inner = RoundedRect(width - .2f, depth - .2f, .27f);
+            b.Add(Extrude(.08f, outer), V(0, .04f, 0), Palette.MetalLamp, smoothness: .3f).XRay(XRayMaterial.Other, .8f);
+            b.Add(Ring(.42f, outer, inner), V(0, .29f, 0), Palette.MetalLamp, smoothness: .3f).XRay(XRayMaterial.Other, .8f);
+            Transform floor = b.Pivot("Floor", V(0, .08f, 0));
+            Set(b.Root.AddComponent<Tray>(), ("floor", floor));
             return b.Save(PrefabFolder);
         }
 
-        private static GameObject Hall()
+        private static GameObject Conveyor()
+        {
+            var b = new PropBuilder("Belt");
+            b.Add(RoundedBox(48, .4f, 5.2f, .15f), V(0, -.22f, 0), Palette.Belt, smoothness: .25f);
+            Transform ribs = b.Pivot("Ribs", Vector3.zero);
+            for (int i = -16; i <= 16; i++)
+                b.Add(RoundedBox(.06f, .02f, 5.1f, .01f, 1), V(i * 1.5f, -.02f, 0), Palette.Shadow, smoothness: .1f, parent: ribs);
+            foreach (int side in new[] { -1, 1 })
+            {
+                b.Add(RoundedBox(48, .55f, .35f, .15f), V(0, -.27f, side * 2.75f), Palette.Steel, smoothness: .65f, metallic: .6f);
+                for (int i = -3; i <= 3; i++)
+                    b.Add(RoundedBox(.4f, 3.9f, .4f, .1f), V(i * 6.4f - .4f, -2.3f, side * 2.5f), Palette.MachineTrim, smoothness: .5f);
+            }
+            Transform load = b.Pivot("Load", Vector3.zero);
+            Set(b.Root.AddComponent<Belt>(), ("load", load), ("ribs", ribs));
+            return b.Save(PrefabFolder);
+        }
+
+        private static GameObject Bin(AirportDefinition airport)
+        {
+            var b = new PropBuilder("Bin");
+            b.Add(Ring(2.7f, RoundedRect(2.4f, 2, .3f), RoundedRect(2.2f, 1.8f, .22f)), V(0, 1.35f, 0), Palette.ToyOrange, smoothness: .3f);
+            b.Add(Extrude(.1f, RoundedRect(2.4f, 2, .3f)), V(0, .05f, 0), Palette.ToyOrange, smoothness: .3f);
+            b.Text($"PROPERTY OF\n{airport.Code}\nNOW", V(0, 1.5f, -1.02f), new Vector2(2, 1.6f), 5, Palette.Shadow);
+            return b.Save(PrefabFolder);
+        }
+
+        private static GameObject FigurePrefab()
+        {
+            var root = new GameObject("Figure");
+            Set(root.AddComponent<Figure>(), ("template", PropBuilder.MaterialFor(Color.white, .2f, 0, 0)));
+            PropBuilder.EnsureFolder(PrefabFolder);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/Figure.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static GameObject Hall(AirportDefinition airport)
         {
             var b = new PropBuilder("Hall");
             b.Add(RoundedBox(60, .4f, 40, .1f, 1), V(0, -4.4f, 5), Palette.Floor, smoothness: .55f);
@@ -196,64 +260,168 @@ namespace Wayc.EditorTools
                 b.Add(RoundedBox(10.6f, 7.2f, .3f, .3f), V(x, 10.6f, 12.7f), Palette.Machine, smoothness: .4f);
                 b.Add(RoundedBox(10, 6.6f, .2f, .2f), V(x, 10.6f, 12.58f), Palette.Sky, smoothness: .9f, glow: .75f);
             }
-            b.Add(RoundedBox(44, .5f, 5.2f, .2f), V(0, -.27f, 0), Palette.Belt, smoothness: .25f);
-            foreach (int side in new[] { -1, 1 })
-                b.Add(RoundedBox(44, .7f, .35f, .15f), V(0, -.3f, side * 2.75f), Palette.Steel, smoothness: .65f, metallic: .6f);
-            b.Add(RoundedBox(44, 3.4f, 5, .3f), V(0, -2.4f, .1f), Palette.Machine, smoothness: .4f);
-            for (int i = -5; i <= 5; i++)
-                b.Add(RoundedBox(.08f, 3, .1f, .03f, 1), V(i * 4, -2.4f, -2.4f), Palette.MachineTrim);
+            // The name hangs where everyone can see it. There is another one by the lifts, with a spelling mistake.
+            b.Add(RoundedBox(17.5f, 1.9f, .4f, .2f), V(-1.5f, 9.6f, 9), Palette.Sign, smoothness: .4f);
+            b.Text(airport.DisplayName, V(-1.5f, 9.6f, 8.78f), new Vector2(16.4f, 1.6f), 14, Palette.Paper);
+            foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.07f, 8, 10), V(-1.5f + side * 7.5f, 14.5f, 9), Palette.Steel);
+            b.Text($"Gates 1 - 9B »", V(14.5f, 3.4f, 12.55f), new Vector2(9, 1.6f), 10, Palette.Paper);
             return b.Save(PrefabFolder);
         }
 
-        private static void BuildScene(PassengerDefinition passenger, GameObject suitcase, GameObject machine, GameObject traveller, GameObject hall,
-            Vector3 monitorPosition, Vector2 monitorSize)
+        private static void BuildScene(AirportDefinition airport, PassengerDefinition[] cast)
         {
-            Vector3 machineAt = V(-3.4f, 0, 0);
-            Place(hall, Vector3.zero);
-            GameObject machineObject = Place(machine, machineAt);
-            Place(traveller, V(5.6f, -2.2f, 5));
-            GameObject scanned = Place(suitcase, machineAt), open = Place(suitcase, V(5.6f, 0, -.4f));
-            scanned.name = "Scanned suitcase";
-            open.name = "Open suitcase";
+            Place(Hall(airport), Vector3.zero);
+            GameObject machine = Place(Machine(airport, out Vector3 monitorPosition, out Vector2 monitorSize), V(Belt.Machine, 0, 0));
+            Belt belt = Place(Conveyor(), Vector3.zero).GetComponent<Belt>();
+            GameObject bin = Place(Bin(airport), V(4.7f, -4.2f, -4.2f));
+            Transform mouth = new GameObject("Mouth").transform;
+            mouth.SetParent(bin.transform, false);
+            mouth.localPosition = V(0, .8f, 0);
 
             GameObject monitor = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(monitor.GetComponent<Collider>());
             monitor.name = "Monitor";
-            monitor.transform.SetParent(machineObject.transform, false);
+            monitor.transform.SetParent(machine.transform, false);
             monitor.transform.localPosition = monitorPosition;
             monitor.transform.localScale = V(monitorSize.x, monitorSize.y, 1);
             monitor.GetComponent<Renderer>().sharedMaterial = MonitorMaterial();
 
             var scannerObject = new GameObject("X-ray source");
-            scannerObject.transform.SetParent(machineObject.transform, false);
+            scannerObject.transform.SetParent(machine.transform, false);
             scannerObject.transform.localPosition = V(0, 5, 0);
             scannerObject.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            var scanner = new SerializedObject(scannerObject.AddComponent<XRayScanner>());
-            scanner.FindProperty("thicknessShader").objectReferenceValue = Shader.Find("Hidden/Wayc/XRayThickness");
-            scanner.FindProperty("monitor").objectReferenceValue = monitor.GetComponent<Renderer>();
-            scanner.FindProperty("contents").objectReferenceValue = scanned.transform;
-            scanner.FindProperty("area").vector2Value = monitorSize;
-            scanner.ApplyModifiedPropertiesWithoutUndo();
+            var scanner = scannerObject.AddComponent<XRayScanner>();
+            Set(scanner, ("thicknessShader", Shader.Find("Hidden/Wayc/XRayThickness")), ("monitor", monitor.GetComponent<Renderer>()),
+                ("contents", belt.transform.Find("Load")), ("area", monitorSize));
 
-            var preview = new SerializedObject(new GameObject("Preview").AddComponent<CheckpointPreview>());
-            preview.FindProperty("passenger").objectReferenceValue = passenger;
-            preview.FindProperty("scannedBag").objectReferenceValue = scanned.GetComponent<Bag>();
-            preview.FindProperty("openBag").objectReferenceValue = open.GetComponent<Bag>();
-            preview.ApplyModifiedPropertiesWithoutUndo();
+            Color[] colours = { Palette.MetalLamp, Palette.OrganicLamp, Palette.LiquidLamp, Palette.OtherLamp };
+            for (int i = 0; i < colours.Length; i++)
+            {
+                Transform lamp = machine.transform.Find("Lamp " + (XRayMaterial)i);
+                var button = new GameObject($"{(XRayMaterial)i} button");
+                button.transform.SetParent(machine.transform, false);
+                button.transform.localPosition = lamp.localPosition;
+                button.AddComponent<BoxCollider>().size = V(1.2f, 1.02f, .6f);
+                Set(button.AddComponent<LampButton>(), ("scanner", scanner), ("material", i), ("lamp", lamp.GetComponent<Renderer>()), ("colour", colours[i]));
+            }
 
             Light();
-            var camera = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            Camera camera = NewCamera("Main Camera", null);
+            camera.tag = "MainCamera";
             camera.gameObject.AddComponent<AudioListener>();
-            camera.transform.SetPositionAndRotation(V(-.7f, 6.9f, -23.5f), Quaternion.Euler(9f, 0, 0));
-            camera.fieldOfView = 32;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Palette.Wall;
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             camera.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            Transform hand = new GameObject("Hand").transform;
+            hand.SetParent(camera.transform, false);
+            hand.localPosition = V(-1.6f, .15f, 7.5f);
+            var rig = camera.gameObject.AddComponent<CameraRig>();
+            Set(rig, ("hand", hand));
+
+            var figure = FigurePrefab().GetComponent<Figure>();
+            var booth = new GameObject("Photo booth").AddComponent<PassportPhoto>();
+            booth.transform.position = V(0, -200, 0);
+            Camera boothCamera = NewCamera("Booth camera", booth.transform);
+            boothCamera.fieldOfView = 24;
+            boothCamera.farClipPlane = 40;
+            boothCamera.backgroundColor = Palette.Sky;
+            boothCamera.enabled = false;
+            Set(booth, ("booth", boothCamera), ("figurePrefab", figure));
+
+            var game = new GameObject("Checkpoint");
+            var hud = NewHud();
+            var pointer = game.AddComponent<PointerInput>();
+            Set(pointer, ("actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(Root + "/Runtime/Controls.inputactions")), ("hud", hud));
+            var handling = game.AddComponent<Handling>();
+            Set(handling, ("rig", rig));
+            var checkpoint = game.AddComponent<Checkpoint>();
+            Set(checkpoint, ("airport", airport), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
+                ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
+                ("sounds", game.AddComponent<Sounds>()), ("scanner", scanner), ("bin", mouth));
+            var data = new SerializedObject(checkpoint);
+            Fill(data.FindProperty("cast"), cast);
+            Fill(data.FindProperty("kioskBooks"), new[]
+            {
+                new Book("Hur jag lärde mig att andas", "Kristina Hysterisk"), new Book("Vem fan är Donald J Duck?", "Kristina Lögn"),
+                new Book("Standing in Line: A Memoir", "Stan Dby"), new Book("War and Peas", "Leo Tallstory"), new Book("Fifty Shades of Luggage", "Lou Gage"),
+                new Book("The Old Man and the Seat", "Ernest Legroom"), new Book("How to Pack Light, Volumes 1-12", "Carrie Onn"),
+                new Book("Who Moved My Gate?", "Di Layed"), new Book("Everyone Dies at the End", "Spoyle R. Alert"), new Book("Learn to Fly in 24 Hours", "Otto Pilot")
+            });
+            data.ApplyModifiedPropertiesWithoutUndo();
 
             PropBuilder.EnsureFolder(Root + "/Scenes");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        private static Camera NewCamera(string name, Transform parent)
+        {
+            var camera = new GameObject(name).AddComponent<Camera>();
+            camera.transform.SetParent(parent, false);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Palette.Wall;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+            return camera;
+        }
+
+        private static Hud NewHud()
+        {
+            string path = Root + "/UI/Panel.asset";
+            var panel = LoadOrCreate<PanelSettings>(path);
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(Root + "/UI/Theme.tss");
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1600, 900);
+            panel.match = .5f;
+            EditorUtility.SetDirty(panel);
+            var document = new GameObject("Hud").AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Root + "/UI/Hud.uxml");
+            return document.gameObject.AddComponent<Hud>();
+        }
+
+        private static void MakeFont()
+        {
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PropBuilder.FontPath) != null) return;
+            var source = AssetDatabase.LoadAssetAtPath<Font>(Root + "/Fonts/Roboto-Black.ttf");
+            TMP_FontAsset font = TMP_FontAsset.CreateFontAsset(source, 72, 8, GlyphRenderMode.SDFAA, 1024, 1024);
+            font.TryAddCharacters(new string(Enumerable.Range(32, 95).Concat(Enumerable.Range(161, 95)).Select(i => (char)i).ToArray()));
+            // Otherwise every new letter seen while playing would change the asset.
+            font.atlasPopulationMode = AtlasPopulationMode.Static;
+            AssetDatabase.CreateAsset(font, PropBuilder.FontPath);
+            font.atlasTexture.name = "Atlas";
+            font.material.name = "Material";
+            AssetDatabase.AddObjectToAsset(font.atlasTexture, font);
+            AssetDatabase.AddObjectToAsset(font.material, font);
+        }
+
+        /// <summary>Fills in serialized fields by name.</summary>
+        private static void Set(Object target, params (string name, object value)[] fields)
+        {
+            var data = new SerializedObject(target);
+            foreach ((string name, object value) in fields)
+            {
+                SerializedProperty field = data.FindProperty(name);
+                switch (value)
+                {
+                    case Object thing: field.objectReferenceValue = thing; break;
+                    case string text: field.stringValue = text; break;
+                    case int number: field.intValue = number; break;
+                    case Vector2 vector: field.vector2Value = vector; break;
+                    case Color colour: field.colorValue = colour; break;
+                    default: throw new System.ArgumentException($"{target.GetType().Name}.{name} got {value ?? "nothing"}.");
+                }
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Fill<T>(SerializedProperty list, T[] values)
+        {
+            list.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                SerializedProperty element = list.GetArrayElementAtIndex(i);
+                if (values[i] is Object thing) element.objectReferenceValue = thing;
+                else element.boxedValue = values[i];
+            }
         }
 
         private static void Light()

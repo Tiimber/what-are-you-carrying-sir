@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Wayc.Game;
-using static Wayc.EditorTools.Shapes;
+using static Wayc.Game.Shapes;
 using static Wayc.Game.XRayMaterial;
 
 namespace Wayc.EditorTools
@@ -48,11 +48,11 @@ namespace Wayc.EditorTools
         {
             var b = new PropBuilder("Laptop");
             b.Add(RoundedBox(3.1f, .11f, 2.1f, .05f), V(0, .055f, 0), Palette.MachineTrim, smoothness: .6f, metallic: .6f).XRay(Other, 1.2f);
-            b.Add(RoundedBox(3.1f, .07f, 2.1f, .035f), V(0, .15f, 0), Palette.Steel, smoothness: .6f, metallic: .6f).XRay(Other, 1.2f);
+            b.Add(RoundedBox(3.1f, .07f, 2.1f, .035f), V(0, .15f, 0), Palette.MachineTrim, smoothness: .45f, metallic: .2f).XRay(Other, 1.2f);
             // The Bapple: bitten on both sides, because it costs more.
             b.Add(Extrude(.012f, Ellipse(.34f, .36f)), V(0, .19f, 0), Palette.Paper, smoothness: .8f);
             foreach (int side in new[] { -1, 1 })
-                b.Add(Extrude(.014f, Ellipse(.14f, .14f)), V(side * .17f, .19f, .02f), Palette.Steel, smoothness: .6f, metallic: .6f);
+                b.Add(Extrude(.014f, Ellipse(.14f, .14f)), V(side * .17f, .19f, .02f), Palette.MachineTrim, smoothness: .45f, metallic: .2f);
             b.Add(Extrude(.012f, Ellipse(.06f, .14f)), V(.05f, .19f, .24f), Palette.Paper, V(0, 30, 0), .8f);
 
             b.Hidden(Extrude(.03f, P(-1.4f, .9f), P(1.4f, .9f), P(1.4f, .2f), P(.5f, .2f), P(.5f, .42f), P(-.6f, .42f), P(-.6f, .1f), P(-1.4f, .1f)),
@@ -101,6 +101,34 @@ namespace Wayc.EditorTools
                     V(random.Range(0, 180), random.Range(0, 180), 0)).XRay(Organic, 9);
             }
             return b;
+        }
+
+        public static PropBuilder Book()
+        {
+            var b = new PropBuilder("Book");
+            const float width = 1.4f, depth = 2.05f, thick = .34f;
+            GameObject back = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(0, .025f, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
+            GameObject front = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(0, thick - .025f, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
+            GameObject spine = b.Add(RoundedBox(.05f, thick, depth, .02f, 1), V(-width / 2 + .025f, thick / 2, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
+            b.Add(RoundedBox(width - .1f, thick - .08f, depth - .1f, .01f, 1), V(.01f, thick / 2, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
+            var titles = new[]
+            {
+                b.Text("Title", V(0, thick + .004f, .3f), new Vector2(1.2f, 1.1f), 3.2f, Palette.Paper, V(90, 0, 0)),
+                b.Text("Title", V(-width / 2 - .004f, thick / 2, .2f), new Vector2(1.4f, .26f), 1.6f, Palette.Paper, V(0, 90, 0))
+            };
+            var authors = new[] { b.Text("Author", V(0, thick + .004f, -.75f), new Vector2(1.2f, .36f), 1.6f, Palette.PillAmber, V(90, 0, 0)) };
+            var cover = new UnityEditor.SerializedObject(b.Root.AddComponent<BookCover>());
+            Fill(cover.FindProperty("covers"), back.GetComponent<Renderer>(), front.GetComponent<Renderer>(), spine.GetComponent<Renderer>());
+            Fill(cover.FindProperty("titles"), titles);
+            Fill(cover.FindProperty("authors"), authors);
+            cover.ApplyModifiedPropertiesWithoutUndo();
+            return b;
+        }
+
+        private static void Fill(UnityEditor.SerializedProperty list, params Object[] things)
+        {
+            list.arraySize = things.Length;
+            for (int i = 0; i < things.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = things[i];
         }
 
         public static PropBuilder NailClippers()

@@ -43,7 +43,7 @@ namespace Wayc.Rules.Tests
         public void RandomSequenceNeverChanges()
         {
             var random = new SeededRandom(133713370);
-            CollectionAssert.AreEqual(new[] { 597, 285, 482, 49, 576, 17 },
+            CollectionAssert.AreEqual(new[] { 200, 155, 940, 987, 841, 21 },
                 Enumerable.Range(0, 6).Select(_ => random.Index(1000)).ToArray());
         }
 
@@ -90,6 +90,18 @@ namespace Wayc.Rules.Tests
             PackedBag bag = BagPacker.Pack(Enumerable.Repeat(Shirt, 40), Width, Height, Depth, random);
             Assert.AreEqual(40, bag.Placements.Count + bag.LeftOut.Count);
             Assert.Greater(bag.LeftOut.Count, 0);
+        }
+
+        [Test]
+        public void NeighbouringSeedsHaveNothingInCommon()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                SeededRandom a = new SeededRandom(seed), b = new SeededRandom(seed + 1);
+                int[] first = Enumerable.Range(0, 20).Select(_ => a.Index(1000000)).ToArray();
+                int[] second = Enumerable.Range(0, 20).Select(_ => b.Index(1000000)).ToArray();
+                Assert.LessOrEqual(first.Intersect(second).Count(), 1);
+            }
         }
     }
 }

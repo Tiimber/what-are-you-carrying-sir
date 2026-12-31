@@ -38,6 +38,17 @@ namespace Wayc.Game
         public static Color LiquidLamp => Hex(0x3CCB6C);
         public static Color OtherLamp => Hex(0xB9C6D2);
 
+        // People. The positions are what Appearance refers to, so add new ones last.
+        public static readonly Color[] SkinTones = { Hex(0xF2CDB2), Hex(0xEDBE9B), Hex(0xE5AE86), Hex(0xCF9266), Hex(0xB0754B), Hex(0x8C5735), Hex(0x6A3F27), Hex(0x4B2C1D) };
+        public static readonly Color[] HairColours = { Hex(0x241D1B), Hex(0x4A3224), Hex(0x6F4A2F), Hex(0x96683E), Hex(0xD3AA62), Hex(0xB5522B), Hex(0x8D8C8C), Hex(0xE4E1DB), Hex(0x7B4FA3) };
+        public static readonly Color[] EyeColours = { Hex(0x4C3020), Hex(0x7A5A30), Hex(0x5E7F5F), Hex(0x5B8FBF), Hex(0x7C8B97) };
+        public static readonly Color[] Clothes = { Hex(0x4F76A8), Hex(0xC8534A), Hex(0x33A433), Hex(0xF5BC42), Hex(0xE9E4D8), Hex(0x3C4252), Hex(0x8B6BB1), Hex(0xE58A3C), Hex(0x4FA39B), Hex(0x8A7763) };
+        public static readonly Color[] BookCovers = { Hex(0x8C2F39), Hex(0x24566B), Hex(0x3F6B45), Hex(0x5B3F78), Hex(0xA65A1F), Hex(0x2C3350) };
+        public static Color Lips => Hex(0xB4544F);
+        public static Color Mouth => Hex(0x4A1C20);
+        public static Color Flush => Hex(0xD9402F);
+        public static Color PoliceUniform => Hex(0x1F3358);
+
         private static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
     }
 }

@@ -1,0 +1,117 @@
+.hud {
+    flex-grow: 1;
+    -unity-font: url("project://database/Assets/_Game/Fonts/Roboto-Medium.ttf");
+    font-size: 22px;
+    color: rgb(42, 49, 66);
+}
+.top { flex-direction: row; justify-content: space-between; align-items: flex-start; padding: 20px; }
+.middle { flex-grow: 1; }
+.bottom { flex-direction: row; justify-content: space-between; align-items: flex-end; padding: 20px; }
+.heavy { -unity-font: url("project://database/Assets/_Game/Fonts/Roboto-Black.ttf"); }
+.small { font-size: 16px; color: rgb(92, 99, 116); }
+.card {
+    background-color: rgb(251, 250, 245);
+    border-radius: 16px;
+    padding: 14px 18px;
+}
+.status { min-width: 270px; }
+.points { font-size: 34px; }
+
+.announcement {
+    position: absolute; top: 20px; left: 23%; right: 23%;
+    flex-direction: row; align-items: center;
+    background-color: rgb(84, 57, 168);
+    color: rgb(251, 250, 245);
+    border-radius: 16px;
+    padding: 14px 20px;
+    translate: 0 -220px;
+    transition-duration: 0.35s;
+}
+.announcement.shown { translate: 0 0; }
+.announcement-text { white-space: normal; flex-shrink: 1; }
+
+.passport {
+    position: absolute; left: 372px; bottom: 20px;
+    width: 330px;
+    padding: 0;
+    background-color: rgb(142, 42, 44);
+    border-radius: 14px;
+    transform-origin: left bottom;
+    transition-duration: 0.25s;
+    translate: 0 300px;
+    border-width: 0;
+    margin: 0;
+}
+.passport.shown { translate: 0 0; }
+.passport.aside { left: auto; right: 20px; bottom: auto; top: 20px; transform-origin: right top; }
+.passport.large { scale: 1.55 1.55; }
+.passport-title { color: rgb(240, 200, 120); font-size: 15px; padding: 7px 14px; }
+.passport-page {
+    flex-direction: row;
+    background-color: rgb(251, 250, 245);
+    border-radius: 8px;
+    margin: 0 7px 7px 7px;
+    padding: 9px;
+}
+.passport-photo { width: 92px; height: 116px; border-radius: 6px; background-color: rgb(191, 226, 246); margin-right: 11px; }
+.passport-facts { -unity-text-align: upper-left; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.passport-name { font-size: 20px; white-space: normal; }
+.passport-fact { font-size: 14px; white-space: normal; margin-top: 2px; }
+.passport-phrase { font-size: 14px; white-space: normal; margin-top: 5px; color: rgb(84, 57, 168); -unity-font-style: italic; }
+
+.bubble {
+    position: absolute; left: 0; top: 0;
+    max-width: 380px;
+    opacity: 0;
+    transition-duration: 0.15s;
+    scale: 0.85 0.85;
+    border-bottom-left-radius: 3px;
+}
+.bubble.on-left { border-bottom-left-radius: 16px; border-bottom-right-radius: 3px; }
+.bubble.shown { opacity: 1; scale: 1 1; }
+.bubble-text { white-space: normal; }
+
+.button {
+    min-height: 76px; min-width: 120px;
+    margin: 0 6px;
+    padding: 10px 24px;
+    border-width: 0 0 6px 0;
+    border-color: rgba(0, 0, 0, 0.28);
+    border-radius: 16px;
+    background-color: rgb(251, 250, 245);
+    color: rgb(42, 49, 66);
+    font-size: 24px;
+    transition-duration: 0.08s;
+}
+.button:hover { scale: 1.03 1.03; }
+.button:active { translate: 0 4px; border-bottom-width: 2px; }
+.button:disabled { opacity: 0.35; }
+.belt { flex-direction: row; }
+.belt-button { background-color: rgb(48, 54, 63); color: rgb(251, 250, 245); min-width: 150px; }
+.belt-button.held { translate: 0 4px; border-bottom-width: 2px; }
+.primary { background-color: rgb(84, 57, 168); color: rgb(251, 250, 245); }
+
+.verdicts { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; }
+.item-name { font-size: 28px; margin-bottom: 10px; padding: 8px 22px; -unity-text-align: middle-center; white-space: normal; max-width: 900px; }
+.verdict-row { flex-direction: row; justify-content: center; }
+.verdict { min-width: 170px; }
+.verdict-note { font-size: 14px; }
+.ok { background-color: rgb(60, 180, 100); color: white; }
+.tray { background-color: rgb(63, 107, 215); color: white; }
+.bin { background-color: rgb(235, 140, 45); color: rgb(42, 30, 16); }
+.police { background-color: rgb(200, 45, 50); color: white; }
+.verdict-title { font-size: 26px; -unity-text-align: middle-center; }
+.verdict-hint { font-size: 14px; -unity-text-align: middle-center; opacity: 0.9; }
+
+.hint { position: absolute; left: 0; right: 0; bottom: 34px; align-items: center; }
+.hint.beside-passport { left: 715px; right: 215px; }
+.hint.beside-passport .hint-text { max-width: 100%; }
+.hint.above-verdicts { bottom: 205px; }
+.hint-text { background-color: rgba(42, 49, 66, 0.82); color: white; border-radius: 12px; padding: 8px 18px; font-size: 19px; max-width: 46%; white-space: normal; -unity-text-align: middle-center; }
+
+.report-place { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
+.report { width: 620px; padding: 28px; align-items: stretch; }
+.report-title { font-size: 32px; }
+.report-line { white-space: normal; margin-top: 8px; font-size: 19px; }
+.report-points { font-size: 42px; margin-top: 12px; margin-bottom: 16px; color: rgb(84, 57, 168); }
+.hidden { display: none; }

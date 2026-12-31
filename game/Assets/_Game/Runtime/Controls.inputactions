@@ -1,0 +1,34 @@
+{
+  "name": "Controls",
+  "maps": [ {
+    "name": "Checkpoint", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e01",
+    "actions": [
+      { "name": "Point", "type": "PassThrough", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e02", "expectedControlType": "Vector2" },
+      { "name": "Press", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e03", "expectedControlType": "Button" },
+      { "name": "Belt", "type": "Value", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e04", "expectedControlType": "Axis" },
+      { "name": "Open", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e05", "expectedControlType": "Button" },
+      { "name": "Back", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e06", "expectedControlType": "Button" },
+      { "name": "Filter Metal", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e07", "expectedControlType": "Button" },
+      { "name": "Filter Organic", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e08", "expectedControlType": "Button" },
+      { "name": "Filter Liquid", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e09", "expectedControlType": "Button" },
+      { "name": "Filter Other", "type": "Button", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e10", "expectedControlType": "Button" }
+    ],
+    "bindings": [
+      { "path": "<Pointer>/position", "action": "Point", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e11" },
+      { "path": "<Pointer>/press", "action": "Press", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e12" },
+      { "name": "Arrows", "path": "1DAxis", "action": "Belt", "isComposite": true, "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e13" },
+      { "name": "positive", "path": "<Keyboard>/rightArrow", "action": "Belt", "isPartOfComposite": true, "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e14" },
+      { "name": "negative", "path": "<Keyboard>/leftArrow", "action": "Belt", "isPartOfComposite": true, "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e15" },
+      { "name": "Letters", "path": "1DAxis", "action": "Belt", "isComposite": true, "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e16" },
+      { "name": "positive", "path": "<Keyboard>/d", "action": "Belt", "isPartOfComposite": true, "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e17" },
+      { "name": "negative", "path": "<Keyboard>/a", "action": "Belt", "isPartOfComposite": true, "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e18" },
+      { "path": "<Keyboard>/space", "action": "Open", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e19" },
+      { "path": "<Keyboard>/escape", "action": "Back", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e20" },
+      { "path": "<Keyboard>/1", "action": "Filter Metal", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e21" },
+      { "path": "<Keyboard>/2", "action": "Filter Organic", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e22" },
+      { "path": "<Keyboard>/3", "action": "Filter Liquid", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e23" },
+      { "path": "<Keyboard>/4", "action": "Filter Other", "id": "5b0f3c1e-7d0a-4a57-9a51-0c6c2f1a7e24" }
+    ]
+  } ],
+  "controlSchemes": []
+}

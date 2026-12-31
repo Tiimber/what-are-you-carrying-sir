@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using Wayc.Game;
@@ -10,6 +11,7 @@ namespace Wayc.EditorTools
     public sealed class PropBuilder
     {
         public const string ArtFolder = "Assets/_Game/Art";
+        public const string FontPath = "Assets/_Game/Fonts/Roboto Black SDF.asset";
         private readonly List<Mesh> meshes = new List<Mesh>();
 
         public GameObject Root { get; }
@@ -37,6 +39,23 @@ namespace Wayc.EditorTools
             return part;
         }
 
+        /// <summary>Text that can be read from the front, shrunk to fit its area.</summary>
+        public TMP_Text Text(string text, Vector3 position, Vector2 area, float size, Color colour, Vector3 euler = default, Transform parent = null)
+        {
+            var part = new GameObject("Text").AddComponent<TextMeshPro>();
+            part.transform.SetParent(parent != null ? parent : Root.transform, false);
+            part.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(euler));
+            part.rectTransform.sizeDelta = area;
+            part.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            part.text = text;
+            part.color = colour;
+            part.enableAutoSizing = true;
+            part.fontSizeMin = .5f;
+            part.fontSizeMax = size;
+            part.alignment = TextAlignmentOptions.Center;
+            return part;
+        }
+
         public Transform Pivot(string name, Vector3 position)
         {
             var pivot = new GameObject(name).transform;
@@ -58,7 +77,7 @@ namespace Wayc.EditorTools
             return prefab;
         }
 
-        private static Material MaterialFor(Color colour, float smoothness, float metallic, float glow)
+        public static Material MaterialFor(Color colour, float smoothness, float metallic, float glow)
         {
             string name = $"{ColorUtility.ToHtmlStringRGB(colour)} s{smoothness * 100:0} m{metallic * 100:0} g{glow * 100:0}";
             string path = $"{ArtFolder}/Materials/{name}.mat";

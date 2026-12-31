@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Wayc.Rules;
+
+namespace Wayc.Game
+{
+    /// <summary>Buttons and texts on top of the world. Shows what it is told and reports what was pressed.</summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class Hud : MonoBehaviour
+    {
+        private const string Shown = "shown", Hidden = "hidden";
+        private readonly Queue<string> messages = new Queue<string>();
+        private VisualElement root, controls, hint, verdicts, bubble, announcement, report, forward, backward, passport, reportLines;
+        private Label points, passengers, itemName, bubbleText, announcementText, hintText, reportTitle, reportPoints;
+        private Button open;
+        private float bubbleUntil, messageUntil, shownPoints;
+        private int targetPoints;
+        private Rect safeArea;
+
+        /// <summary>1 while forward is held, -1 for backward.</summary>
+        public float BeltButtons { get; private set; }
+
+        public event Action OpenPressed, TrayPressed, NextPressed;
+        public event Action<Verdict> VerdictPressed;
+        /// <summary>A loudspeaker message has started.</summary>
+        public event Action Announcing;
+
+        private void Awake()
+        {
+            root = GetComponent<UIDocument>().rootVisualElement.Q("hud");
+            controls = root.Q("controls"); hint = root.Q("hint"); verdicts = root.Q("verdicts"); bubble = root.Q("bubble");
+            announcement = root.Q("announcement"); report = root.Q("report"); passport = root.Q("passport"); reportLines = root.Q("reportLines");
+            points = root.Q<Label>("points"); passengers = root.Q<Label>("passengers"); itemName = root.Q<Label>("itemName");
+            bubbleText = root.Q<Label>("bubbleText"); announcementText = root.Q<Label>("announcementText"); hintText = root.Q<Label>("hintText");
+            reportTitle = root.Q<Label>("reportTitle"); reportPoints = root.Q<Label>("reportPoints");
+            open = root.Q<Button>("open");
+            open.clicked += () => OpenPressed?.Invoke();
+            root.Q<Button>("ok").clicked += () => VerdictPressed?.Invoke(Verdict.Ok);
+            root.Q<Button>("bin").clicked += () => VerdictPressed?.Invoke(Verdict.Bin);
+            root.Q<Button>("police").clicked += () => VerdictPressed?.Invoke(Verdict.Police);
+            root.Q<Button>("tray").clicked += () => TrayPressed?.Invoke();
+            root.Q<Button>("next").clicked += () => NextPressed?.Invoke();
+            root.Q<Button>("passport").clicked += () => passport.ToggleInClassList("large");
+            // Buttons should not steal the space bar from the game.
+            root.Query<Button>().ForEach(b => b.focusable = false);
+            forward = root.Q("forward");
+            backward = root.Q("backward");
+            Hold(forward, 1);
+            Hold(backward, -1);
+        }
+
+        private void Hold(VisualElement button, float direction)
+        {
+            void Release() { if (BeltButtons == direction) BeltButtons = 0; button.RemoveFromClassList("held"); }
+            button.RegisterCallback<PointerDownEvent>(e => { BeltButtons = direction; button.AddToClassList("held"); button.CapturePointer(e.pointerId); });
+            button.RegisterCallback<PointerUpEvent>(e => { button.ReleasePointer(e.pointerId); Release(); });
+            button.RegisterCallback<PointerCaptureOutEvent>(_ => Release());
+        }
+
+        public bool Covers(Vector2 screenPosition) =>
+            root.panel.Pick(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y))) != null;
+
+        public void ShowAirport(AirportDefinition airport) => root.Q<Label>("airport").text = airport.DisplayName;
+
+        public void ShowPassport(Person person, Texture photo)
+        {
+            passport.EnableInClassList(Shown, person != null);
+            passport.RemoveFromClassList("large");
+            if (person == null) return;
+            root.Q<Label>("personName").text = person.Name;
+            root.Q<Label>("nationality").text = person.Nationality;
+            root.Q<Label>("born").text = "Born " + person.DateOfBirth;
+            root.Q<Label>("phrase").text = "\"" + person.IdPhrase + "\"";
+            root.Q("photo").style.backgroundImage = Background.FromRenderTexture((RenderTexture)photo);
+        }
+
+        public void ShowProgress(int totalPoints, int passengerCount)
+        {
+            targetPoints = totalPoints;
+            passengers.text = passengerCount == 1 ? "1 passenger checked" : passengerCount + " passengers checked";
+        }
+
+        public void ShowControls(bool show, bool canOpen, bool isOpen)
+        {
+            controls.EnableInClassList(Hidden, !show);
+            open.SetEnabled(canOpen);
+            open.text = isOpen ? "Close bag" : "Open bag";
+            if (!show) BeltButtons = 0;
+        }
+
+        /// <summary>Null hides the verdict buttons.</summary>
+        public void ShowItem(string text)
+        {
+            verdicts.EnableInClassList(Hidden, text == null);
+            itemName.text = text;
+        }
+
+        public void ShowHint(string text)
+        {
+            hint.EnableInClassList(Hidden, string.IsNullOrEmpty(text));
+            hint.EnableInClassList("above-verdicts", !verdicts.ClassListContains(Hidden));
+            hintText.text = text;
+        }
+
+        public float Say(string line)
+        {
+            float seconds = 1.4f + line.Length * .045f;
+            bubbleText.text = line;
+            bubble.AddToClassList(Shown);
+            bubbleUntil = Time.time + seconds;
+            return seconds;
+        }
+
+        /// <summary>The passport lies in the middle of the desk until something needs a closer look.</summary>
+        public void MakeRoomForBag(bool close)
+        {
+            passport.EnableInClassList("aside", close);
+            hint.EnableInClassList("beside-passport", !close);
+        }
+
+        /// <summary>Keeps the speech bubble beside a mouth, on whichever side there is room.</summary>
+        public void PointBubbleAt(Vector3 mouth, float distance, Camera view)
+        {
+            Vector2 size = new Vector2(bubble.resolvedStyle.width, bubble.resolvedStyle.height);
+            if (float.IsNaN(size.x)) return;
+            Vector2 right = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, mouth + Vector3.right * distance, view);
+            Vector2 left = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, mouth + Vector3.left * distance, view);
+            float width = root.resolvedStyle.width;
+            bool onRight = right.x + size.x < width - 12;
+            bubble.EnableInClassList("on-left", !onRight);
+            float top = passport.ClassListContains("aside") ? 250 : 100;
+            bubble.style.left = Mathf.Clamp(onRight ? right.x : left.x - size.x, 12, Mathf.Max(12, width - size.x - 12));
+            bubble.style.top = Mathf.Clamp(right.y - size.y / 2, top, Mathf.Max(top, root.resolvedStyle.height - size.y - 200));
+        }
+
+        public void Announce(string text) => messages.Enqueue(text);
+
+        public void ShowReport(string title, IEnumerable<string> lines, int earned)
+        {
+            report.EnableInClassList(Hidden, title == null);
+            if (title == null) return;
+            reportTitle.text = title;
+            reportPoints.text = "+" + earned.ToString("N0");
+            reportLines.Clear();
+            foreach (string line in lines)
+            {
+                var label = new Label(line);
+                label.AddToClassList("report-line");
+                reportLines.Add(label);
+            }
+        }
+
+        private void Update()
+        {
+            shownPoints = Mathf.MoveTowards(shownPoints, targetPoints, Time.deltaTime * Mathf.Max(1500, (targetPoints - shownPoints) * 5));
+            points.text = Mathf.RoundToInt(shownPoints).ToString("N0") + " points";
+            if (Time.time > bubbleUntil) bubble.RemoveFromClassList(Shown);
+            ShowMessages();
+            KeepInSafeArea();
+        }
+
+        private void ShowMessages()
+        {
+            if (Time.time < messageUntil) return;
+            if (announcement.ClassListContains(Shown))
+            {
+                announcement.RemoveFromClassList(Shown);
+                messageUntil = Time.time + .5f;
+                return;
+            }
+            if (messages.Count == 0) return;
+            string text = messages.Dequeue();
+            announcementText.text = text;
+            announcement.AddToClassList(Shown);
+            messageUntil = Time.time + 2.5f + text.Length * .045f;
+            Announcing?.Invoke();
+        }
+
+        private void KeepInSafeArea()
+        {
+            if (safeArea == Screen.safeArea || root.panel == null) return;
+            safeArea = Screen.safeArea;
+            float scale = root.panel.visualTree.layout.width / Screen.width;
+            if (float.IsNaN(scale) || scale <= 0) { safeArea = default; return; }
+            root.style.marginLeft = safeArea.xMin * scale;
+            root.style.marginRight = (Screen.width - safeArea.xMax) * scale;
+            root.style.marginTop = (Screen.height - safeArea.yMax) * scale;
+            root.style.marginBottom = safeArea.yMin * scale;
+        }
+    }
+}

@@ -5,28 +5,90 @@ using Wayc.Rules;
 
 namespace Wayc.Game
 {
-    /// <summary>A bag in the world. Knows its lid and the space inside it.</summary>
+    /// <summary>A bag in the world. Knows its lid, the space inside it and what is in there.</summary>
     public sealed class Bag : MonoBehaviour
     {
+        private const int LidColumns = 5;
+
         [Tooltip("The origin is the middle of the floor inside the bag.")]
         [SerializeField] private Transform interior;
         [SerializeField] private Vector3 interiorSize = new Vector3(5, 1.5f, 3.2f);
         [SerializeField] private Transform lid;
-        [SerializeField] private float openAngle = 105;
+        [Tooltip("Checked items hang here while the bag is open. X and Y span the lid, Z points out of it.")]
+        [SerializeField] private Transform lidNet;
+        [Tooltip("What you tap to open it. Out of the way while the bag is open.")]
+        [SerializeField] private Collider shell;
+        [SerializeField] private float openAngle = 124;
 
-        public void Pack(PassengerDefinition passenger, int seed)
+        private readonly List<BagItem> items = new List<BagItem>();
+        private readonly List<BagItem> inLid = new List<BagItem>();
+        private float angle;
+
+        public bool IsOpen { get; private set; }
+
+        public Inspection Pack(PassengerDefinition passenger, SeededRandom random, BookPile books)
         {
-            var random = new SeededRandom(seed);
             PackedBag packed = BagPacker.Pack(passenger.CreatePackingList().Roll(random),
                 interiorSize.x, interiorSize.y, interiorSize.z, random);
+            var inspection = new Inspection(packed.Placements.Select(p => p.Item));
             Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
-            foreach (Placement p in packed.Placements)
+            for (int i = 0; i < packed.Placements.Count; i++)
             {
-                GameObject item = Instantiate(definitions[p.Item].Prefab, interior);
-                item.transform.SetLocalPositionAndRotation(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0, p.YawDegrees, 0));
+                Placement p = packed.Placements[i];
+                GameObject thing = Instantiate(definitions[p.Item].Prefab, interior);
+                thing.transform.SetLocalPositionAndRotation(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0, p.YawDegrees, 0));
+                if (thing.TryGetComponent(out BookCover cover)) cover.Print(books.Take());
+                var item = thing.AddComponent<BagItem>();
+                item.Initialise(inspection.Items[i], definitions[p.Item]);
+                item.Touchable = false;
+                items.Add(item);
             }
+            return inspection;
         }
 
-        public void SetOpen(bool open) => lid.localRotation = Quaternion.Euler(open ? openAngle : 0, 0, 0);
+        public void SetOpen(bool open)
+        {
+            if (IsOpen == open) return;
+            IsOpen = open;
+            shell.enabled = !open;
+            foreach (BagItem item in items) item.Touchable = open;
+            if (open) return;
+            foreach (BagItem item in inLid) if (item != null) item.GoHome();
+            inLid.Clear();
+        }
+
+        /// <summary>The item is no longer in the way, but still in the bag if nothing else happens to it.</summary>
+        public void TakeOut(BagItem item)
+        {
+            items.Remove(item);
+            int slot = inLid.IndexOf(item);
+            if (slot >= 0) inLid[slot] = null;
+        }
+
+        public void PutBack(BagItem item)
+        {
+            items.Add(item);
+            item.Touchable = IsOpen;
+            item.GoHome();
+        }
+
+        /// <summary>Checked things go in the lid, out of the way of what is still to be checked.</summary>
+        public void PutInLid(BagItem item)
+        {
+            items.Add(item);
+            int slot = inLid.IndexOf(null);
+            if (slot < 0) { slot = inLid.Count; inLid.Add(null); }
+            inLid[slot] = item;
+            var cell = new Vector2(.94f, 1.45f);
+            float scale = Mathf.Min(.84f / item.Definition.Size.x, 1.2f / item.Definition.Size.z, .8f);
+            var place = new Vector3(((LidColumns - 1) / 2f - slot % LidColumns) * cell.x, (.5f - slot / LidColumns % 2) * cell.y, .04f);
+            item.MoveTo(lidNet, place, Quaternion.LookRotation(Vector3.up, Vector3.forward), scale);
+        }
+
+        private void Update()
+        {
+            angle = Mathf.Lerp(angle, IsOpen ? openAngle : 0, 1 - Mathf.Exp(-9 * Time.deltaTime));
+            lid.localRotation = Quaternion.Euler(angle, 0, 0);
+        }
     }
 }

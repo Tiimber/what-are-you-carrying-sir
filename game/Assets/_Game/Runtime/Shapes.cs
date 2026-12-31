@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace Wayc.EditorTools
+namespace Wayc.Game
 {
     /// <summary>Closed meshes for placeholder props. Closed matters: the X-ray measures the space between faces.</summary>
     public static class Shapes

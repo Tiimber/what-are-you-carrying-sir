@@ -1,0 +1,76 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:Style src="Hud.uss" />
+  <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+    <ui:VisualElement class="top" picking-mode="Ignore">
+      <ui:VisualElement class="card status">
+        <ui:Label name="airport" class="small" />
+        <ui:Label name="points" class="points heavy" text="0" />
+        <ui:Label name="passengers" class="small" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="middle" picking-mode="Ignore" />
+    <ui:VisualElement name="controls" class="bottom" picking-mode="Ignore">
+      <ui:VisualElement class="belt" picking-mode="Ignore">
+        <ui:VisualElement name="backward" class="button belt-button">
+          <ui:Label class="verdict-title heavy" text="«" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Belt back" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="forward" class="button belt-button">
+          <ui:Label class="verdict-title heavy" text="»" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Belt forward" picking-mode="Ignore" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+      <ui:Button name="open" class="button primary heavy" text="Open bag" />
+    </ui:VisualElement>
+      <ui:Button name="passport" class="passport">
+        <ui:Label class="passport-title heavy" text="PASSPORT, PROBABLY" picking-mode="Ignore" />
+        <ui:VisualElement class="passport-page" picking-mode="Ignore">
+          <ui:VisualElement name="photo" class="passport-photo" picking-mode="Ignore" />
+          <ui:VisualElement class="passport-facts" picking-mode="Ignore">
+            <ui:Label name="personName" class="passport-name heavy" picking-mode="Ignore" />
+            <ui:Label name="nationality" class="passport-fact" picking-mode="Ignore" />
+            <ui:Label name="born" class="passport-fact" picking-mode="Ignore" />
+            <ui:Label name="phrase" class="passport-phrase" picking-mode="Ignore" />
+          </ui:VisualElement>
+        </ui:VisualElement>
+      </ui:Button>
+    <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
+      <ui:Label name="hintText" class="hint-text" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="verdicts" class="verdicts hidden" picking-mode="Ignore">
+      <ui:Label name="itemName" class="card item-name heavy" picking-mode="Ignore" />
+      <ui:VisualElement class="verdict-row" picking-mode="Ignore">
+        <ui:Button name="ok" class="button verdict ok">
+          <ui:Label class="verdict-title heavy" text="OK" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Back in the bag" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="tray" class="button verdict tray">
+          <ui:Label class="verdict-title heavy" text="Tray" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Scan it alone" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="bin" class="button verdict bin">
+          <ui:Label class="verdict-title heavy" text="Bin" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Not on this flight" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="police" class="button verdict police">
+          <ui:Label class="verdict-title heavy" text="Police" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="No way back" picking-mode="Ignore" />
+        </ui:Button>
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="bubble" class="card bubble" picking-mode="Ignore">
+      <ui:Label name="bubbleText" class="bubble-text" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="announcement" class="announcement" picking-mode="Ignore">
+      <ui:Label name="announcementText" class="announcement-text" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="report" class="report-place hidden" picking-mode="Ignore">
+      <ui:VisualElement class="card report">
+        <ui:Label name="reportTitle" class="report-title heavy" />
+        <ui:VisualElement name="reportLines" />
+        <ui:Label name="reportPoints" class="report-points heavy" />
+        <ui:Button name="next" class="button primary heavy" text="Next, please" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

@@ -18,6 +18,7 @@ namespace Wayc.Game
 
         public string DisplayName => displayName;
         public GameObject Prefab => prefab;
+        public Vector3 Size => size;
         public ItemSpec Spec => spec ??= new ItemSpec(name, size.x, size.y, size.z, correctVerdict, threat, requiresTray);
 
         private void OnValidate() => spec = null;
