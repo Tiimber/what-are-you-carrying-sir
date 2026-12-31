@@ -30,7 +30,7 @@ namespace Wayc.Rules
     }
 
     /// <summary>
-    /// The instructions for a mission. The same thing can be a crime at one airport and nobody's business at the next.
+    /// The instructions at an airport, or for a mission there. The same thing can be a crime at one airport and nobody's business at the next.
     /// Whatever the instructions do not mention is allowed.
     /// </summary>
     public sealed class Protocol
@@ -49,6 +49,18 @@ namespace Wayc.Rules
                 if (rule.verdict == Verdict.Undecided) throw new ArgumentException($"\"{rule.title}\" does not say what to do.");
                 if (this.rules.Count(r => r.kind == rule.kind) > 1) throw new ArgumentException($"There are two rules about {rule.kind}.");
             }
+        }
+
+        /// <summary>The same instructions with changes for today. A new rule replaces the usual one about the same kind.</summary>
+        /// <param name="removed">Kinds that nobody cares about today.</param>
+        /// <param name="alone">Whether laptops are scanned alone. Null is as usual.</param>
+        public Protocol With(IEnumerable<Rule> added, IEnumerable<Threat> removed, bool? alone = null)
+        {
+            List<Rule> today = added.ToList();
+            var gone = new HashSet<Threat>(removed);
+            gone.UnionWith(today.Select(r => r.kind));
+            // What is new today is what people need to hear first.
+            return new Protocol(today.Concat(rules.Where(r => !gone.Contains(r.kind))), alone ?? LaptopsAlone);
         }
 
         public Verdict For(Threat kind)

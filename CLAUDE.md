@@ -50,8 +50,9 @@ possible from the start:
 7. Mistakes have consequences: loudspeaker announcements that escalate each time,
    warnings for wrong confiscations, and false arrests.
 
-What is allowed depends on the airport, never on the item or the mission: an item only says
-what kind of thing it is, and the airport's `Protocol` says what to do with that kind. In Hollywood,
+What is allowed depends on the airport, never on the item: an item only says what kind of
+thing it is, and the airport's `Protocol` says what to do with that kind. A mission can add,
+replace and remove rules for itself. In Hollywood,
 pirated films are the worst crime there is and toy weapons are props. The TV lists what to
 look out for before a mission and during a break, with details for each rule. New kinds
 of trouble need material: items, lines, announcements and an airport that cares.
@@ -65,7 +66,8 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
 - All menus are on a TV that hangs in the checkpoint and is always at least partly
   in view (`Tv`, `TvMenu`). A mission is set up while the TV fills the view, then the
   camera backs away to the desk. A break moves back to the TV and stops time.
-- A `MissionDefinition` says where, who comes and with what. The rules are the airport's. The tutorial has three fixed passengers: one
+- A `MissionDefinition` says where, who comes and with what. The rules are the
+  airport's, with the mission's own changes. The tutorial has three fixed passengers: one
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
 - Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to
@@ -102,8 +104,9 @@ a symbol is really needed, draw one in the game's own style.
 - Story mode: the player is promoted after a number of shifts and works through all the
   airports. Do well and be sent to harder places, do badly and lose the job.
 - Players send missions to each other: a location, and passengers with luggage that are
-  either seeded or decided in advance. The rules always come from the location, so a
-  shared mission never carries its own.
+  either seeded or decided in advance, with the actual luggage saved so that everybody gets
+  the same. The sender decides what is on the laptops, the game does the packing. Rules
+  come from the location, and the mission can add and remove some.
   Missions with a clock and fail conditions. First one: "My first work shift",
   08:00 to 12:00, failing at 3 weapons, 5 drugs or 1 false arrest.
 - Passports, flagged people, a queue, hidden compartments, medicine checks.

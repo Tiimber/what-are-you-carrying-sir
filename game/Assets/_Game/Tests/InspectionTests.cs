@@ -46,6 +46,17 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void AMissionCanAddReplaceAndRemoveRules()
+        {
+            Protocol today = Ordinary.With(new[] { new Rule(Threat.Food, Verdict.Bin, "Fruit", ""), new Rule(Threat.Liquid, Verdict.Police, "Drinks", "") }, new[] { Threat.Weapon }, false);
+            Assert.AreEqual(Verdict.Bin, today.For(Threat.Food), "added");
+            Assert.AreEqual(Verdict.Police, today.For(Threat.Liquid), "replaced");
+            Assert.AreEqual(Verdict.Ok, today.For(Threat.Weapon), "removed");
+            CollectionAssert.AreEqual(new[] { "Fruit", "Drinks" }, today.Briefing.Select(n => n.Title));
+            Assert.AreEqual(Verdict.Bin, Ordinary.For(Threat.Liquid), "the airport itself has not changed");
+        }
+
+        [Test]
         public void LaptopInTrayIsFine()
         {
             var inspection = new Inspection(new[] { Laptop }, Ordinary);

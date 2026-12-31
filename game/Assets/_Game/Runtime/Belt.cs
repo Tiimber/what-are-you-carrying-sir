@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Wayc.Rules;
 
 namespace Wayc.Game
 {
@@ -8,19 +9,29 @@ namespace Wayc.Game
     public sealed class Belt : MonoBehaviour
     {
         public const float Entrance = -19, Start = -9.4f, Machine = -1.4f, Desk = 7.6f, Exit = 15;
+        /// <summary>How long things stop in the machine, so that there is time to look.</summary>
+        private const float LookTime = .5f;
         private const float TopSpeed = 6, OpenFrom = Desk - 1.4f, OpenTo = Desk + 1.4f;
 
         [Tooltip("Everything lying on the belt. The machine scans whatever is in here.")]
         [SerializeField] private Transform load;
         [SerializeField] private Transform ribs;
         private float speed;
+        private float lookUntil;
         private bool empty, waiting, scanned;
-        private readonly List<float> behind = new List<float>();
+        private readonly List<Passing> passing = new List<Passing>();
+
+        /// <summary>The bag, or a tray behind it, and where it still has to stop.</summary>
+        private sealed class Passing
+        {
+            public float Behind;
+            public readonly Station Machine = new Station(Belt.Machine, 2.6f), Desk = new Station(Belt.Desk, Belt.Desk - OpenFrom);
+        }
 
         /// <summary>1 is forwards, -1 backwards.</summary>
         public float Drive { get; set; }
         /// <summary>How far behind the bag the last tray is.</summary>
-        public float Tail => behind.Count > 0 ? behind[^1] : 0;
+        public float Tail => passing.Count > 0 ? passing[^1].Behind : 0;
         public Transform Load => load;
         /// <summary>Where the bag is.</summary>
         public float Position => load.localPosition.x;
@@ -28,7 +39,7 @@ namespace Wayc.Game
         public float Speed => Mathf.Abs(speed) / TopSpeed;
         public bool CanOpenBag => Position >= OpenFrom && Position <= OpenTo;
 
-        /// <summary>Stops the bag in the machine too, so that there is time to look.</summary>
+        /// <summary>Stops the bag in the machine until the button is pressed again, the first time.</summary>
         public bool StopsInMachine { get; set; }
 
         /// <summary>The bag is in the machine, for the first time.</summary>
@@ -41,9 +52,10 @@ namespace Wayc.Game
         public void Restart()
         {
             load.localPosition = new Vector3(Entrance, 0, 0);
-            behind.Clear();
+            passing.Clear();
+            passing.Add(new Passing());
             waiting = scanned = false;
-            speed = 0;
+            speed = lookUntil = 0;
             Drive = 0;
             empty = false;
         }
@@ -51,32 +63,36 @@ namespace Wayc.Game
         /// <summary>Places a tray some distance behind the bag. Each one must be further back than the last.</summary>
         public void Follow(Transform tray, float distance)
         {
-            behind.Add(distance);
+            passing.Add(new Passing { Behind = distance });
             tray.localPosition = new Vector3(-distance, 0, 0);
         }
 
-        private void StopAtDesk(float before, float now)
+        /// <summary>Stops for a moment in the machine, and at the desk until the button is pressed again.</summary>
+        private void StopOnTheWay(float before, float now, bool stopped)
         {
-            bool bag = before < Desk && now >= Desk, tray = false;
-            foreach (float distance in behind) tray |= before - distance < Desk && now - distance >= Desk;
-            if (!bag && !tray) return;
-            waiting = true;
-            speed = 0;
-            AtDesk?.Invoke(tray);
+            foreach (Passing thing in passing.ToArray())
+            {
+                float from = before - thing.Behind, to = now - thing.Behind;
+                if (thing.Machine.Passes(from, to, stopped)) { lookUntil = Time.time + LookTime; speed = 0; }
+                if (thing.Desk.Passes(from, to, stopped)) { waiting = true; speed = 0; }
+                if (from < Desk && to >= Desk) AtDesk?.Invoke(thing.Behind > 0);
+            }
         }
 
         private void Update()
         {
             // Everything stops at the desk once. Letting go and pressing again sends it on.
+            bool stopped = Drive == 0 && speed == 0;
             if (Drive <= 0) waiting = false;
-            if (waiting) Drive = 0;
+            if (Drive < 0) lookUntil = 0;
+            if (waiting || Time.time < lookUntil) Drive = 0;
             float wanted = empty && Position - Tail > Exit + 6 ? 0 : Drive * TopSpeed;
             // New bags roll in by themselves, and nothing backs out through the entrance.
             if (Position < Start) wanted = Mathf.Max(wanted, Mathf.Min(TopSpeed * 1.6f, 1 + (Start - Position) * 4));
             speed = Mathf.MoveTowards(speed, wanted, 24 * Time.deltaTime);
             float before = Position, now = before + speed * Time.deltaTime;
             if (now < Start && now < before) { now = Mathf.Min(before, Start); speed = 0; }
-            if (!empty) StopAtDesk(before, now);
+            if (!empty) StopOnTheWay(before, now, stopped);
             if (!scanned && now >= Machine)
             {
                 scanned = true;

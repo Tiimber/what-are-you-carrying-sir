@@ -70,6 +70,8 @@ namespace Wayc.Game
             hud.TrayPressed += UseTray;
             hud.NextPressed += Next;
             hud.Announcing += text => hud.HoldAnnouncement(sounds.Announce(text));
+            pointer.VerdictPressed += verdict => { if (!Paused) Judge(verdict); };
+            pointer.TrayPressed += () => { if (!Paused) UseTray(); };
             pointer.OpenPressed += ToggleBag;
             pointer.BackPressed += Back;
             pointer.Tapped += Tap;
@@ -79,7 +81,7 @@ namespace Wayc.Game
             pointer.ZoomPressed += Zoom;
             scanner.VisibilityChanged += (_, _) => Tell(Signal.Filtered);
             hud.PromptRead += () => guide?.Acknowledge();
-            pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
+            pointer.ContinuePressed += () => { if (Paused) return; if (phase == Phase.Report) Next(); else guide?.Acknowledge(); };
             belt.Emptied += Leave;
             screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping); };
             screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted); };

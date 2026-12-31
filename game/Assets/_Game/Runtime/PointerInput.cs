@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Wayc.Rules;
 
 namespace Wayc.Game
 {
@@ -19,7 +20,8 @@ namespace Wayc.Game
         public event Action<Vector2> Tapped;
         /// <summary>Movement as a part of the screen's height.</summary>
         public event Action<Vector2> Dragged;
-        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed;
+        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed, TrayPressed;
+        public event Action<Verdict> VerdictPressed;
         public event Action<XRayMaterial> FilterPressed;
 
         public float BeltKeys => belt.ReadValue<float>();
@@ -37,8 +39,20 @@ namespace Wayc.Game
             map.FindAction("Continue", true).performed += _ => ContinuePressed?.Invoke();
             map.FindAction("Show all", true).performed += _ => ShowAllPressed?.Invoke();
             map.FindAction("Zoom", true).performed += _ => ZoomPressed?.Invoke();
+            map.FindAction("Tray", true).performed += _ => TrayPressed?.Invoke();
+            foreach (Verdict verdict in new[] { Verdict.Ok, Verdict.Bin, Verdict.Police })
+                map.FindAction(verdict.ToString(), true).performed += _ => VerdictPressed?.Invoke(verdict);
             foreach (XRayMaterial material in Enum.GetValues(typeof(XRayMaterial)))
                 map.FindAction("Filter " + material, true).performed += _ => FilterPressed?.Invoke(material);
+        }
+
+        private void Start()
+        {
+            // A phone has none of these.
+            if (Keyboard.current == null) return;
+            foreach (string name in new[] { "Ok", "Tray", "Bin", "Police", "Open" })
+                hud.ShowKey(name.ToLowerInvariant(), actions.FindAction(name).GetBindingDisplayString());
+            hud.ShowKey("forward", "Space");
         }
 
         private void OnEnable() => actions.FindActionMap("Checkpoint").Enable();

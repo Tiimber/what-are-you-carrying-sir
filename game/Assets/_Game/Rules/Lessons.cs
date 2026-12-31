@@ -12,7 +12,7 @@ namespace Wayc.Rules
         {
             new Lesson(Signal.Arrived, 0, null, "belt",
                 new Prompt("Welcome to your first day. I am your supervisor. I will be brief, because my coffee is getting cold."),
-                new Prompt("This is Norma. She looks harmless, but so did the last one. Hold the forward button to run her bag into the machine.", Signal.Scanned, Spot.BeltForward)),
+                new Prompt("This is Norma. She looks harmless, but so did the last one. Hold the forward button, or the space bar, to run her bag into the machine.", Signal.Scanned, Spot.BeltForward)),
             new Lesson(Signal.Scanned, 0, null, "materials",
                 new Prompt("On the screen, blue is metal, orange is organic and green is liquid. Everything else is pale.", Signal.Acknowledged, Spot.Monitor),
                 new Prompt("Too much on top of each other? Tap a lamp, or press 1 to 4, to hide a material. 0 brings everything back.", Signal.Filtered, Spot.Lamps),
@@ -61,7 +61,7 @@ namespace Wayc.Rules
         /// <summary>Said in any mission, the first time something turns up.</summary>
         public static readonly IReadOnlyList<Lesson> Introductions = new[]
         {
-            new Lesson(Signal.Arrived, null, null, "belt", new Prompt("Hold the forward button to run the bag through the X-ray.", Signal.Scanned, Spot.BeltForward)),
+            new Lesson(Signal.Arrived, null, null, "belt", new Prompt("Hold the forward button, or the space bar, to run the bag through the X-ray.", Signal.Scanned, Spot.BeltForward)),
             new Lesson(Signal.Scanned, null, null, "materials", new Prompt("Blue is metal, orange is organic, green is liquid. Tap a lamp, or press 1 to 4, to hide one. 0 brings all back.", Signal.Acknowledged, Spot.Lamps),
                 new Prompt("For a closer look, tap the screen or press Z. The same again takes you back.", Signal.Acknowledged, Spot.Monitor)),
             new Lesson(Signal.AtDesk, null, null, "desk", new Prompt("Open the bag to check it by hand, or run the belt forward to let them go.", Signal.Opened, Spot.Open)),

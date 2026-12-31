@@ -56,6 +56,14 @@ namespace Wayc.Game
             Hold(backward, -1);
         }
 
+        /// <summary>Tells which key does the same as a button.</summary>
+        public void ShowKey(string button, string key)
+        {
+            var label = new Label(key) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("key");
+            root.Q(button).Add(label);
+        }
+
         private void Hold(VisualElement button, float direction)
         {
             void Release() { if (BeltButtons == direction) BeltButtons = 0; button.RemoveFromClassList("held"); }
