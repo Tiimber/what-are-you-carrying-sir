@@ -1,0 +1,22 @@
+namespace Wayc.Rules
+{
+    /// <summary>What the officer decided about an item. Undecided items count as Ok when the bag leaves.</summary>
+    public enum Verdict { Undecided, Ok, Bin, Police }
+
+    /// <summary>What kind of trouble an item causes if it gets through.</summary>
+    public enum Threat { None, Liquid, Replica, Drugs, Weapon }
+
+    public enum MistakeKind
+    {
+        /// <summary>A prohibited item reached the gates.</summary>
+        LetThrough,
+        /// <summary>Something that called for the police was only thrown away.</summary>
+        NotReported,
+        /// <summary>A harmless item was thrown away.</summary>
+        WrongConfiscation,
+        /// <summary>The police were called on someone who did not deserve it.</summary>
+        FalseArrest,
+        /// <summary>An item that must be scanned on its own never was.</summary>
+        SkippedTray
+    }
+}

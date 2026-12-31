@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Wayc.EditorTools
+{
+    /// <summary>Closed meshes for placeholder props. Closed matters: the X-ray measures the space between faces.</summary>
+    public static class Shapes
+    {
+        private sealed class Builder
+        {
+            private readonly List<Vector3> vertices = new List<Vector3>();
+            private readonly List<Vector3> normals = new List<Vector3>();
+            private readonly List<int> triangles = new List<int>();
+
+            public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc)
+            {
+                Vector3 face = Vector3.Cross(b - a, c - a);
+                if (face.sqrMagnitude < 1e-14f) return;
+                bool flip = Vector3.Dot(face, na + nb + nc) < 0;
+                int i = vertices.Count;
+                vertices.AddRange(new[] { a, b, c });
+                normals.AddRange(new[] { na, nb, nc });
+                triangles.AddRange(flip ? new[] { i, i + 2, i + 1 } : new[] { i, i + 1, i + 2 });
+            }
+
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd)
+            {
+                Triangle(a, b, c, na, nb, nc);
+                Triangle(a, c, d, na, nc, nd);
+            }
+
+            public Mesh Build()
+            {
+                var mesh = new Mesh();
+                if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetTriangles(triangles, 0);
+                mesh.Optimize();
+                mesh.RecalculateBounds();
+                return mesh;
+            }
+        }
+
+        public static Mesh RoundedBox(float x, float y, float z, float radius, int steps = 3)
+        {
+            var half = new Vector3(x, y, z) / 2;
+            radius = Mathf.Min(radius, half.x, half.y, half.z);
+            var builder = new Builder();
+            for (int axis = 0; axis < 3; axis++)
+            {
+                int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                float[] us = Stops(half[u], radius, steps), vs = Stops(half[v], radius, steps);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    (Vector3 point, Vector3 normal) At(float a, float b)
+                    {
+                        Vector3 p = default;
+                        p[axis] = side * half[axis]; p[u] = a; p[v] = b;
+                        Vector3 inner = default;
+                        for (int i = 0; i < 3; i++) inner[i] = Mathf.Clamp(p[i], radius - half[i], half[i] - radius);
+                        Vector3 n = (p - inner).normalized;
+                        return (inner + n * radius, n);
+                    }
+                    for (int i = 0; i + 1 < us.Length; i++)
+                        for (int j = 0; j + 1 < vs.Length; j++)
+                        {
+                            var a = At(us[i], vs[j]); var b = At(us[i + 1], vs[j]);
+                            var c = At(us[i + 1], vs[j + 1]); var d = At(us[i], vs[j + 1]);
+                            builder.Quad(a.point, b.point, c.point, d.point, a.normal, b.normal, c.normal, d.normal);
+                        }
+                }
+            }
+            return builder.Build();
+        }
+
+        private static float[] Stops(float half, float radius, int steps)
+        {
+            var stops = new List<float>();
+            for (int i = 0; i <= steps; i++) stops.Add(-half + radius * (1 - Mathf.Tan(Mathf.PI / 4 * (1 - (float)i / steps))));
+            return stops.Concat(stops.AsEnumerable().Reverse().Select(s => -s)).ToArray();
+        }
+
+        /// <summary>Spins a profile of (radius, height) points around Y. Start and end on the axis to close it.</summary>
+        public static Mesh Lathe(int segments, bool smooth, params Vector2[] profile)
+        {
+            var builder = new Builder();
+            Vector2 FaceNormal(int i)
+            {
+                Vector2 d = (profile[i + 1] - profile[i]).normalized;
+                return new Vector2(d.y, -d.x);
+            }
+            Vector2 PointNormal(int face, int point)
+            {
+                if (!smooth) return FaceNormal(face);
+                Vector2 sum = Vector2.zero;
+                if (point > 0) sum += FaceNormal(point - 1);
+                if (point < profile.Length - 1) sum += FaceNormal(point);
+                return sum.normalized;
+            }
+            for (int i = 0; i + 1 < profile.Length; i++)
+            {
+                Vector2 n0 = PointNormal(i, i), n1 = PointNormal(i, i + 1);
+                for (int s = 0; s < segments; s++)
+                {
+                    float a = 2 * Mathf.PI * s / segments, b = 2 * Mathf.PI * (s + 1) / segments;
+                    builder.Quad(Spin(profile[i], a), Spin(profile[i], b), Spin(profile[i + 1], b), Spin(profile[i + 1], a),
+                        Spin(n0, a), Spin(n0, b), Spin(n1, b), Spin(n1, a));
+                }
+            }
+            return builder.Build();
+        }
+
+        private static Vector3 Spin(Vector2 p, float angle) => new Vector3(p.x * Mathf.Cos(angle), p.y, p.x * Mathf.Sin(angle));
+
+        public static Mesh Cylinder(float radius, float height, int segments = 28)
+        {
+            float bevel = Mathf.Min(radius, height) * 0.12f, h = height / 2;
+            return Lathe(segments, false, new Vector2(0, -h), new Vector2(radius - bevel, -h), new Vector2(radius, -h + bevel),
+                new Vector2(radius, h - bevel), new Vector2(radius - bevel, h), new Vector2(0, h));
+        }
+
+        /// <summary>A capsule, or a ball when height is twice the radius.</summary>
+        public static Mesh Capsule(float radius, float height, int segments = 20)
+        {
+            var profile = new List<Vector2>();
+            const int arc = 7;
+            for (int i = 0; i <= arc; i++)
+            {
+                float a = Mathf.PI / 2 * i / arc;
+                profile.Add(new Vector2(i == 0 ? 0 : radius * Mathf.Sin(a), -height / 2 + radius - radius * Mathf.Cos(a)));
+            }
+            for (int i = arc; i >= 0; i--)
+            {
+                float a = Mathf.PI / 2 * i / arc;
+                profile.Add(new Vector2(i == 0 ? 0 : radius * Mathf.Sin(a), height / 2 - radius + radius * Mathf.Cos(a)));
+            }
+            return Lathe(segments, true, profile.ToArray());
+        }
+
+        /// <summary>A flat outline in X and Z given a height. The outline may be concave but must not cross itself.</summary>
+        public static Mesh Extrude(float height, params Vector2[] outline)
+        {
+            var builder = new Builder();
+            Vector2[] points = Counterclockwise(outline);
+            Vector3 up = Vector3.up * height / 2;
+            foreach ((int a, int b, int c) in Triangulate(points))
+            {
+                Vector3 pa = Flat(points[a]), pb = Flat(points[b]), pc = Flat(points[c]);
+                builder.Triangle(pa + up, pb + up, pc + up, Vector3.up, Vector3.up, Vector3.up);
+                builder.Triangle(pa - up, pb - up, pc - up, Vector3.down, Vector3.down, Vector3.down);
+            }
+            Sides(builder, points, up, 1);
+            return builder.Build();
+        }
+
+        /// <summary>A wall between two outlines with the same number of points.</summary>
+        public static Mesh Ring(float height, Vector2[] outer, Vector2[] inner)
+        {
+            var builder = new Builder();
+            Vector3 up = Vector3.up * height / 2;
+            for (int i = 0; i < outer.Length; i++)
+            {
+                int j = (i + 1) % outer.Length;
+                Vector3 a = Flat(outer[i]), b = Flat(outer[j]), c = Flat(inner[j]), d = Flat(inner[i]);
+                builder.Quad(a + up, b + up, c + up, d + up, Vector3.up, Vector3.up, Vector3.up, Vector3.up);
+                builder.Quad(a - up, b - up, c - up, d - up, Vector3.down, Vector3.down, Vector3.down, Vector3.down);
+            }
+            Sides(builder, Counterclockwise(outer), up, 1);
+            Sides(builder, Counterclockwise(inner), up, -1);
+            return builder.Build();
+        }
+
+        public static Vector2[] RoundedRect(float width, float depth, float radius, int steps = 8)
+        {
+            var points = new List<Vector2>();
+            for (int corner = 0; corner < 4; corner++)
+            {
+                var centre = new Vector2((corner == 0 || corner == 3 ? 1 : -1) * (width / 2 - radius), (corner < 2 ? 1 : -1) * (depth / 2 - radius));
+                for (int i = 0; i <= steps; i++)
+                {
+                    float a = Mathf.PI / 2 * (corner + (float)i / steps);
+                    points.Add(centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius);
+                }
+            }
+            return points.ToArray();
+        }
+
+        public static Vector2[] Ellipse(float width, float depth, int segments = 28) => Enumerable.Range(0, segments)
+            .Select(i => 2 * Mathf.PI * i / segments).Select(a => new Vector2(Mathf.Cos(a) * width / 2, Mathf.Sin(a) * depth / 2)).ToArray();
+
+        /// <summary>Half a ring standing on its ends, like a slipper strap or a handle seen from the front.</summary>
+        public static Vector2[] Arch(float width, float height, float thickness, int segments = 16)
+        {
+            IEnumerable<Vector2> Arc(float w, float h) => Enumerable.Range(0, segments + 1).Select(i => Mathf.PI * i / segments)
+                .Select(a => new Vector2(Mathf.Cos(a) * w / 2, Mathf.Sin(a) * h));
+            return Arc(width, height).Concat(Arc(width - 2 * thickness, height - thickness).Reverse()).ToArray();
+        }
+
+        private static void Sides(Builder builder, Vector2[] points, Vector3 up, float direction)
+        {
+            int count = points.Length;
+            Vector2 EdgeNormal(int i)
+            {
+                Vector2 d = (points[(i + 1) % count] - points[(i + count) % count]).normalized;
+                return new Vector2(d.y, -d.x) * direction;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count;
+                Vector2 own = EdgeNormal(i);
+                // Curves get smooth sides, real corners stay sharp.
+                Vector3 Blend(int neighbour) => Flat(Vector2.Dot(own, EdgeNormal(neighbour)) > 0.8f ? (own + EdgeNormal(neighbour)).normalized : own);
+                Vector3 na = Blend((i + count - 1) % count), nb = Blend(j);
+                Vector3 a = Flat(points[i]), b = Flat(points[j]);
+                builder.Quad(a - up, b - up, b + up, a + up, na, nb, nb, na);
+            }
+        }
+
+        private static Vector3 Flat(Vector2 p) => new Vector3(p.x, 0, p.y);
+
+        private static Vector2[] Counterclockwise(Vector2[] points)
+        {
+            float area = 0;
+            for (int i = 0; i < points.Length; i++) area += Cross(points[i], points[(i + 1) % points.Length]);
+            return area > 0 ? points : points.Reverse().ToArray();
+        }
+
+        private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        private static IEnumerable<(int, int, int)> Triangulate(Vector2[] points)
+        {
+            var left = Enumerable.Range(0, points.Length).ToList();
+            var result = new List<(int, int, int)>();
+            while (left.Count > 3)
+            {
+                int ear = -1;
+                for (int i = 0; i < left.Count && ear < 0; i++)
+                {
+                    int a = left[(i + left.Count - 1) % left.Count], b = left[i], c = left[(i + 1) % left.Count];
+                    if (Cross(points[b] - points[a], points[c] - points[b]) <= 1e-9f) continue;
+                    if (left.All(p => p == a || p == b || p == c || !Inside(points[p], points[a], points[b], points[c]))) ear = i;
+                }
+                // Points in a straight line leave no ear with an area. Dropping one changes nothing.
+                if (ear < 0) ear = Enumerable.Range(0, left.Count).OrderBy(i => Mathf.Abs(Cross(
+                    points[left[i]] - points[left[(i + left.Count - 1) % left.Count]], points[left[(i + 1) % left.Count]] - points[left[i]]))).First();
+                result.Add((left[(ear + left.Count - 1) % left.Count], left[ear], left[(ear + 1) % left.Count]));
+                left.RemoveAt(ear);
+            }
+            result.Add((left[0], left[1], left[2]));
+            return result;
+        }
+
+        private static bool Inside(Vector2 p, Vector2 a, Vector2 b, Vector2 c) =>
+            Cross(b - a, p - a) >= 0 && Cross(c - b, p - b) >= 0 && Cross(a - c, p - c) >= 0;
+    }
+}

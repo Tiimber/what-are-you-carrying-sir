@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+
+namespace Wayc.Rules
+{
+    public sealed class InspectedItem
+    {
+        public ItemSpec Spec { get; }
+        public Verdict Verdict { get; internal set; }
+        public bool ScannedAlone { get; internal set; }
+
+        internal InspectedItem(ItemSpec spec) => Spec = spec;
+    }
+
+    public readonly struct Mistake
+    {
+        public readonly MistakeKind Kind;
+        public readonly ItemSpec Item;
+
+        public Mistake(MistakeKind kind, ItemSpec item) { Kind = kind; Item = item; }
+    }
+
+    public sealed class InspectionResult
+    {
+        public int Points { get; }
+        public IReadOnlyList<Mistake> Mistakes { get; }
+
+        public InspectionResult(int points, IReadOnlyList<Mistake> mistakes) { Points = points; Mistakes = mistakes; }
+    }
+
+    /// <summary>Everything one passenger brought, from the first scan until they walk away or are walked away.</summary>
+    public sealed class Inspection
+    {
+        public const int PointsPerItem = 1000;
+
+        private readonly List<InspectedItem> items = new List<InspectedItem>();
+
+        public IReadOnlyList<InspectedItem> Items => items;
+        public bool PoliceCalled { get; private set; }
+        public bool Finished { get; private set; }
+
+        public Inspection(IEnumerable<ItemSpec> belongings)
+        {
+            foreach (ItemSpec spec in belongings) items.Add(new InspectedItem(spec));
+        }
+
+        /// <summary>Changing your mind is fine until the bag leaves, except about the police.</summary>
+        public void Judge(InspectedItem item, Verdict verdict)
+        {
+            Check(item);
+            item.Verdict = verdict;
+            if (verdict == Verdict.Police) PoliceCalled = true;
+        }
+
+        /// <summary>Sends an item back through the machine in a tray of its own. It still needs a verdict afterwards.</summary>
+        public void SendToTray(InspectedItem item)
+        {
+            Check(item);
+            item.ScannedAlone = true;
+            item.Verdict = Verdict.Undecided;
+        }
+
+        public InspectionResult Finish()
+        {
+            if (Finished) throw new InvalidOperationException("This passenger has already left.");
+            Finished = true;
+            int points = 0;
+            var mistakes = new List<Mistake>();
+            foreach (InspectedItem item in items)
+            {
+                // Once the police take over, whatever was not judged is their problem.
+                if (PoliceCalled && item.Verdict == Verdict.Undecided) continue;
+                MistakeKind? mistake = Grade(item);
+                if (mistake.HasValue) mistakes.Add(new Mistake(mistake.Value, item.Spec));
+                else points += PointsPerItem;
+            }
+            return new InspectionResult(points, mistakes);
+        }
+
+        private static MistakeKind? Grade(InspectedItem item)
+        {
+            Verdict verdict = item.Verdict == Verdict.Undecided ? Verdict.Ok : item.Verdict;
+            Verdict correct = item.Spec.Correct;
+            if (verdict == correct)
+                return verdict == Verdict.Ok && item.Spec.RequiresTray && !item.ScannedAlone ? MistakeKind.SkippedTray : (MistakeKind?)null;
+            if (verdict == Verdict.Ok) return MistakeKind.LetThrough;
+            if (verdict == Verdict.Police) return MistakeKind.FalseArrest;
+            return correct == Verdict.Police ? MistakeKind.NotReported : MistakeKind.WrongConfiscation;
+        }
+
+        private void Check(InspectedItem item)
+        {
+            if (Finished) throw new InvalidOperationException("This passenger has already left.");
+            if (PoliceCalled) throw new InvalidOperationException("The police have taken over.");
+            if (!items.Contains(item)) throw new ArgumentException("That item belongs to someone else.", nameof(item));
+        }
+    }
+}
