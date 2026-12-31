@@ -13,6 +13,7 @@ namespace Wayc.Game
     public sealed class TvMenu : MonoBehaviour
     {
         private const float CheckingIn = .9f;
+        private const string SavedCareer = "career";
 
         [SerializeField] private Tv tv;
         [SerializeField] private CameraRig rig;
@@ -22,9 +23,11 @@ namespace Wayc.Game
         [SerializeField] private Sounds sounds;
         [SerializeField] private MissionDefinition[] shifts;
         [SerializeField] private MissionDefinition tutorial;
+        [SerializeField] private StoryDefinition story;
+        private Career career;
         private MissionDefinition current;
         private Camera view;
-        private bool onBreak, loading;
+        private bool onBreak, loading, atWork;
 
         private void Start()
         {
@@ -35,6 +38,8 @@ namespace Wayc.Game
             checkpoint.BreakWanted += TakeBreak;
             checkpoint.MissionOver += ShowResult;
             checkpoint.ScoreChanged += ShowScore;
+            career = story.NewCareer();
+            career.Load(PlayerPrefs.GetString(SavedCareer));
             rig.Watch(tv, true);
             GoToTv();
             ShowMain();
@@ -60,10 +65,53 @@ namespace Wayc.Game
 
         private void ShowMain()
         {
-            onBreak = false;
+            onBreak = atWork = false;
             current = null;
-            var list = shifts.Select(s => (s.DisplayName, s.Airport.Code, Palette.Sign, false, (Action)(() => Brief(s, -1)))).Append(("Tutorial", "NEW", Palette.LiquidLamp, false, () => Play(tutorial)));
+            (string, string, Color, bool, Action) job = ("Your career", $"DAY {career.Worked + 1}", Palette.ToyOrange, false, ShowCareer);
+            var list = new[] { job }.Concat(shifts.Select(s => (s.DisplayName, s.Airport.Code, Palette.Sign, false, (Action)(() => Brief(s, -1))))).Append(("Tutorial", "NEW", Palette.LiquidLamp, false, () => Play(tutorial)));
             tv.ShowList("What are you carrying, sir?", "We are hiring at several airports. No questions asked, which is ironic.", list.ToArray(), ("Quit", Application.Quit));
+        }
+
+        private StoryDefinition.Rank Rank => story.Ranks[career.Rank];
+
+        /// <summary>Where you are in the job, and where it has got you.</summary>
+        private void ShowCareer()
+        {
+            onBreak = false;
+            atWork = true;
+            current = null;
+            MissionDefinition today = Rank.days[career.Day];
+            string text = $"{today.Airport.DisplayName}\nDay {career.Day + 1} of {Rank.days.Length}: {today.DisplayName}\n\nWarnings: {career.Warnings} of {Career.MaxWarnings}\nDays worked: {career.Worked}\nPoints: {career.Points:N0}";
+            if (career.Worked == 0) tv.ShowMenu(Rank.title, text, ("Go to work", () => Brief(today, -1)), ("Main menu", ShowMain));
+            else tv.ShowMenu(Rank.title, text, ("Go to work", () => Brief(today, -1)), ("Main menu", ShowMain), ("Resign", AskToResign));
+        }
+
+        private void AskToResign() => tv.ShowMenu("Resign?", "You will lose your rank, your points and your parking space.\n\nYou can apply again at once. We are always hiring.",
+            ("Stay", ShowCareer), ("Resign", () => { career.Restart(); SaveCareer(); ShowMain(); }));
+
+        private void SaveCareer()
+        {
+            PlayerPrefs.SetString(SavedCareer, career.Save());
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>The boss has an opinion about today.</summary>
+        private void ShowDay()
+        {
+            string rank = Rank.title, summary = Summary();
+            int trouble = Career.Trouble(checkpoint.Log), tolerated = Career.Tolerated(checkpoint.Log), warnings = career.Warnings;
+            DayResult result = career.Finish(checkpoint.Log);
+            SaveCareer();
+            GoToTv();
+            (string heading, string text) = result switch
+            {
+                DayResult.Promoted => ("Promoted: " + Rank.title, Rank.letter),
+                DayResult.Fired => ("Let go", $"That was warning number {Career.MaxWarnings}. Please leave your badge, your chair and the good pen.\n\nYou are no longer our {rank.ToLowerInvariant()}. The position as {Rank.title.ToLowerInvariant()} is open."),
+                DayResult.Repeat => ("Warning", $"{summary}\n\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow."),
+                _ => ("Shift over", summary + (career.Warnings < warnings ? "\n\nNot one mistake. We have lost one of your warnings." : "\n\nThat will do."))
+            };
+            void Home(Action page) { checkpoint.Clear(); page(); }
+            tv.ShowMenu(heading, text, (result == DayResult.Fired ? "Apply again" : "Next day", () => Home(ShowCareer)), ("Main menu", () => Home(ShowMain)));
         }
 
         /// <summary>What to look out for, before a mission and in the middle of it. Tap a line to read more about it.</summary>
@@ -73,7 +121,7 @@ namespace Wayc.Game
             var list = notices.Select((n, i) => (n.Title, n.Stamp.ToString().ToUpperInvariant(), ColourOf(n.Stamp), i == chosen, (Action)(() => Brief(mission, i)))).ToArray();
             string text = mission.Briefing != "" && chosen < 0 ? mission.Briefing : notices[Mathf.Max(0, chosen)].Details;
             if (onBreak) tv.ShowList("Look out for", text, list, ("Back to work", Resume), ("Back", ShowBreak));
-            else tv.ShowList($"{mission.DisplayName}: look out for", text, list, ("Start shift", () => Play(mission)), ("Back", ShowMain));
+            else tv.ShowList($"{mission.DisplayName}: look out for", text, list, ("Start shift", () => Play(mission)), ("Back", atWork ? ShowCareer : ShowMain));
         }
 
         private static Color ColourOf(Stamp stamp) => stamp switch
@@ -93,7 +141,9 @@ namespace Wayc.Game
         private void ShowBreak()
         {
             MissionDefinition mission = current;
-            tv.ShowMenu("Coffee break", Summary(),
+            // There is no starting over at work, only going home.
+            if (atWork) tv.ShowMenu("Coffee break", Summary(), ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)), ("Leave early", Leave));
+            else tv.ShowMenu("Coffee break", Summary(),
                 ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)), ("Start over", () => Play(mission)), ("Main menu", Leave));
         }
 
@@ -133,7 +183,7 @@ namespace Wayc.Game
             onBreak = false;
             current = mission;
             tv.ShowSign(mission.Airport.DisplayName, "Checking in...");
-            checkpoint.Load(mission);
+            checkpoint.Load(mission, atWork ? Rank.passengers : 0);
             yield return new WaitForSecondsRealtime(CheckingIn);
             ShowScore();
             LeaveTv();
@@ -148,6 +198,7 @@ namespace Wayc.Game
 
         private void ShowResult()
         {
+            if (atWork) { ShowDay(); return; }
             string summary = Summary();
             MissionDefinition mission = current;
             GoToTv();

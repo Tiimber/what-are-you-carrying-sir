@@ -52,7 +52,7 @@ namespace Wayc.Game
         private InspectionResult result;
         private Tray heldFrom;
         private Camera view;
-        private int seed, count;
+        private int seed, count, length;
         private float turned;
         private bool atDesk, aside, again;
         private float nextRemark, nextNotice = 45, nextGameRemark;
@@ -97,10 +97,12 @@ namespace Wayc.Game
         }
 
         /// <summary>Gets everything ready for a mission. The first passenger comes with <see cref="Next"/>.</summary>
-        public void Load(MissionDefinition what)
+        /// <param name="passengers">How many come before the shift is over. 0 goes on until you leave.</param>
+        public void Load(MissionDefinition what, int passengers = 0)
         {
             Clear();
             mission = what;
+            length = what.IsTutorial ? what.Cast.Count : passengers;
             hud.ShowAirport(what.Airport);
             surroundings.Show(what.Airport);
             seed = what.Seed != 0 ? what.Seed : Random.Range(1, int.MaxValue);
@@ -118,6 +120,8 @@ namespace Wayc.Game
             nextNotice = Time.time + 45;
             hud.Announce(string.Format(Lines.Announcements[0], what.Airport.DisplayName));
         }
+
+        private bool IsLast => length > 0 && count == length;
 
         private void Tell(Signal signal, ItemSpec item = null)
         {
@@ -160,7 +164,7 @@ namespace Wayc.Game
         public void Next()
         {
             if (Paused || mission == null || phase != Phase.Report && count > 0) return;
-            if (!again && mission.IsTutorial && count == mission.Cast.Count) { MissionOver?.Invoke(); return; }
+            if (!again && IsLast) { MissionOver?.Invoke(); return; }
             hud.ShowReport(null, null, 0, null);
             RemovePassenger();
             if (again) guide.Repeat(--count);
@@ -369,7 +373,7 @@ namespace Wayc.Game
             string title = result.Mistakes.Count == 0 ? $"{person.Name}: by the book" : $"{person.Name}: {result.Mistakes.Count} for the report";
             if (consequences.Count == 0) consequences.Add(inspection.PoliceCalled ? "The police say thank you. They never do that." : "Nothing happened. That is the job.");
             hud.ShowReport(title, consequences, result.Points,
-                again ? "Try that again" : mission.IsTutorial && count == mission.Cast.Count ? "Finish" : "Next, please");
+                again ? "Try that again" : IsLast ? "Finish" : "Next, please");
         }
 
         private void Tell(Consequence consequence)

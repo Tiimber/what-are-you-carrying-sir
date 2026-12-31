@@ -39,6 +39,8 @@ namespace Wayc.Rules
             }
         }
 
+        public int CountLetThrough(Threat threat) => counts.TryGetValue((MistakeKind.LetThrough, threat), out int count) ? count : 0;
+
         public int Count(MistakeKind kind)
         {
             int total = 0;

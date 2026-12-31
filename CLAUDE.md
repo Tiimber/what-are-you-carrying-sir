@@ -70,6 +70,11 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   airport's, with the mission's own changes. The tutorial has three fixed passengers: one
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
+- The story is a `Career` (rules) through a `StoryDefinition` (ranks, with one mission per day).
+  A day with more than one mistake per passenger is a warning and is done again, three warnings
+  and you start over. Weapons and false arrests count extra. The last rank never ends.
+- The TV has room for six rules, so a mission may not have more. `ContentBuilder` checks it.
+- Things that do something in your hand are a `Device` (with a screen) or a `Gadget` (without).
 - Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to
   `Introductions` when a mission brings something new: it is shown once per player.
 
@@ -101,8 +106,6 @@ a symbol is really needed, draw one in the game's own style.
   features (density alarms, side view and other perspectives, sharper picture), and a
   body scanner. Some can freeze the picture or save screenshots of it, to look at while
   the bag is being inspected.
-- Story mode: the player is promoted after a number of shifts and works through all the
-  airports. Do well and be sent to harder places, do badly and lose the job.
 - Players send missions to each other: a location, and passengers with luggage that are
   either seeded or decided in advance, with the actual luggage saved so that everybody gets
   the same. The sender decides what is on the laptops, the game does the packing. Rules

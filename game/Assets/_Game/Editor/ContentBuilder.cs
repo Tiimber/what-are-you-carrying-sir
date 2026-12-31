@@ -152,7 +152,44 @@ namespace Wayc.EditorTools
             MissionDefinition fruit = Mission("No fruit, mate", sydknee, "Everything here can kill you, except fruit. Fruit can kill everything else.\n\nTap a line to read more about it.",
                 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 
-            BuildScene(malmo, figure, tutorial, ordinary, hollywood, turnItOn, fruit);
+            const string Read = "\n\nTap a line to read more about it.";
+            MissionDefinition Day(string name, AirportDefinition where, string briefing, PassengerDefinition[] cast, float piracy, float empty, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual) =>
+                Mission(name, where, briefing + Read, 0, false, cast, piracy, empty, extra, dropped, laptops);
+            MissionDefinition first = Day("First day", malmo, "Welcome. Your badge says Kevin. So does everybody's.", new[] { anyone, anyone, lars }, .25f, .1f);
+            MissionDefinition queue = Day("The long queue", malmo, "The queue has reached the car park. Laptops may stay in the bag today. Head office does not know, and neither do you.",
+                new[] { anyone, rob, anyone }, .25f, .1f, laptops: LaptopRule.Together);
+            MissionDefinition thirsty = Day("The bin is full", malmo, "Nobody has emptied the bin since you started. Drinks are allowed until somebody does.",
+                new[] { anyone, javier, anyone }, .25f, .1f, new[] { new Rule(Threat.Liquid, Verdict.Ok, "Drinks and shampoo", "There is no room in the bin. Let them drink. This is not to be mentioned to the press, or to the bin.") });
+            MissionDefinition awards = Day("Award season", losAngeless, "Everybody is thanking somebody. An actor has been hurt by a foam sword, so props are props no longer.",
+                new[] { extra, extra, cam, extra, rob }, .45f, 0, new[] { toys });
+            MissionDefinition tea = Day("Tea time", london, "There has been an incident with a lukewarm cup. Liquids are now a human right.",
+                new[] { commuter, commuter, javier, commuter, commuter, lars }, .2f, .25f, new[] { new Rule(Threat.Liquid, Verdict.Ok, "Drinks", "It could be tea. If it is not tea, it could become tea. Leave it alone and look apologetic.") });
+            MissionDefinition festival = Day("Film festival", sydknee, "The fruit still comes first. But the studios have opened an office here, next to the snakes.",
+                new[] { backpacker, cam, backpacker, extra, backpacker, rob }, .45f, .1f, new[] { films }, new[] { Threat.Replica });
+
+            var story = LoadOrCreate<StoryDefinition>($"{Root}/Content/Story.asset");
+            var ranks = new (string title, string letter, int passengers, MissionDefinition[] days)[]
+            {
+                ("Trainee", "", 3, new[] { first, queue, thirsty }),
+                ("Security officer", "You have been noticed. Mostly by the cleaner, but he spoke to somebody.\n\nWe are sending you to Los Angeless. The sun is included in your salary.", 4, new[] { hollywood, awards }),
+                ("Senior officer", "Los Angeless says you were adequate. Over there that is an insult, so we are moving you to London.\n\nYou get a chair. It does not go up or down.", 5, new[] { turnItOn, tea }),
+                ("Supervisor", "You are now in charge of yourself.\n\nSydknee needs somebody who can tell a banana from a snake. We said that you could.", 6, new[] { fruit, festival }),
+                ("Head of security", "There is nothing above this. We have looked.\n\nYou will go round all the airports, for ever. Congratulations, and we are sorry.", 6, new[] { ordinary, hollywood, turnItOn, fruit, queue, awards, tea, festival })
+            };
+            var data = new SerializedObject(story);
+            SerializedProperty list = data.FindProperty("ranks");
+            list.arraySize = ranks.Length;
+            for (int i = 0; i < ranks.Length; i++)
+            {
+                SerializedProperty rank = list.GetArrayElementAtIndex(i);
+                rank.FindPropertyRelative("title").stringValue = ranks[i].title;
+                rank.FindPropertyRelative("letter").stringValue = ranks[i].letter;
+                rank.FindPropertyRelative("passengers").intValue = ranks[i].passengers;
+                Fill(rank.FindPropertyRelative("days"), ranks[i].days);
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+
+            BuildScene(malmo, figure, story, tutorial, ordinary, hollywood, turnItOn, fruit);
             AssetDatabase.SaveAssets();
         }
 
@@ -197,15 +234,25 @@ namespace Wayc.EditorTools
             return airport;
         }
 
+        private const int TvRows = 6;
+
         private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, int seed, bool tutorial, PassengerDefinition[] cast,
-            float piracy = 0, float emptyBatteries = 0)
+            float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual)
         {
             string file = new string(displayName.Where(char.IsLetterOrDigit).ToArray());
             var mission = LoadOrCreate<MissionDefinition>($"{Root}/Content/Missions/{file}.asset");
             Set(mission, ("displayName", displayName), ("airport", airport), ("briefing", briefing), ("seed", seed), ("tutorial", tutorial), ("piracy", piracy), ("emptyBatteries", emptyBatteries));
             var data = new SerializedObject(mission);
             Fill(data.FindProperty("cast"), cast);
+            SerializedProperty rules = data.FindProperty("extraRules"), gone = data.FindProperty("droppedRules");
+            rules.arraySize = extra?.Length ?? 0;
+            for (int i = 0; i < rules.arraySize; i++) rules.GetArrayElementAtIndex(i).boxedValue = extra[i];
+            gone.arraySize = dropped?.Length ?? 0;
+            for (int i = 0; i < gone.arraySize; i++) gone.GetArrayElementAtIndex(i).intValue = (int)dropped[i];
+            data.FindProperty("laptops").intValue = (int)laptops;
             data.ApplyModifiedPropertiesWithoutUndo();
+            int lines = airport.Protocol.With(extra ?? new Rule[0], dropped ?? new Threat[0], laptops == LaptopRule.AsUsual ? (bool?)null : laptops == LaptopRule.Alone).Briefing.Count();
+            if (lines > TvRows) throw new System.InvalidOperationException($"{displayName} has {lines} rules, but the TV only has room for {TvRows}.");
             return mission;
         }
 
@@ -419,7 +466,7 @@ namespace Wayc.EditorTools
             // A list to the left of the buttons, for missions and rules.
             TMP_Text aside = b.Text("", V(1.8f, .32f, front - .04f), new Vector2(3, 1.5f), 2.2f, Palette.Paper);
             aside.alignment = TextAlignmentOptions.TopLeft;
-            var rows = new TvRow[6];
+            var rows = new TvRow[TvRows];
             for (int i = 0; i < rows.Length; i++)
             {
                 Transform row = b.Pivot("Row " + (i + 1), V(-1.75f, .86f - i * .52f, front - .02f));
@@ -445,7 +492,7 @@ namespace Wayc.EditorTools
             return b.Save(PrefabFolder);
         }
 
-        private static void BuildScene(AirportDefinition airport, Figure figure, MissionDefinition tutorial, params MissionDefinition[] shifts)
+        private static void BuildScene(AirportDefinition airport, Figure figure, StoryDefinition story, MissionDefinition tutorial, params MissionDefinition[] shifts)
         {
             GameObject machine = Place(Machine(airport, out Vector3 monitorPosition, out Vector2 monitorSize), V(Belt.Machine, 0, 0));
             Belt belt = Place(Conveyor(), Vector3.zero).GetComponent<Belt>();
@@ -531,7 +578,7 @@ namespace Wayc.EditorTools
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
             var menu = game.AddComponent<TvMenu>();
             Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),
-                ("tutorial", tutorial));
+                ("tutorial", tutorial), ("story", story));
             var data = new SerializedObject(menu);
             Fill(data.FindProperty("shifts"), shifts);
             data.ApplyModifiedPropertiesWithoutUndo();
