@@ -9,12 +9,14 @@ namespace Wayc.Rules.Tests
     {
         private static readonly ItemSpec Shirt = new ItemSpec("shirt", 2, .3f, 2);
         private static readonly ItemSpec Laptop = new ItemSpec("laptop", 3, .2f, 2, requiresTray: true);
-        private static readonly ItemSpec Soda = new ItemSpec("soda", 1, .6f, .6f, Verdict.Bin, Threat.Liquid);
-        private static readonly ItemSpec Knife = new ItemSpec("knife", 3, .2f, .5f, Verdict.Police, Threat.Weapon);
+        private static readonly ItemSpec Soda = new ItemSpec("soda", 1, .6f, .6f, Threat.Liquid);
+        private static readonly ItemSpec Knife = new ItemSpec("knife", 3, .2f, .5f, Threat.Weapon);
+
+        private static readonly Protocol Ordinary = new Protocol(new[] { new Rule(Threat.Weapon, Verdict.Police, "Weapons", ""), new Rule(Threat.Liquid, Verdict.Bin, "Drinks", "") }, true);
 
         private static InspectionResult Result(ItemSpec spec, Verdict verdict)
         {
-            var inspection = new Inspection(new[] { spec });
+            var inspection = new Inspection(new[] { spec }, Ordinary);
             if (verdict != Verdict.Undecided) inspection.Judge(inspection.Items[0], verdict);
             return inspection.Finish();
         }
@@ -46,7 +48,7 @@ namespace Wayc.Rules.Tests
         [Test]
         public void LaptopInTrayIsFine()
         {
-            var inspection = new Inspection(new[] { Laptop });
+            var inspection = new Inspection(new[] { Laptop }, Ordinary);
             inspection.SendToTray(inspection.Items[0]);
             Assert.IsEmpty(inspection.Finish().Mistakes);
         }
@@ -54,7 +56,7 @@ namespace Wayc.Rules.Tests
         [Test]
         public void TrayDoesNotExcuseAKnife()
         {
-            var inspection = new Inspection(new[] { Knife });
+            var inspection = new Inspection(new[] { Knife }, Ordinary);
             inspection.SendToTray(inspection.Items[0]);
             Assert.AreEqual(MistakeKind.LetThrough, inspection.Finish().Mistakes.Single().Kind);
         }
@@ -62,7 +64,7 @@ namespace Wayc.Rules.Tests
         [Test]
         public void PoliceTakeOverWhatWasNotJudged()
         {
-            var inspection = new Inspection(new[] { Shirt, Knife, Soda });
+            var inspection = new Inspection(new[] { Shirt, Knife, Soda }, Ordinary);
             inspection.Judge(inspection.Items[0], Verdict.Bin);
             inspection.Judge(inspection.Items[1], Verdict.Police);
             Assert.Throws<InvalidOperationException>(() => inspection.Judge(inspection.Items[2], Verdict.Bin));
@@ -74,7 +76,7 @@ namespace Wayc.Rules.Tests
         [Test]
         public void MindCanBeChangedUntilTheBagLeaves()
         {
-            var inspection = new Inspection(new[] { Shirt });
+            var inspection = new Inspection(new[] { Shirt }, Ordinary);
             inspection.Judge(inspection.Items[0], Verdict.Bin);
             inspection.Judge(inspection.Items[0], Verdict.Ok);
             Assert.IsEmpty(inspection.Finish().Mistakes);
@@ -99,11 +101,43 @@ namespace Wayc.Rules.Tests
             Assert.AreEqual(6, log.Passengers);
         }
 
-        [Test]
-        public void ProhibitedItemNeedsAThreat()
+        [TestCase(Verdict.Ok, false)]
+        [TestCase(Verdict.Police, true)]
+        public void PiratedFilmsMatterOnlyWhereTheRulesSaySo(Verdict rule, bool isMistake)
         {
-            Assert.Throws<ArgumentException>(() => new ItemSpec("x", 1, 1, 1, Verdict.Bin));
-            Assert.Throws<ArgumentException>(() => new ItemSpec("x", 1, 1, 1, Verdict.Ok, Threat.Weapon));
+            var protocol = new Protocol(new[] { new Rule(Threat.Piracy, rule, "Films", "") }, false);
+            foreach (bool pirated in new[] { false, true })
+            {
+                var inspection = new Inspection(new[] { Laptop }, protocol);
+                inspection.Store(inspection.Items[0], Disk.Create(new SeededRandom(1), pirated));
+                Assert.AreEqual(isMistake && pirated, inspection.IsForbidden(inspection.Items[0]));
+                IReadOnlyList<Mistake> mistakes = inspection.Finish().Mistakes;
+                Assert.AreEqual(isMistake && pirated ? 1 : 0, mistakes.Count);
+                if (mistakes.Count > 0) Assert.AreEqual(Threat.Piracy, mistakes[0].Threat);
+            }
         }
+
+        [Test]
+        public void DisksHoldPiratedFilmsOnlyWhenTheyShould()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                Assert.AreEqual(3, Disk.Create(new SeededRandom(seed), true).Everything.Count(f => f.IsPirated));
+                Assert.AreEqual(0, Disk.Create(new SeededRandom(seed), false).Everything.Count(f => f.IsPirated));
+            }
+        }
+
+        [Test]
+        public void RulesMustMakeSense()
+        {
+            var rule = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "");
+            Assert.Throws<ArgumentException>(() => new Protocol(new[] { rule, rule }, false));
+            Assert.Throws<ArgumentException>(() => new Protocol(new[] { new Rule(Threat.None, Verdict.Bin, "", "") }, false));
+            Assert.Throws<ArgumentException>(() => new Protocol(new[] { new Rule(Threat.Food, Verdict.Undecided, "", "") }, false));
+        }
+
+        [Test]
+        public void BriefingListsEveryRuleAndLaptops() =>
+            CollectionAssert.AreEqual(new[] { Stamp.Police, Stamp.Bin, Stamp.Tray }, Ordinary.Briefing.Select(n => n.Stamp));
     }
 }

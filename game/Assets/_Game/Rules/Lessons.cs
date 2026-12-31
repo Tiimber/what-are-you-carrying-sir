@@ -70,6 +70,10 @@ namespace Wayc.Rules
             new Lesson(Signal.Picked, null, "liquid", "liquid", new Prompt("More than 100 millilitres. It goes in the bin, whatever they say it is.", Signal.Acknowledged, Spot.Bin)),
             new Lesson(Signal.Picked, null, "replica", "replica", new Prompt("It is a toy, but it looks like a weapon. Toys like that go in the bin. The police have asked us to stop calling.", Signal.Acknowledged, Spot.Bin)),
             new Lesson(Signal.Picked, null, "weapon", "weapon", new Prompt("That is a weapon. Weapons go to the police, and so does their owner.", Signal.Acknowledged, Spot.Police)),
+            new Lesson(Signal.Picked, null, "piracy", "piracy", new Prompt("An illegal copy. Around here, that is the worst thing you can have in a bag. Call the police.", Signal.Acknowledged, Spot.Police)),
+            new Lesson(Signal.Picked, null, "food", "food", new Prompt("Fruit. Or worse, a plant. Here it could end an entire ecosystem before lunch. Call the police.", Signal.Acknowledged, Spot.Police)),
+            new Lesson(Signal.Picked, null, "laptop", "screens", new Prompt("You can look inside, too. Tap the laptop to open it, and tap again to turn it on.")),
+            new Lesson(Signal.Picked, null, "Bapplephone", "phones", new Prompt("Tap the phone to turn it on. Be careful with what you press. Or don't.")),
             new Lesson(Signal.Picked, null, "HairDryer", "hair dryer", new Prompt("It looks like a pistol in the X-ray. It is a hair dryer. We have apologised to many people.")),
             new Lesson(Signal.Picked, null, "Lipstick", "lipstick", new Prompt("It looks like a bullet in the X-ray. That is why we open bags before we shout.")),
             new Lesson(Signal.Picked, null, "Toothpaste", "small liquid", new Prompt("75 millilitres. Under 100 is allowed. Read the label, they never lie."))

@@ -109,6 +109,10 @@ a symbol is really needed, draw one in the game's own style.
 - Each airport is a parody of a real one, with traits of its country. Its name
   must be readable in several places around the checkpoint.
 - Laptop and phone screens are drawn and animated in the game, not video files.
+  More of them, to be discussed: a second laptop brand with a helpful paperclip and a
+  crash, a terminal, a playable console game, a useless assistant and cat photos.
+- Every airport has something ridiculous going on outside the window. Ideas for later:
+  the Globe arena rolling around in Stockholm.
 - Loudspeaker voices in a few other languages. Until then all speech is English.
 
 ## Current milestone: one playable bag

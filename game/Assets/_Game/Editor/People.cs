@@ -40,6 +40,13 @@ namespace Wayc.EditorTools
             skin = 0, hair = 0, eyes = 1, top = 4, trousers = 4, topStyle = TopStyle.Stripes, hairStyle = HairStyle.Buzz, beard = BeardStyle.Stubble, headwear = Headwear.Beanie, voicePitch = .65f
         };
 
+        /// <summary>Has seen every film. Nobody has ever sold them a ticket.</summary>
+        public static Appearance Cam => new Appearance
+        {
+            height = .98f, girth = 1.08f, eyeSize = 1.1f, eyeSpacing = 1.05f, noseWidth = 1.1f, mouthWidth = 1.05f, browThickness = 1.1f, alertness = .9f,
+            skin = 2, hair = 5, eyes = 2, top = 5, trousers = 5, hairStyle = HairStyle.Curly, beard = BeardStyle.Stubble, glasses = GlassesStyle.Round, headwear = Headwear.CapBackwards, voicePitch = 1.1f
+        };
+
         public static Appearance Javier => new Appearance
         {
             girth = .92f, headWidth = .93f, jawWidth = .95f, chinLength = 1.1f, eyeSize = .92f, noseWidth = .95f, noseLength = 1.25f, mouthWidth = 1.1f,

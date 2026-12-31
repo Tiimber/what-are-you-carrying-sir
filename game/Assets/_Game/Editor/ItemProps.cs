@@ -44,32 +44,6 @@ namespace Wayc.EditorTools
             return b;
         }
 
-        public static PropBuilder Laptop()
-        {
-            var b = new PropBuilder("Laptop");
-            b.Add(RoundedBox(3.1f, .11f, 2.1f, .05f), V(0, .055f, 0), Palette.MachineTrim, smoothness: .6f, metallic: .6f).XRay(Other, 1.2f);
-            b.Add(RoundedBox(3.1f, .07f, 2.1f, .035f), V(0, .15f, 0), Palette.MachineTrim, smoothness: .45f, metallic: .2f).XRay(Other, 1.2f);
-            // The Bapple: bitten on both sides, because it costs more.
-            b.Add(Extrude(.012f, Ellipse(.34f, .36f)), V(0, .19f, 0), Palette.Paper, smoothness: .8f);
-            foreach (int side in new[] { -1, 1 })
-                b.Add(Extrude(.014f, Ellipse(.14f, .14f)), V(side * .17f, .19f, .02f), Palette.MachineTrim, smoothness: .45f, metallic: .2f);
-            b.Add(Extrude(.012f, Ellipse(.06f, .14f)), V(.05f, .19f, .24f), Palette.Paper, V(0, 30, 0), .8f);
-
-            b.Hidden(Extrude(.03f, P(-1.4f, .9f), P(1.4f, .9f), P(1.4f, .2f), P(.5f, .2f), P(.5f, .42f), P(-.6f, .42f), P(-.6f, .1f), P(-1.4f, .1f)),
-                V(0, .06f, 0)).XRay(Metal, 2.2f);
-            foreach (Vector4 chip in new[] { new Vector4(-.2f, .66f, .34f, .3f), new Vector4(.35f, .66f, .24f, .24f), new Vector4(-1.05f, .34f, .5f, .18f), new Vector4(.95f, .34f, .56f, .16f) })
-                b.Hidden(RoundedBox(chip.z, .04f, chip.w, .01f, 1), V(chip.x, .06f, chip.y)).XRay(Metal, 8);
-            foreach (float x in new[] { -1f, 1f })
-            {
-                b.Hidden(Ring(.04f, Ellipse(.5f, .5f), Ellipse(.38f, .38f)), V(x, .06f, .64f)).XRay(Metal, 5);
-                b.Hidden(Cylinder(.08f, .05f, 14), V(x, .06f, .64f)).XRay(Metal, 7);
-            }
-            for (int i = 0; i < 5; i++)
-                b.Hidden(RoundedBox(.5f, .07f, .74f, .03f), V(-1.1f + i * .55f, .055f, -.56f)).XRay(Organic, 7);
-            b.Hidden(Cylinder(.035f, 2.4f, 10), V(0, .1f, 1f), V(0, 0, 90)).XRay(Metal, 7);
-            return b;
-        }
-
         public static PropBuilder GameConsole()
         {
             var b = new PropBuilder("GameConsole");

@@ -103,15 +103,25 @@ namespace Wayc.Rules
             Changed?.Invoke();
         }
 
-        /// <summary>Kinds of items are "laptop", "liquid", "replica", "weapon" and "drugs". Everything else is an id.</summary>
+        /// <summary>Kinds of items are "laptop", "liquid", "replica", "weapon", "drugs", "piracy" and "food". Everything else is an id.</summary>
         public static bool IsAbout(ItemSpec item, string wanted) => wanted == null || item != null && (item.Id == wanted || wanted switch
         {
             "laptop" => item.RequiresTray,
-            "liquid" => item.Threat == Threat.Liquid,
-            "replica" => item.Threat == Threat.Replica,
-            "weapon" => item.Threat == Threat.Weapon,
-            "drugs" => item.Threat == Threat.Drugs,
-            _ => false
+            _ => item.Threat != Threat.None && item.Threat == KindOf(wanted)
+        });
+
+        private static Threat KindOf(string wanted) => wanted switch
+        {
+            "liquid" => Threat.Liquid, "replica" => Threat.Replica, "weapon" => Threat.Weapon, "drugs" => Threat.Drugs, "piracy" => Threat.Piracy, "food" => Threat.Food, _ => Threat.None
+        };
+
+        /// <summary>Leaves out advice that the mission's instructions do not agree with.</summary>
+        public static IEnumerable<Lesson> Agreeing(IEnumerable<Lesson> lessons, Protocol protocol) => lessons.Where(l =>
+        {
+            if (l.Item == "laptop") return protocol.LaptopsAlone;
+            if (KindOf(l.Item) == Threat.None || l.Prompts.Count == 0) return true;
+            Verdict advice = l.Prompts[l.Prompts.Count - 1].Spot switch { Spot.Bin => Verdict.Bin, Spot.Police => Verdict.Police, _ => Verdict.Ok };
+            return advice == protocol.For(KindOf(l.Item));
         });
     }
 }

@@ -49,6 +49,23 @@ namespace Wayc.Rules
         public static readonly string[] GoodbyeHappy = { "Have a nice day!", "That went well.", "Best checkpoint this week." };
         public static readonly string[] GoodbyeSour = { "This security is stupid.", "I start to not like you anymore.", "I'm reporting you!", "Never again. Until Thursday." };
 
+        /// <summary>When somebody looks through their files.</summary>
+        public static readonly string[] Snooping =
+        {
+            "Hey, that's private!", "You won't find anything. It's well hidden. I mean, there's nothing.", "Not that folder!",
+            "My password is \"password\". Don't tell anyone.", "Those are my files. Mostly."
+        };
+
+        public static readonly string[] Caught =
+        {
+            "That's a backup. Of a friend's copy.", "I only downloaded it to see if it was illegal.", "It came with the computer.", "I was going to buy it afterwards. If it was good."
+        };
+
+        public static readonly string[] AppDeleted =
+        {
+            "No! Not that one!", "Nine years of progress!", "My mother was in that app!", "You can undo that, right?", "I paid for that one! No, I didn't. But still!"
+        };
+
         private static readonly string[] Consoles =
         {
             "Please don't press pause.", "I'm on the last boss. Have been since 2017.", "It's for work.", "Careful, I haven't saved.",
@@ -60,6 +77,8 @@ namespace Wayc.Rules
             ["Shirt"] = new[] { "I cleaned it this morning.", "Watch out, it might be dirty.", "I don't think it will fit you.", "Want to try it on?", "Hey, it looks like yours!" },
             ["Slippers"] = new[] { "Do you think I have big feet?", "Those are my favourite pair.", "I hope they don't smell too much.", "What size do you have?" },
             ["Laptop"] = new[] { "Oh crap, did I forget to lock it?", "Did you just hack my computer?", "I use it to mine Bitcoin.", "Don't look in my picture folder!", "Don't take out the floppy disk.", "Can you install anti-virus software for me?" },
+            ["LaptopDummy"] = new[] { "It's only sleeping.", "The battery ran out. In 2011.", "It's heavy because of all the files.", "Please don't shake it. I mean, shake it, why would I care?" },
+            ["PotPlant"] = new[] { "His name is Gerald.", "He needs a window seat.", "He's plastic. Please don't water him.", "We've been through a lot together." },
             ["PillBottle"] = new[] { "It's for my allergies.", "It's for my phobophobia.", "It's for my arithmophobia. I'm supposed to take 2 every 4 hours, but I take 3 1/2 every 5 hours instead.", "Just take a pill, and no being ill." },
             ["NailClippers"] = new[] { "My nails are way too long.", "I take care of myself.", "Careful. They clip." },
             ["SodaCan"] = new[] { "One needs to drink.", "Hydrate regularly.", "Thirsty?", "That's my favourite!" },
@@ -103,6 +122,9 @@ namespace Wayc.Rules
             ["Tissues"] = new[] { "I'm not ill. I'm sentimental.", "I always cry at the safety video.", "Take one. Please, take one.", "It's only a cold. Probably." },
             ["NeckPillow"] = new[] { "I've never slept with it. I've only carried it.", "It's shaped like regret.", "It's inflated with my own breath.", "I look ridiculous, but rested." },
             ["Sandwich"] = new[] { "I made it myself, so it's my fault.", "Eleven euros for a sandwich? I brought my own.", "It's from yesterday. Which yesterday, I couldn't say.", "It's still good. Smell it." },
+            ["DiscCopy"] = new[] { "It's a home video. Of a film.", "My cousin made that. He's very talented.", "It's blank. Except for the film.", "The handwriting isn't mine." },
+            ["DiscBought"] = new[] { "I paid for that. Actual money.", "I've kept the receipt since 2004.", "It's the director's cut. He cut most of it.", "Do you still have something to play it on?" },
+            ["FilmScript"] = new[] { "I found it on a photocopier.", "He dies at the end. Sorry.", "It's my nephew's school play. With helicopters.", "I'm only holding it for a friend in the industry." },
             ["Cake"] = new[] { "It's a family recipe.", "Don't cut it! It's... for later.", "It says there's nothing in it.", "My aunt baked it. She's in the metal business." },
             ["NotAPistol"] = new[] { "I've never seen that note before.", "I was supposed to remove the note.", "It's a hole punch. For big holes.", "Step two. Act normal. Hello." },
             ["ChefKnife"] = new[] { "I'm a chef.", "It's only for vegetables.", "Want me to make you a salad?", "It's not really sharp.", "I'm a nice person." },
@@ -147,6 +169,24 @@ namespace Wayc.Rules
                     "The crew of flight PU 404 is wet. Boarding is delayed.",
                     "The captain has surrendered to a toy. All flights are cancelled until morale improves."
                 },
+                Threat.Food => new[]
+                {
+                    "A piece of fruit is on the loose. Do not approach it. Do not peel it.",
+                    "The fruit has met other fruit. The nature reserve is closed until further notice.",
+                    "The koalas have been evacuated. They did not notice."
+                },
+                Threat.Dummy => new[]
+                {
+                    "A computer without a computer in it has been let through. The IT department is relieved, but nobody else is.",
+                    "Would the owner of the ticking laptop please return to security. The laptop would like to stop.",
+                    "Gate 12 is closed. Gate 12 is also a little further away than it used to be."
+                },
+                Threat.Piracy => new[]
+                {
+                    "An illegal copy has been let through. Somewhere, a producer is crying into a swimming pool.",
+                    "The film on flight PU 404 is now the same film as in seat 23B, but with people coughing in it.",
+                    "The premiere is cancelled. Everybody has seen it. The ending was not worth it."
+                },
                 _ => new[]
                 {
                     "Some substances were let through by mistake. Please be prepared for an additional check.",
@@ -168,7 +208,8 @@ namespace Wayc.Rules
             var groups = new List<(IEnumerable<string>, Tone)>
             {
                 (Greeting, Tone.Calm), (Waiting, Tone.Annoyed), (Approved, Tone.Cheerful), (Tray, Tone.Annoyed), (Binned, Tone.Upset),
-                (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm)
+                (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm),
+                (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset)
             };
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
             foreach (string airport in airports)
@@ -184,7 +225,7 @@ namespace Wayc.Rules
         {
             MistakeKind.WrongConfiscation => "You threw away something harmless. The complaint form is 14 pages.",
             MistakeKind.FalseArrest => "The police would like you to look up the word \"police\".",
-            MistakeKind.NotReported => "Weapons go to the police, not in the bin. The bin has quit.",
+            MistakeKind.NotReported => "That was one for the police, not for the bin. The bin has quit.",
             MistakeKind.SkippedTray => "Laptops are scanned alone. See protocol, page 3, the big letters.",
             _ => "Something got through."
         };

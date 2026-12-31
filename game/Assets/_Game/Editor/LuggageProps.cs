@@ -38,6 +38,11 @@ namespace Wayc.EditorTools
             var b = new PropBuilder(name);
             b.Add(RoundedBox(width, thick, depth, thick * .45f), V(0, thick / 2, 0), colour, smoothness: .7f, metallic: .5f).XRay(Other, 2.5f);
             b.Add(Extrude(.01f, RoundedRect(width - .06f, depth - .06f, .07f)), V(0, thick + .002f, 0), Palette.Shadow, smoothness: .95f);
+            GameObject display = Display(b, width - .1f, depth - .1f, V(0, thick + .012f, 0), Quaternion.Euler(90, 0, 0), null);
+            BoxCollider body = b.Root.AddComponent<BoxCollider>();
+            body.center = V(0, thick / 2, 0);
+            body.size = V(width, thick, depth);
+            Device(b, name == "Slamsmug" ? DeviceKind.Slamsmug : DeviceKind.Bapplephone, null, display, new Vector2(512, Mathf.Round(512 * (depth - .1f) / (width - .1f))), body);
             b.Hidden(RoundedBox(width * .6f, thick * .6f, depth * .46f, .02f), V(width * .1f, thick / 2, -depth * .16f)).XRay(Organic, battery * 1.6f);
             b.Hidden(RoundedBox(width * .75f, .02f, depth * .24f, .005f, 1), V(0, thick / 2, depth * .28f)).XRay(Metal, 8);
             b.Hidden(RoundedBox(.16f, .03f, .16f, .005f, 1), V(width * .12f, thick / 2, depth * .28f)).XRay(Metal, 16);

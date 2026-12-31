@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Wayc.Rules
+{
+    /// <summary>What this airport wants done with one kind of thing.</summary>
+    [Serializable]
+    public struct Rule
+    {
+        public Threat kind;
+        public Verdict verdict;
+        public string title, details;
+
+        public Rule(Threat kind, Verdict verdict, string title, string details)
+        {
+            this.kind = kind; this.verdict = verdict; this.title = title; this.details = details;
+        }
+    }
+
+    public enum Stamp { Ok, Tray, Bin, Police }
+
+    /// <summary>One line in the briefing before a mission.</summary>
+    public readonly struct Notice
+    {
+        public readonly string Title, Details;
+        public readonly Stamp Stamp;
+
+        public Notice(string title, string details, Stamp stamp) { Title = title; Details = details; Stamp = stamp; }
+    }
+
+    /// <summary>
+    /// The instructions for a mission. The same thing can be a crime at one airport and nobody's business at the next.
+    /// Whatever the instructions do not mention is allowed.
+    /// </summary>
+    public sealed class Protocol
+    {
+        private readonly IReadOnlyList<Rule> rules;
+
+        public bool LaptopsAlone { get; }
+
+        public Protocol(IEnumerable<Rule> rules, bool laptopsAlone)
+        {
+            this.rules = rules.ToList();
+            LaptopsAlone = laptopsAlone;
+            foreach (Rule rule in this.rules)
+            {
+                if (rule.kind == Threat.None) throw new ArgumentException($"\"{rule.title}\" is about nothing.");
+                if (rule.verdict == Verdict.Undecided) throw new ArgumentException($"\"{rule.title}\" does not say what to do.");
+                if (this.rules.Count(r => r.kind == rule.kind) > 1) throw new ArgumentException($"There are two rules about {rule.kind}.");
+            }
+        }
+
+        public Verdict For(Threat kind)
+        {
+            foreach (Rule rule in rules) if (rule.kind == kind) return rule.verdict;
+            return Verdict.Ok;
+        }
+
+        /// <summary>What to look out for, in the order it was written.</summary>
+        public IEnumerable<Notice> Briefing
+        {
+            get
+            {
+                foreach (Rule rule in rules)
+                    yield return new Notice(rule.title, rule.details, rule.verdict == Verdict.Police ? Stamp.Police : rule.verdict == Verdict.Bin ? Stamp.Bin : Stamp.Ok);
+                if (LaptopsAlone)
+                    yield return new Notice("Laptops", "Scanned alone. Pick it up, press Tray and run the belt until it comes back. A laptop hides whatever is under it.", Stamp.Tray);
+            }
+        }
+    }
+}

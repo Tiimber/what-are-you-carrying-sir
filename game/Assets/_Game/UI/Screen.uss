@@ -1,0 +1,44 @@
+/* What is on the screens of laptops and phones. */
+.page { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: rgb(251, 250, 245); -unity-font-style: bold; }
+.glyph { width: 96px; height: 96px; }
+
+.boot { background-color: rgb(0, 0, 0); align-items: center; justify-content: center; }
+.boot .glyph { width: 190px; height: 190px; }
+.brand { font-size: 64px; letter-spacing: 6px; }
+.slogan { font-size: 32px; margin: 26px 30px 0 30px; white-space: normal; -unity-text-align: middle-center; }
+.progress { width: 240px; height: 12px; margin-top: 44px; border-radius: 6px; background-color: rgb(60, 64, 76); }
+.progress-bar { height: 12px; width: 0; border-radius: 6px; background-color: rgb(251, 250, 245); }
+
+.desktop { background-color: rgb(84, 57, 168); }
+.menu-bar { height: 54px; padding: 0 24px; font-size: 28px; -unity-text-align: middle-left; color: rgb(42, 49, 66); background-color: rgb(230, 232, 234); }
+.icons { flex-direction: row; flex-wrap: wrap; padding: 12px 8px; }
+.icon { width: 234px; height: 252px; margin: 4px; padding: 4px; align-items: center; }
+.icon .glyph { width: 130px; height: 130px; flex-shrink: 0; }
+.icon-name { font-size: 31px; white-space: normal; -unity-text-align: upper-center; }
+.window { flex-grow: 1; margin: 14px; border-radius: 18px; overflow: hidden; background-color: rgb(154, 165, 179); }
+.window-bar { flex-direction: row; flex-shrink: 0; height: 72px; background-color: rgb(42, 49, 66); align-items: center; }
+.window-back { font-size: 34px; height: 72px; width: 190px; -unity-text-align: middle-center; background-color: rgb(238, 64, 53); }
+.window-title { font-size: 36px; margin-left: 28px; }
+.window .icon { width: 230px; }
+.window .icon-name { color: rgb(42, 49, 66); }
+.window > .caption { color: rgb(42, 49, 66); }
+.window > .glyph { width: 560px; height: 400px; align-self: center; margin-top: 10px; }
+.letter { flex-grow: 1; margin: 20px; padding: 26px; font-size: 39px; white-space: normal; color: rgb(42, 49, 66); background-color: rgb(251, 250, 245); }
+.caption { font-size: 38px; -unity-text-align: middle-center; margin-top: 10px; }
+.film { background-color: rgb(0, 0, 0); align-items: center; justify-content: center; }
+.credit { font-size: 58px; white-space: normal; -unity-text-align: middle-center; margin: 0 60px; }
+.stop { position: absolute; bottom: 26px; font-size: 26px; color: rgb(154, 165, 179); }
+
+.home { background-color: rgb(36, 54, 95); }
+.status-bar { font-size: 24px; margin: 18px 28px 0 28px; }
+.app { width: 140px; height: 190px; margin: 6px; align-items: center; transition-duration: 0.3s; }
+.app.gone { scale: 0 0; rotate: 40deg; opacity: 0; }
+.tile { width: 116px; height: 116px; border-radius: 26px; align-items: center; justify-content: center; }
+.tile .glyph { width: 84px; height: 84px; }
+.app .icon-name { font-size: 22px; white-space: nowrap; margin-top: 4px; }
+.home .icons { padding: 20px 10px; justify-content: center; }
+.dock { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 170px; padding: 14px; flex-direction: row; align-items: center; border-radius: 30px; background-color: rgb(42, 49, 66); }
+.dock .glyph { width: 84px; height: 84px; flex-shrink: 0; }
+.dock-text { font-size: 25px; white-space: normal; flex-shrink: 1; margin-left: 12px; }
+.warm { background-color: rgb(201, 38, 46); align-items: center; justify-content: center; }
+.degrees { font-size: 170px; }

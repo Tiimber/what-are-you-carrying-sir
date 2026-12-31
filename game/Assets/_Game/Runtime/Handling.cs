@@ -7,11 +7,12 @@ namespace Wayc.Game
     public sealed class Handling : MonoBehaviour
     {
         private const float DegreesPerScreen = 420, Tallest = 2.7f;
-        private static readonly Quaternion FacingYou = Quaternion.Euler(-78, 0, 0);
+        private static readonly Quaternion FacingYou = Quaternion.Euler(-78, 0, 0), SittingAtIt = Quaternion.Euler(-22, 0, 0), ScreenFacingYou = Quaternion.Euler(-90, 0, 0);
 
         [SerializeField] private CameraRig rig;
         private Quaternion turned;
-        private Vector3 centre;
+        private Vector3 centre, shift;
+        private bool used;
         private float scale;
 
         public BagItem Held { get; private set; }
@@ -22,9 +23,12 @@ namespace Wayc.Game
         {
             Held = item;
             item.Touchable = false;
+            used = false;
+            if (item.Device != null) item.Device.InHand = true;
             Vector3 size = item.Definition.Size;
             scale = Mathf.Min(2.6f, Tallest / Mathf.Max(size.x, size.y, size.z));
             centre = new Vector3(0, size.y / 2, 0);
+            shift = Vector3.zero;
             turned = FacingYou;
             Place();
             Changed?.Invoke();
@@ -33,9 +37,32 @@ namespace Wayc.Game
         public BagItem Release()
         {
             BagItem item = Held;
+            if (item.Device != null) item.Device.InHand = false;
             Held = null;
             Changed?.Invoke();
             return item;
+        }
+
+        /// <summary>Holds a device the way it is used, from the first tap on it.</summary>
+        public void Reframe()
+        {
+            if (Held == null || Held.Device == null || used) return;
+            used = true;
+            Vector3 size = Held.Definition.Size;
+            if (Held.Device.HasLid)
+            {
+                turned = SittingAtIt;
+                centre = new Vector3(0, size.z * .42f, size.z * .25f);
+                scale = 1.22f;
+                shift = new Vector3(.35f, .45f, 0);
+            }
+            else
+            {
+                turned = ScreenFacingYou;
+                scale = 3.7f / size.z;
+                shift = new Vector3(.2f, .4f, 0);
+            }
+            Place();
         }
 
         /// <param name="drag">How far the pointer moved, as a part of the screen's height.</param>
@@ -46,6 +73,6 @@ namespace Wayc.Game
             Place();
         }
 
-        private void Place() => Held.MoveTo(rig.Hand, -(turned * centre) * scale, turned, scale);
+        private void Place() => Held.MoveTo(rig.Hand, shift - (turned * centre) * scale, turned, scale);
     }
 }

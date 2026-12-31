@@ -10,7 +10,7 @@ namespace Wayc.Rules.Tests
         private static readonly ItemSpec Shirt = new ItemSpec("shirt", 2.2f, .36f, 2.6f);
         private static readonly ItemSpec Laptop = new ItemSpec("laptop", 3.1f, .2f, 2.1f, requiresTray: true);
         private static readonly ItemSpec Pills = new ItemSpec("pills", .5f, .5f, .9f);
-        private static readonly ItemSpec Knife = new ItemSpec("knife", 3.1f, .2f, .5f, Verdict.Police, Threat.Weapon);
+        private static readonly ItemSpec Knife = new ItemSpec("knife", 3.1f, .2f, .5f, Threat.Weapon);
 
         private static PackingList List(float contrabandChance) => new PackingList(new[]
         {

@@ -26,6 +26,8 @@ namespace Wayc.Game
 
         private void Awake()
         {
+            // A copy, because whatever listens to the asset itself would still be listening the next time you press Play.
+            actions = Instantiate(actions);
             InputActionMap map = actions.FindActionMap("Checkpoint", true);
             point = map.FindAction("Point", true);
             press = map.FindAction("Press", true);
@@ -41,6 +43,7 @@ namespace Wayc.Game
 
         private void OnEnable() => actions.FindActionMap("Checkpoint").Enable();
         private void OnDisable() => actions.FindActionMap("Checkpoint").Disable();
+        private void OnDestroy() => Destroy(actions);
 
         private void Update()
         {

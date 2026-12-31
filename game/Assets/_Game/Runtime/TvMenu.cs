@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using Wayc.Rules;
 
@@ -18,8 +20,7 @@ namespace Wayc.Game
         [SerializeField] private PointerInput pointer;
         [SerializeField] private Hud hud;
         [SerializeField] private Sounds sounds;
-        [SerializeField] private AirportDefinition airport;
-        [SerializeField] private MissionDefinition shift;
+        [SerializeField] private MissionDefinition[] shifts;
         [SerializeField] private MissionDefinition tutorial;
         private MissionDefinition current;
         private Camera view;
@@ -61,9 +62,24 @@ namespace Wayc.Game
         {
             onBreak = false;
             current = null;
-            tv.ShowMenu("What are you carrying, sir?", $"{airport.DisplayName}\n\nWe are hiring. No questions asked, which is ironic.",
-                ("Start shift", () => Play(shift)), ("Tutorial", () => Play(tutorial)), ("Quit", Application.Quit));
+            var list = shifts.Select(s => (s.DisplayName, s.Airport.Code, Palette.Sign, false, (Action)(() => Brief(s, -1)))).Append(("Tutorial", "NEW", Palette.LiquidLamp, false, () => Play(tutorial)));
+            tv.ShowList("What are you carrying, sir?", "We are hiring at several airports. No questions asked, which is ironic.", list.ToArray(), ("Quit", Application.Quit));
         }
+
+        /// <summary>What to look out for, before a mission and in the middle of it. Tap a line to read more about it.</summary>
+        private void Brief(MissionDefinition mission, int chosen)
+        {
+            Notice[] notices = mission.Protocol.Briefing.ToArray();
+            var list = notices.Select((n, i) => (n.Title, n.Stamp.ToString().ToUpperInvariant(), ColourOf(n.Stamp), i == chosen, (Action)(() => Brief(mission, i)))).ToArray();
+            string text = mission.Briefing != "" && chosen < 0 ? mission.Briefing : notices[Mathf.Max(0, chosen)].Details;
+            if (onBreak) tv.ShowList("Look out for", text, list, ("Back to work", Resume), ("Back", ShowBreak));
+            else tv.ShowList($"{mission.DisplayName}: look out for", text, list, ("Start shift", () => Play(mission)), ("Back", ShowMain));
+        }
+
+        private static Color ColourOf(Stamp stamp) => stamp switch
+        {
+            Stamp.Police => Palette.SodaRed, Stamp.Bin => Palette.ToyOrange, Stamp.Tray => Palette.MetalLamp, _ => Palette.LiquidLamp
+        };
 
         public void TakeBreak()
         {
@@ -71,9 +87,14 @@ namespace Wayc.Game
             if (current == null || loading || rig.AtTv || !rig.Settled) return;
             onBreak = true;
             GoToTv();
+            ShowBreak();
+        }
+
+        private void ShowBreak()
+        {
             MissionDefinition mission = current;
             tv.ShowMenu("Coffee break", Summary(),
-                ("Back to work", Resume), ("Start over", () => Play(mission)), ("Main menu", Leave));
+                ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)), ("Start over", () => Play(mission)), ("Main menu", Leave));
         }
 
         private void Leave()
@@ -86,7 +107,7 @@ namespace Wayc.Game
         {
             ShiftLog log = checkpoint.Log;
             string Line(string what, MistakeKind kind) => $"\n{what}: {log.Count(kind)}";
-            return $"{current.DisplayName}\n\nPoints: {log.Points:N0}\nPassengers: {log.Passengers}" + Line("Let through", MistakeKind.LetThrough) +
+            return $"{current.DisplayName}\n{current.Airport.DisplayName}\n\nPoints: {log.Points:N0}\nPassengers: {log.Passengers}" + Line("Let through", MistakeKind.LetThrough) +
                 Line("Wrongly binned", MistakeKind.WrongConfiscation) + Line("Not reported", MistakeKind.NotReported) +
                 Line("Not scanned alone", MistakeKind.SkippedTray) + Line("False arrests", MistakeKind.FalseArrest);
         }
@@ -111,7 +132,7 @@ namespace Wayc.Game
             loading = true;
             onBreak = false;
             current = mission;
-            tv.ShowSign(mission.DisplayName, "Checking in...");
+            tv.ShowSign(mission.Airport.DisplayName, "Checking in...");
             checkpoint.Load(mission);
             yield return new WaitForSecondsRealtime(CheckingIn);
             ShowScore();
@@ -132,7 +153,7 @@ namespace Wayc.Game
             GoToTv();
             tv.ShowMenu(mission.IsTutorial ? "Fully trained" : "Shift over",
                 mission.IsTutorial ? "You have now seen everything that can happen at an airport.\n\nThe pay is the same." : summary,
-                ("Start shift", () => Play(shift)), ("Once more", () => Play(mission)), ("Main menu", Leave));
+                ("Next shift", () => { MissionDefinition next = shifts[(Array.IndexOf(shifts, mission) + 1) % shifts.Length]; Leave(); Brief(next, -1); }), ("Once more", () => Play(mission)), ("Main menu", Leave));
         }
 
         private void Tap(Vector2 screenPosition)

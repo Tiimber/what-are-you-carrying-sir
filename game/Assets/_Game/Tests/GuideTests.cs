@@ -9,8 +9,8 @@ namespace Wayc.Tests
     public sealed class GuideTests
     {
         private static readonly ItemSpec Laptop = new ItemSpec(Lessons.Computer, 3, .2f, 2, requiresTray: true),
-            Water = new ItemSpec(Lessons.Drink, .7f, .7f, 2, Verdict.Bin, Threat.Liquid), Shirt = new ItemSpec("Shirt", 2, .3f, 2),
-            Pistol = new ItemSpec(Lessons.Smuggled, 2, .3f, 1, Verdict.Police, Threat.Weapon);
+            Water = new ItemSpec(Lessons.Drink, .7f, .7f, 2, Threat.Liquid), Shirt = new ItemSpec("Shirt", 2, .3f, 2),
+            Pistol = new ItemSpec(Lessons.Smuggled, 2, .3f, 1, Threat.Weapon);
 
         private static Guide Tutorial() => new Guide(Lessons.Tutorial, Array.Empty<string>());
 
@@ -99,15 +99,25 @@ namespace Wayc.Tests
             guide.Tell(Signal.Picked, 4, Pistol);
             Assert.That(guide.Current.Text, Is.EqualTo(laptop));
             guide.Acknowledge();
+            Assert.That(guide.Current.Text, Does.Contain("turn it on"));
+            guide.Acknowledge();
             Assert.That(guide.Current.Spot, Is.EqualTo(Spot.Police));
             guide.Acknowledge();
             guide.Tell(Signal.Picked, 5, Laptop);
             Assert.That(guide.Current, Is.Null);
-            Assert.That(learned, Is.EquivalentTo(new[] { "laptop", "weapon" }));
+            Assert.That(learned, Is.EquivalentTo(new[] { "laptop", "screens", "weapon" }));
         }
 
         [Test]
         public void EveryPromptIsShortEnoughToRead() =>
             Assert.That(Lessons.Tutorial.Concat(Lessons.Introductions).SelectMany(l => l.Prompts).Select(p => p.Text.Length), Is.All.LessThan(150));
+
+        [Test]
+        public void AdviceThatTheMissionDisagreesWithIsLeftOut()
+        {
+            bool Mentions(Verdict replicas) => Guide.Agreeing(Lessons.Introductions, new Protocol(new[] { new Rule(Threat.Replica, replicas, "Toys", "") }, true)).Any(l => l.Topic == "replica");
+            Assert.IsTrue(Mentions(Verdict.Bin));
+            Assert.IsFalse(Mentions(Verdict.Ok));
+        }
     }
 }

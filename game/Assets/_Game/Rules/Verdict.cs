@@ -3,8 +3,8 @@ namespace Wayc.Rules
     /// <summary>What the officer decided about an item. Undecided items count as Ok when the bag leaves.</summary>
     public enum Verdict { Undecided, Ok, Bin, Police }
 
-    /// <summary>What kind of trouble an item causes if it gets through.</summary>
-    public enum Threat { None, Liquid, Replica, Drugs, Weapon }
+    /// <summary>What kind of thing an item is. Whether that is a problem is up to the mission's Protocol. Add new kinds last.</summary>
+    public enum Threat { None, Liquid, Replica, Drugs, Weapon, Piracy, Food, Dummy }
 
     public enum MistakeKind
     {

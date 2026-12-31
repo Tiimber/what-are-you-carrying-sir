@@ -30,11 +30,11 @@ namespace Wayc.Game
 
         public bool IsOpen { get; private set; }
 
-        public Inspection Pack(PassengerDefinition passenger, SeededRandom random, BookPile books)
+        public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books)
         {
             PackedBag packed = BagPacker.Pack(passenger.CreatePackingList().Roll(random),
                 interiorSize.x, interiorSize.y, interiorSize.z, random);
-            var inspection = new Inspection(packed.Placements.Select(p => p.Item));
+            var inspection = new Inspection(packed.Placements.Select(p => p.Item), mission.Protocol);
             Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
             for (int i = 0; i < packed.Placements.Count; i++)
             {
@@ -47,6 +47,9 @@ namespace Wayc.Game
                 item.Initialise(inspection.Items[i], definitions[p.Item]);
                 item.Touchable = false;
                 items.Add(item);
+                if (item.Device == null || !item.Device.HasDisk) continue;
+                inspection.Store(inspection.Items[i], Disk.Create(random, random.Chance(mission.Piracy)));
+                item.Device.Fill(inspection.Items[i].Disk, random.Chance(mission.EmptyBatteries));
             }
             return inspection;
         }

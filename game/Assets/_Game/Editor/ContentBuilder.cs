@@ -41,10 +41,10 @@ namespace Wayc.EditorTools
             ItemDefinition laptop = Item(ItemProps.Laptop(), "Bapple laptop", V(3.1f, .2f, 2.1f), tray: true);
             ItemDefinition pills = Item(ItemProps.PillBottle(), "Pill bottle", V(.56f, .56f, .94f));
             ItemDefinition clippers = Item(ItemProps.NailClippers(), "Nail clippers", V(.3f, .24f, .8f));
-            ItemDefinition soda = Item(ItemProps.SodaCan(), "Can of soda", V(.68f, .68f, 1.26f), Verdict.Bin, Threat.Liquid);
-            ItemDefinition waterPistol = Item(ItemProps.WaterPistol(), "Water pistol", V(2f, .5f, 1.7f), Verdict.Bin, Threat.Replica);
-            ItemDefinition knife = Item(ItemProps.ChefKnife(), "Kitchen knife", V(3.1f, .2f, .5f), Verdict.Police, Threat.Weapon);
-            ItemDefinition pistol = Item(ItemProps.Pistol(), "Pistol", V(2.05f, .34f, 1.5f), Verdict.Police, Threat.Weapon);
+            ItemDefinition soda = Item(ItemProps.SodaCan(), "Can of soda", V(.68f, .68f, 1.26f), Threat.Liquid);
+            ItemDefinition waterPistol = Item(ItemProps.WaterPistol(), "Water pistol", V(2f, .5f, 1.7f), Threat.Replica);
+            ItemDefinition knife = Item(ItemProps.ChefKnife(), "Kitchen knife", V(3.1f, .2f, .5f), Threat.Weapon);
+            ItemDefinition pistol = Item(ItemProps.Pistol(), "Pistol", V(2.05f, .34f, 1.5f), Threat.Weapon);
 
             ItemDefinition book = Item(ItemProps.Book(), "Book", V(1.4f, .34f, 2.05f));
 
@@ -56,14 +56,14 @@ namespace Wayc.EditorTools
             ItemDefinition bapplephone = Item(ItemProps.Bapplephone(), "Bapplephone"), slamsmug = Item(ItemProps.Slamsmug(), "Slamsmug, slightly warm");
             ItemDefinition jeans = Item(ItemProps.Jeans(), "Jeans"), socks = Item(ItemProps.Socks(), "Socks"), underpants = Item(ItemProps.Underpants(), "Underpants");
             ItemDefinition toothbrush = Item(ItemProps.Toothbrush(), "Toothbrush"), toothpaste = Item(ItemProps.Toothpaste(), "Toothpaste, 75 ml");
-            ItemDefinition shampoo = Item(ItemProps.Shampoo(), "Shampoo, 250 ml", default, Verdict.Bin, Threat.Liquid);
-            ItemDefinition water = Item(ItemProps.WaterBottle(), "Water, half a litre", default, Verdict.Bin, Threat.Liquid);
-            ItemDefinition globe = Item(ItemProps.SnowGlobe(), "Snow globe", default, Verdict.Bin, Threat.Liquid);
+            ItemDefinition shampoo = Item(ItemProps.Shampoo(), "Shampoo, 250 ml", default, Threat.Liquid);
+            ItemDefinition water = Item(ItemProps.WaterBottle(), "Water, half a litre", default, Threat.Liquid);
+            ItemDefinition globe = Item(ItemProps.SnowGlobe(), "Snow globe", default, Threat.Liquid);
             ItemDefinition lipstick = Item(ItemProps.Lipstick(), "Lipstick"), teddy = Item(ItemProps.TeddyBear(), "Teddy bear"), keys = Item(ItemProps.Keys(), "Keys");
             ItemDefinition headphones = Item(ItemProps.Headphones(), "Headphones"), camera = Item(ItemProps.Camera(), "Cannot camera"), dryer = Item(ItemProps.HairDryer(), "Hair dryer");
-            ItemDefinition banana = Item(ItemProps.Banana(), "Banana"), umbrella = Item(ItemProps.Umbrella(), "Umbrella");
-            ItemDefinition cake = Item(ItemProps.Cake(), "Cake with nothing in it", default, Verdict.Police, Threat.Weapon);
-            ItemDefinition smuggled = Item(ItemProps.NotAPistol(), "Definitely not a pistol", default, Verdict.Police, Threat.Weapon);
+            ItemDefinition banana = Item(ItemProps.Banana(), "Banana", default, Threat.Food), umbrella = Item(ItemProps.Umbrella(), "Umbrella");
+            ItemDefinition cake = Item(ItemProps.Cake(), "Cake with nothing in it", default, Threat.Weapon);
+            ItemDefinition smuggled = Item(ItemProps.NotAPistol(), "Definitely not a pistol", default, Threat.Weapon);
 
             ItemDefinition tshirt = Item(ItemProps.TShirt(), "T-shirt"), sweater = Item(ItemProps.Sweater(), "Sweater"), towel = Item(ItemProps.Towel(), "Towel, borrowed for ever");
             ItemDefinition sneakers = Item(ItemProps.Sneakers(), "Trainers"), belt = Item(ItemProps.TrouserBelt(), "Belt"), pillow = Item(ItemProps.NeckPillow(), "Neck pillow");
@@ -71,7 +71,11 @@ namespace Wayc.EditorTools
             ItemDefinition brush = Item(ItemProps.HairBrush(), "Hair brush"), razor = Item(ItemProps.Razor(), "Razor");
             ItemDefinition charger = Item(ItemProps.Charger(), "Phone charger"), powerBank = Item(ItemProps.PowerBank(), "Power bank"), sunglasses = Item(ItemProps.Sunglasses(), "Sunglasses");
             ItemDefinition wallet = Item(ItemProps.Wallet(), "Wallet"), notebook = Item(ItemProps.Notebook(), "Notebook"), pen = Item(ItemProps.Pen(), "Pen");
-            ItemDefinition crisps = Item(ItemProps.Crisps(), "Crisps"), chocolate = Item(ItemProps.Chocolate(), "Chocolate"), tissues = Item(ItemProps.Tissues(), "Tissues"), sandwich = Item(ItemProps.Sandwich(), "Sandwich");
+            ItemDefinition crisps = Item(ItemProps.Crisps(), "Crisps"), chocolate = Item(ItemProps.Chocolate(), "Chocolate"), tissues = Item(ItemProps.Tissues(), "Tissues"), sandwich = Item(ItemProps.Sandwich(), "Sandwich", default, Threat.Food);
+            // Has the same name as the real one, because that is what they say it is.
+            ItemDefinition dummy = Item(ItemProps.LaptopDummy(), "Bapple laptop", V(3.1f, .2f, 2.1f), Threat.Dummy, true), plant = Item(ItemProps.PotPlant(), "Gerald, a cactus", default, Threat.Food);
+            ItemDefinition copy = Item(ItemProps.DiscCopy(), "Disc with handwriting on it", default, Threat.Piracy), film = Item(ItemProps.DiscBought(), "Die Very Hard 5, on disc");
+            ItemDefinition script = Item(ItemProps.FilmScript(), "Film script", default, Threat.Piracy);
 
             // What nearly everybody brings, and then the few things that make somebody's bag their own.
             var normal = new[]
@@ -102,8 +106,10 @@ namespace Wayc.EditorTools
             PassengerDefinition javier = Passenger("Javier Baristo", reader, trouble, .5f, "Argentinian", "2005-06-04", "I like my coffee as my women, hot!", People.Javier,
                 new Book("I will be the greatest [INSERT SOMETHING HERE] ever!", "Dolan J Droumpf"), new Book("Tis but a scratch", "Montgomery P Y Thon"));
 
-            var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/MalmoPuruts.asset");
-            Set(airport, ("displayName", "Malmö Puruts Airport"), ("code", "MMP"), ("machineName", "Scan-o-Matic 1"));
+            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1");
+            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K");
+            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner");
+            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000");
 
             (ItemDefinition, float, int)[] Exactly(params ItemDefinition[] items) => items.Select(i => (i, 1f, 1)).ToArray();
             var nothing = new ItemDefinition[0];
@@ -112,15 +118,46 @@ namespace Wayc.EditorTools
             PassengerDefinition les = Passenger("Les Reading", Exactly(laptop, water, jeans, bapplephone, headphones, keys), nothing, 0, "Didn't fill this in", "1991-11-31", "There were signs?", People.Les);
             PassengerDefinition con = Passenger("Con Vict", Exactly(cake, smuggled, toothbrush, socks), nothing, 0, "Cell block C", "None of your business", "I was never here.", People.Con);
             // With this seed there is room for everything the supervisor talks about.
-            MissionDefinition tutorial = Mission("Tutorial", 3, true, norma, les, con);
-            MissionDefinition shift = Mission("An ordinary shift", 0, false, anyone, rob, anyone, lars, anyone, javier, anyone);
+            var weapons = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "Knives, pistols, and cakes with something in them. They go to the police, and so does their owner. Nail clippers are fine, however suspicious they look.");
+            var toys = new Rule(Threat.Replica, Verdict.Bin, "Toy weapons", "They look real to somebody without glasses. In the bin. The police have asked us to stop calling about them.");
+            var drinks = new Rule(Threat.Liquid, Verdict.Bin, "Drinks and shampoo", "More than 100 millilitres goes in the bin, also when it is only water. It is always only water.");
+            MissionDefinition tutorial = Mission("Tutorial", malmo, "", new[] { weapons, toys, drinks }, 3, true, new[] { norma, les, con });
+            MissionDefinition ordinary = Mission("An ordinary shift", malmo, "Nothing special today. Nothing special any day.\n\nTap a line to read more about it.",
+                new[] { weapons, toys, drinks, new Rule(Threat.Piracy, Verdict.Ok, "Downloaded films", "Not our problem. We have asked twice, and got a very short answer.") },
+                0, false, new[] { anyone, rob, anyone, lars, anyone, javier, anyone }, .25f, .1f);
 
-            BuildScene(airport, shift, tutorial);
+            PassengerDefinition extra = Passenger("Extra", usual.Concat(new[] { (laptop, .4f, 1), (copy, .22f, 1), (film, .4f, 1), (script, .16f, 1), (waterPistol, .15f, 1) }).ToArray(), trouble, .3f);
+            PassengerDefinition cam = Passenger("Cam Ripper", Exactly(laptop, camera, copy, film, powerBank, crisps, tshirt).Concat(new[] { (copy, .8f, 2), (script, .5f, 1) }).ToArray(), nothing, 0,
+                "Seat J 14", "1999-12-24, in some countries earlier", "I'm only here for the popcorn.", People.Cam);
+            MissionDefinition hollywood = Mission("Quiet on set", losAngeless, "The studios have had enough. Pirated films are now the worst crime there is.\n\nTap a line to read more about it.",
+                new[]
+                {
+                    new Rule(Threat.Piracy, Verdict.Police, "Pirated films", "Discs with handwriting, leaked scripts and downloads. Open the laptop, turn it on and look in the folders. Nobody names a home video Like.This.CAM.avi."),
+                    weapons, new Rule(Threat.Replica, Verdict.Ok, "Toy weapons", "Those are props. Leave them alone. Last time, forty people had to wait for a rubber duck."), drinks
+                }, 0, false, new[] { extra, cam, extra, extra, rob, extra }, .45f, 0);
+
+            PassengerDefinition commuter = Passenger("Commuter", usual.Where(u => u.Item1 != laptop).Concat(new[] { (laptop, .6f, 1), (dummy, .35f, 1), (umbrella, .5f, 1) }).ToArray(), trouble, .25f);
+            MissionDefinition turnItOn = Mission("Please turn it on", london, "We have received information. It was mostly about the weather, but also about computers.\n\nTap a line to read more about it.",
+                new[]
+                {
+                    new Rule(Threat.Dummy, Verdict.Police, "Computers that are not", "If it does not turn on, and the X-ray shows things that no computer needs, call the police. An empty battery is only sad: it still shows a sign."),
+                    weapons, toys, drinks
+                }, 0, false, new[] { commuter, commuter, javier, commuter, commuter, lars, commuter }, .2f, .25f);
+
+            PassengerDefinition backpacker = Passenger("Backpacker", usual.Where(u => u.Item1 != banana && u.Item1 != sandwich).Concat(new[] { (banana, .3f, 1), (sandwich, .22f, 1), (plant, .22f, 1) }).ToArray(), trouble, .25f);
+            MissionDefinition fruit = Mission("No fruit, mate", sydknee, "Everything here can kill you, except fruit. Fruit can kill everything else.\n\nTap a line to read more about it.",
+                new[]
+                {
+                    new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Chocolate and crisps are fine, as nothing in them has ever been alive."),
+                    weapons, toys, drinks
+                }, 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
+
+            BuildScene(malmo, tutorial, ordinary, hollywood, turnItOn, fruit);
             AssetDatabase.SaveAssets();
         }
 
         private static ItemDefinition Item(PropBuilder prop, string displayName, Vector3 size = default,
-            Verdict verdict = Verdict.Ok, Threat threat = Threat.None, bool tray = false)
+            Threat threat = Threat.None, bool tray = false)
         {
             string name = prop.Root.name;
             if (size == default) size = SizeOf(prop.Root);
@@ -129,7 +166,6 @@ namespace Wayc.EditorTools
             var data = new SerializedObject(item);
             data.FindProperty("displayName").stringValue = displayName;
             data.FindProperty("size").vector3Value = size;
-            data.FindProperty("correctVerdict").intValue = (int)verdict;
             data.FindProperty("threat").intValue = (int)threat;
             data.FindProperty("requiresTray").boolValue = tray;
             data.FindProperty("prefab").objectReferenceValue = prefab;
@@ -150,15 +186,32 @@ namespace Wayc.EditorTools
             return size;
         }
 
-        private static MissionDefinition Mission(string displayName, int seed, bool tutorial, params PassengerDefinition[] cast)
+        private static AirportDefinition Airport(string file, string displayName, string code, string machineName)
         {
-            PropBuilder.EnsureFolder($"{Root}/Content/Missions");
-            var mission = LoadOrCreate<MissionDefinition>($"{Root}/Content/Missions/{displayName.Replace(" ", "")}.asset");
-            Set(mission, ("displayName", displayName), ("seed", seed), ("tutorial", tutorial));
+            var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/{file}.asset");
+            Set(airport, ("displayName", displayName), ("code", code), ("machineName", machineName));
+            return airport;
+        }
+
+        private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, Rule[] rules, int seed, bool tutorial, PassengerDefinition[] cast,
+            float piracy = 0, float emptyBatteries = 0)
+        {
+            string file = new string(displayName.Where(char.IsLetterOrDigit).ToArray());
+            var mission = LoadOrCreate<MissionDefinition>($"{Root}/Content/Missions/{file}.asset");
+            Set(mission, ("displayName", displayName), ("airport", airport), ("briefing", briefing), ("seed", seed), ("tutorial", tutorial), ("piracy", piracy), ("emptyBatteries", emptyBatteries));
             var data = new SerializedObject(mission);
             Fill(data.FindProperty("cast"), cast);
+            Fill(data.FindProperty("rules"), rules);
             data.ApplyModifiedPropertiesWithoutUndo();
             return mission;
+        }
+
+        /// <summary>A text that changes with the airport.</summary>
+        private static void Sign(TMP_Text text, string format, AirportDefinition airport)
+        {
+            var sign = text.gameObject.AddComponent<AirportSign>();
+            Set(sign, ("text", text), ("format", format));
+            sign.Show(airport);
         }
 
         private static PassengerDefinition Passenger(string displayName, (ItemDefinition item, float probability, int max)[] belongings,
@@ -265,8 +318,8 @@ namespace Wayc.EditorTools
 
             b.Add(RoundedBox(monitorSize.x + .5f, monitorSize.y + .5f, .3f, .14f), V(monitorPosition.x, monitorPosition.y, front + .03f), Palette.Shadow, smoothness: .6f);
             b.Add(RoundedBox(width - .5f, 3.9f, depth - .8f, .2f), V(0, -2.3f, 0), Palette.MachineTrim, smoothness: .4f);
-            b.Text(airport.MachineName, V(2.1f, -1.25f, front + .38f), new Vector2(4.4f, .7f), 4.5f, Palette.Paper);
-            b.Text($"{airport.Code} SECURITY", V(-.65f, height - .55f, front - .1f), new Vector2(6, .3f), 2.6f, Palette.Paper);
+            Sign(b.Text("", V(2.1f, -1.25f, front + .38f), new Vector2(4.4f, .7f), 4.5f, Palette.Paper), "{2}", airport);
+            Sign(b.Text("", V(-.65f, height - .55f, front - .1f), new Vector2(6, .3f), 2.6f, Palette.Paper), "{1} SECURITY", airport);
             Color[] lamps = { Palette.MetalLamp, Palette.OrganicLamp, Palette.LiquidLamp, Palette.OtherLamp };
             for (int i = 0; i < lamps.Length; i++)
             {
@@ -321,7 +374,7 @@ namespace Wayc.EditorTools
             var b = new PropBuilder("Bin");
             b.Add(Ring(2.7f, RoundedRect(2.4f, 2, .3f), RoundedRect(2.2f, 1.8f, .22f)), V(0, 1.35f, 0), Palette.ToyOrange, smoothness: .3f);
             b.Add(Extrude(.1f, RoundedRect(2.4f, 2, .3f)), V(0, .05f, 0), Palette.ToyOrange, smoothness: .3f);
-            b.Text($"PROPERTY OF\n{airport.Code}\nNOW", V(0, 1.5f, -1.02f), new Vector2(2, 1.6f), 5, Palette.Shadow);
+            Sign(b.Text("", V(0, 1.5f, -1.02f), new Vector2(2, 1.6f), 5, Palette.Shadow), "PROPERTY OF\n{1}\nNOW", airport);
             return b.Save(PrefabFolder);
         }
 
@@ -356,14 +409,32 @@ namespace Wayc.EditorTools
                 button.gameObject.AddComponent<BoxCollider>().size = V(3.1f, .7f, .3f);
                 Set(buttons[i] = button.gameObject.AddComponent<TvButton>(), ("label", label));
             }
+            // A list to the left of the buttons, for missions and rules.
+            TMP_Text aside = b.Text("", V(1.8f, .32f, front - .04f), new Vector2(3, 1.5f), 2.2f, Palette.Paper);
+            aside.alignment = TextAlignmentOptions.TopLeft;
+            var rows = new TvRow[6];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                Transform row = b.Pivot("Row " + (i + 1), V(-1.75f, .86f - i * .52f, front - .02f));
+                GameObject back = b.Add(RoundedBox(3.4f, .45f, .06f, .03f), Vector3.zero, Palette.Paper, smoothness: .1f, glow: .3f, parent: row);
+                GameObject chip = b.Add(RoundedBox(.78f, .33f, .05f, .02f), V(1.25f, 0, -.03f), Palette.Steel, smoothness: .1f, glow: .3f, parent: row);
+                TMP_Text label = b.Text("", V(-.42f, 0, -.05f), new Vector2(2.4f, .38f), 2.3f, Palette.Shadow, parent: row);
+                label.alignment = TextAlignmentOptions.Left;
+                TMP_Text stamp = b.Text("", V(1.25f, 0, -.07f), new Vector2(.7f, .28f), 1.7f, Palette.Paper, parent: row);
+                row.gameObject.AddComponent<BoxCollider>().size = V(3.4f, .5f, .3f);
+                var button = row.gameObject.AddComponent<TvButton>();
+                Set(button, ("label", label));
+                Set(rows[i] = row.gameObject.AddComponent<TvRow>(), ("button", button), ("stamp", stamp), ("chip", chip.GetComponent<Renderer>()), ("back", back.GetComponent<Renderer>()));
+            }
             b.Root.AddComponent<BoxCollider>().size = V(width + .5f, height + .5f, .4f);
             Transform screen = b.Pivot("Screen", V(0, 0, front));
             var tv = b.Root.AddComponent<Tv>();
-            Set(tv, ("title", title), ("body", body), ("caption", caption), ("screen", screen), ("size", new Vector2(width, height)));
+            Set(tv, ("title", title), ("body", body), ("caption", caption), ("aside", aside), ("screen", screen), ("size", new Vector2(width, height)));
             var data = new SerializedObject(tv);
             Fill(data.FindProperty("buttons"), buttons);
+            Fill(data.FindProperty("rows"), rows);
             data.ApplyModifiedPropertiesWithoutUndo();
-            b.Text($"PROPERTY OF {airport.Code}. DO NOT CHANGE THE CHANNEL.", V(0, -height / 2 - .13f, front), new Vector2(3, .14f), 1, Palette.Steel);
+            Sign(b.Text("", V(0, -height / 2 - .13f, front), new Vector2(3, .14f), 1, Palette.Steel), "PROPERTY OF {1}. DO NOT CHANGE THE CHANNEL.", airport);
             return b.Save(PrefabFolder);
         }
 
@@ -381,13 +452,13 @@ namespace Wayc.EditorTools
             }
             // The name hangs where everyone can see it. There is another one by the lifts, with a spelling mistake.
             b.Add(RoundedBox(17.5f, 1.9f, .4f, .2f), V(-1.5f, 9.6f, 9), Palette.Sign, smoothness: .4f);
-            b.Text(airport.DisplayName, V(-1.5f, 9.6f, 8.78f), new Vector2(16.4f, 1.6f), 14, Palette.Paper);
+            Sign(b.Text("", V(-1.5f, 9.6f, 8.78f), new Vector2(16.4f, 1.6f), 14, Palette.Paper), "{0}", airport);
             foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.07f, 8, 10), V(-1.5f + side * 7.5f, 14.5f, 9), Palette.Steel);
             b.Text($"Gates 1 - 9B »", V(14.5f, 3.4f, 12.55f), new Vector2(9, 1.6f), 10, Palette.Paper);
             return b.Save(PrefabFolder);
         }
 
-        private static void BuildScene(AirportDefinition airport, MissionDefinition shift, MissionDefinition tutorial)
+        private static void BuildScene(AirportDefinition airport, MissionDefinition tutorial, params MissionDefinition[] shifts)
         {
             Place(Hall(airport), Vector3.zero);
             GameObject machine = Place(Machine(airport, out Vector3 monitorPosition, out Vector2 monitorSize), V(Belt.Machine, 0, 0));
@@ -460,13 +531,17 @@ namespace Wayc.EditorTools
             Set(handling, ("rig", rig));
             var sounds = game.AddComponent<Sounds>();
             var checkpoint = game.AddComponent<Checkpoint>();
-            Set(checkpoint, ("airport", airport), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
+            Set(checkpoint, ("screen", DeviceScreen()), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
                 ("sounds", sounds), ("scanner", scanner), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
-            Set(game.AddComponent<TvMenu>(), ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),
-                ("airport", airport), ("shift", shift), ("tutorial", tutorial));
-            var data = new SerializedObject(checkpoint);
+            var menu = game.AddComponent<TvMenu>();
+            Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),
+                ("tutorial", tutorial));
+            var data = new SerializedObject(menu);
+            Fill(data.FindProperty("shifts"), shifts);
+            data.ApplyModifiedPropertiesWithoutUndo();
+            data = new SerializedObject(checkpoint);
             Fill(data.FindProperty("kioskBooks"), new[]
             {
                 new Book("Hur jag lärde mig att andas", "Kristina Hysterisk"), new Book("Vem fan är Donald J Duck?", "Kristina Lögn"),
@@ -506,6 +581,20 @@ namespace Wayc.EditorTools
             return document.gameObject.AddComponent<Hud>();
         }
 
+        private static DeviceScreen DeviceScreen()
+        {
+            var panel = LoadOrCreate<PanelSettings>(Root + "/UI/Screen.asset");
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(Root + "/UI/Theme.tss");
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panel.clearColor = true;
+            EditorUtility.SetDirty(panel);
+            var document = new GameObject("Device screen").AddComponent<UIDocument>();
+            document.enabled = false;
+            var screen = document.gameObject.AddComponent<DeviceScreen>();
+            Set(screen, ("settings", panel), ("style", AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/Screen.uss")));
+            return screen;
+        }
+
         private static void MakeFont()
         {
             if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PropBuilder.FontPath) != null) return;
@@ -534,6 +623,7 @@ namespace Wayc.EditorTools
                     case string text: field.stringValue = text; break;
                     case bool yes: field.boolValue = yes; break;
                     case int number: field.intValue = number; break;
+                    case float number: field.floatValue = number; break;
                     case Vector2 vector: field.vector2Value = vector; break;
                     case Color colour: field.colorValue = colour; break;
                     default: throw new System.ArgumentException($"{target.GetType().Name}.{name} got {value ?? "nothing"}.");

@@ -16,7 +16,6 @@ namespace Wayc.Game
 
         private const string KnownTopics = "Known topics";
 
-        [SerializeField] private AirportDefinition airport;
         [SerializeField] private Book[] kioskBooks;
         [Header("Prefabs")]
         [SerializeField] private Figure figurePrefab;
@@ -31,6 +30,8 @@ namespace Wayc.Game
         [SerializeField] private PassportPhoto photo;
         [SerializeField] private Sounds sounds;
         [SerializeField] private XRayScanner scanner;
+        [Tooltip("Draws whatever is on the screen of the device in your hand.")]
+        [SerializeField] private DeviceScreen screen;
         [SerializeField] private Transform bin;
         [Tooltip("What to point at when talking about the lamps and the screen of the machine.")]
         [SerializeField] private Transform lamps;
@@ -63,7 +64,6 @@ namespace Wayc.Game
         private void Start()
         {
             view = rig.GetComponent<Camera>();
-            hud.ShowAirport(airport);
             hud.OpenPressed += ToggleBag;
             hud.VerdictPressed += Judge;
             hud.TrayPressed += UseTray;
@@ -80,6 +80,8 @@ namespace Wayc.Game
             hud.PromptRead += () => guide?.Acknowledge();
             pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
             belt.Emptied += Leave;
+            screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping); };
+            screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted); };
             belt.Scanned += () => Tell(Signal.Scanned);
             // What has come out of the machine is no longer on its screen.
             belt.AtDesk += _ => rig.AtMonitor = false;
@@ -91,11 +93,13 @@ namespace Wayc.Game
         {
             Clear();
             mission = what;
+            hud.ShowAirport(what.Airport);
+            foreach (AirportSign sign in FindObjectsByType<AirportSign>(FindObjectsInactive.Include)) sign.Show(what.Airport);
             seed = what.Seed != 0 ? what.Seed : Random.Range(1, int.MaxValue);
             Log = new ShiftLog();
             Log.Happened += Tell;
             string known = PlayerPrefs.GetString(KnownTopics);
-            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Lessons.Introductions, known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
+            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol), known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
             guide.Learned += topic =>
             {
                 string before = PlayerPrefs.GetString(KnownTopics);
@@ -104,7 +108,7 @@ namespace Wayc.Game
             belt.StopsInMachine = what.IsTutorial;
             scanner.ShowAll();
             nextNotice = Time.time + 45;
-            hud.Announce(string.Format(Lines.Announcements[0], airport.DisplayName));
+            hud.Announce(string.Format(Lines.Announcements[0], what.Airport.DisplayName));
         }
 
         private void Tell(Signal signal, ItemSpec item = null)
@@ -162,7 +166,7 @@ namespace Wayc.Game
             mood = new Mood(random.Range(-.1f, .4f));
             belt.Restart();
             bag = Instantiate(bagPrefab, belt.Load);
-            inspection = bag.Pack(definition, random, new BookPile(person.Books, kioskBooks, random));
+            inspection = bag.Pack(definition, mission, random, new BookPile(person.Books, kioskBooks, random));
             figure = Instantiate(figurePrefab, Door, Quaternion.identity);
             figure.Build(person.Appearance);
             figure.Mood = mood.Value;
@@ -220,6 +224,13 @@ namespace Wayc.Game
             if (handling.Held == null && !rig.LookIntoBag && hit.transform == monitor) { Zoom(); return; }
             if (handling.Held == null && hit.collider.GetComponentInParent<Tv>() != null) { BreakWanted?.Invoke(); return; }
             if (phase != Phase.Checking) return;
+            if (handling.Held != null && handling.Held.Device != null && hit.collider.GetComponentInParent<Device>() == handling.Held.Device)
+            {
+                sounds.Click();
+                handling.Held.Device.Tap(hit, screen);
+                handling.Reframe();
+                return;
+            }
             if (handling.Held != null) PutBack();
             else if (hit.collider.GetComponentInParent<BagItem>() is { } item) PickUp(item);
             else if (hit.collider.GetComponentInParent<Bag>() != null && !bag.IsOpen) ToggleBag();
@@ -234,7 +245,7 @@ namespace Wayc.Game
             handling.PickUp(item);
             turned = 0;
             sounds.Click();
-            mood.Picked(item.Inspected.Spec);
+            mood.Picked(inspection.IsForbidden(item.Inspected));
             hud.ShowItem(item.Cover != null ? $"\"{item.Cover.Book.title}\" by {item.Cover.Book.author}" : item.Definition.DisplayName);
             Say(Lines.About(item.Inspected.Spec));
             Tell(Signal.Picked, item.Inspected.Spec);
@@ -258,7 +269,7 @@ namespace Wayc.Game
             Tell(Signal.LookedAt, item.Inspected.Spec);
             hud.ShowItem(null);
             inspection.Judge(item.Inspected, verdict);
-            mood.Judged(item.Inspected.Spec, verdict);
+            mood.Judged(inspection.IsForbidden(item.Inspected), verdict);
             switch (verdict)
             {
                 case Verdict.Ok:
@@ -350,9 +361,10 @@ namespace Wayc.Game
         {
             ItemSpec item = consequence.Mistake.Item;
             string name = mission.AllItems.First(i => i.Spec == item).DisplayName;
+            if (consequence.Mistake.Threat != item.Threat) name += ", or rather what was on it";
             if (consequence.IsAnnounced)
             {
-                hud.Announce(Lines.Announcement(item.Threat, consequence.Severity));
+                hud.Announce(Lines.Announcement(consequence.Mistake.Threat, consequence.Severity));
                 consequences.Add($"{name}: should not have been let through.");
             }
             else consequences.Add($"{name}: {Lines.Memo(consequence.Mistake.Kind)}");
@@ -404,7 +416,7 @@ namespace Wayc.Game
 
         private void LateUpdate()
         {
-            if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view);
+            if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view, handling.Held != null && handling.Held.Device != null);
         }
 
         private void PointAt(Prompt prompt)

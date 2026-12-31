@@ -6,7 +6,7 @@ namespace Wayc.Rules.Tests
     public class PeopleTests
     {
         private static readonly ItemSpec Shirt = new ItemSpec("Shirt", 2, .3f, 2);
-        private static readonly ItemSpec Soda = new ItemSpec("SodaCan", 1, .6f, .6f, Verdict.Bin, Threat.Liquid);
+        private static readonly ItemSpec Soda = new ItemSpec("SodaCan", 1, .6f, .6f, Threat.Liquid);
 
         [Test]
         public void SameSeedGivesTheSamePerson()
@@ -56,15 +56,15 @@ namespace Wayc.Rules.Tests
         public void MoodFollowsTreatment()
         {
             var mood = new Mood(0);
-            mood.Judged(Shirt, Verdict.Ok);
+            mood.Judged(false, Verdict.Ok);
             Assert.Greater(mood.Value, 0);
             float before = mood.Value;
-            mood.Judged(Shirt, Verdict.Bin);
+            mood.Judged(false, Verdict.Bin);
             float unfair = before - mood.Value;
             before = mood.Value;
-            mood.Judged(Soda, Verdict.Bin);
+            mood.Judged(true, Verdict.Bin);
             Assert.Greater(unfair, before - mood.Value, "losing something harmless should hurt more");
-            mood.Judged(Shirt, Verdict.Police);
+            mood.Judged(false, Verdict.Police);
             Assert.AreEqual(-1, mood.Value);
         }
 
@@ -72,7 +72,7 @@ namespace Wayc.Rules.Tests
         public void MoodStaysInRange()
         {
             var mood = new Mood(.5f);
-            for (int i = 0; i < 20; i++) mood.Judged(Soda, Verdict.Ok);
+            for (int i = 0; i < 20; i++) mood.Judged(true, Verdict.Ok);
             Assert.AreEqual(1, mood.Value);
             mood.Wait(100000);
             Assert.AreEqual(-1, mood.Value);
@@ -81,7 +81,7 @@ namespace Wayc.Rules.Tests
         [Test]
         public void EveryThreatHasThreeDifferentAnnouncements()
         {
-            foreach (Threat threat in new[] { Threat.Liquid, Threat.Replica, Threat.Drugs, Threat.Weapon })
+            foreach (Threat threat in new[] { Threat.Liquid, Threat.Replica, Threat.Drugs, Threat.Weapon, Threat.Piracy, Threat.Food, Threat.Dummy })
                 Assert.AreEqual(3, Enumerable.Range(1, 3).Select(s => Lines.Announcement(threat, s)).Distinct().Count());
         }
     }

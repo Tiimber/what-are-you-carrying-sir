@@ -32,7 +32,7 @@ namespace Wayc.Rules
             Points += result.Points;
             foreach (Mistake mistake in result.Mistakes)
             {
-                var key = (mistake.Kind, mistake.Kind == MistakeKind.LetThrough ? mistake.Item.Threat : Threat.None);
+                var key = (mistake.Kind, mistake.Kind == MistakeKind.LetThrough ? mistake.Threat : Threat.None);
                 counts.TryGetValue(key, out int count);
                 counts[key] = ++count;
                 Happened?.Invoke(new Consequence(mistake, Math.Min(count, MaxSeverity)));

@@ -17,12 +17,15 @@ namespace Wayc.Game
         public InspectedItem Inspected { get; private set; }
         public ItemDefinition Definition { get; private set; }
         public BookCover Cover { get; private set; }
+        /// <summary>Null for everything that cannot be turned on.</summary>
+        public Device Device { get; private set; }
 
         public void Initialise(InspectedItem inspected, ItemDefinition definition)
         {
             Inspected = inspected;
             Definition = definition;
             Cover = GetComponent<BookCover>();
+            Device = GetComponent<Device>();
             home = transform.parent;
             homePosition = transform.localPosition;
             homeRotation = transform.localRotation;

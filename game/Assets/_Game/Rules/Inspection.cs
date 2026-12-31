@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Wayc.Rules
 {
@@ -8,6 +9,10 @@ namespace Wayc.Rules
         public ItemSpec Spec { get; }
         public Verdict Verdict { get; internal set; }
         public bool ScannedAlone { get; internal set; }
+        /// <summary>What is on it, for things with a screen. Null for everything else.</summary>
+        public DiskFile Disk { get; internal set; }
+        /// <summary>What kind of thing it is, counting what is stored on it.</summary>
+        public Threat Threat => Disk != null && Disk.Everything.Any(f => f.IsPirated) ? Threat.Piracy : Spec.Threat;
 
         internal InspectedItem(ItemSpec spec) => Spec = spec;
     }
@@ -16,8 +21,9 @@ namespace Wayc.Rules
     {
         public readonly MistakeKind Kind;
         public readonly ItemSpec Item;
+        public readonly Threat Threat;
 
-        public Mistake(MistakeKind kind, ItemSpec item) { Kind = kind; Item = item; }
+        public Mistake(MistakeKind kind, InspectedItem item) { Kind = kind; Item = item.Spec; Threat = item.Threat; }
     }
 
     public sealed class InspectionResult
@@ -35,14 +41,25 @@ namespace Wayc.Rules
 
         private readonly List<InspectedItem> items = new List<InspectedItem>();
 
+        public Protocol Protocol { get; }
         public IReadOnlyList<InspectedItem> Items => items;
         public bool PoliceCalled { get; private set; }
         public bool Finished { get; private set; }
 
-        public Inspection(IEnumerable<ItemSpec> belongings)
+        public Inspection(IEnumerable<ItemSpec> belongings, Protocol protocol)
         {
+            Protocol = protocol;
             foreach (ItemSpec spec in belongings) items.Add(new InspectedItem(spec));
         }
+
+        /// <summary>Puts something on an item with a screen.</summary>
+        public void Store(InspectedItem item, DiskFile disk)
+        {
+            Check(item);
+            item.Disk = disk;
+        }
+
+        public bool IsForbidden(InspectedItem item) => Protocol.For(item.Threat) != Verdict.Ok;
 
         /// <summary>Changing your mind is fine until the bag leaves, except about the police.</summary>
         public void Judge(InspectedItem item, Verdict verdict)
@@ -71,18 +88,18 @@ namespace Wayc.Rules
                 // Once the police take over, whatever was not judged is their problem.
                 if (PoliceCalled && item.Verdict == Verdict.Undecided) continue;
                 MistakeKind? mistake = Grade(item);
-                if (mistake.HasValue) mistakes.Add(new Mistake(mistake.Value, item.Spec));
+                if (mistake.HasValue) mistakes.Add(new Mistake(mistake.Value, item));
                 else points += PointsPerItem;
             }
             return new InspectionResult(points, mistakes);
         }
 
-        private static MistakeKind? Grade(InspectedItem item)
+        private MistakeKind? Grade(InspectedItem item)
         {
             Verdict verdict = item.Verdict == Verdict.Undecided ? Verdict.Ok : item.Verdict;
-            Verdict correct = item.Spec.Correct;
+            Verdict correct = Protocol.For(item.Threat);
             if (verdict == correct)
-                return verdict == Verdict.Ok && item.Spec.RequiresTray && !item.ScannedAlone ? MistakeKind.SkippedTray : (MistakeKind?)null;
+                return verdict == Verdict.Ok && Protocol.LaptopsAlone && item.Spec.RequiresTray && !item.ScannedAlone ? MistakeKind.SkippedTray : (MistakeKind?)null;
             if (verdict == Verdict.Ok) return MistakeKind.LetThrough;
             if (verdict == Verdict.Police) return MistakeKind.FalseArrest;
             return correct == Verdict.Police ? MistakeKind.NotReported : MistakeKind.WrongConfiscation;

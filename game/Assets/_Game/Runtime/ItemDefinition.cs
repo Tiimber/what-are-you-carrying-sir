@@ -9,7 +9,7 @@ namespace Wayc.Game
         [SerializeField] private string displayName;
         [Tooltip("Outer size in decimetres. Y is up when the item lies in a bag.")]
         [SerializeField] private Vector3 size = Vector3.one;
-        [SerializeField] private Verdict correctVerdict = Verdict.Ok;
+        [Tooltip("What kind of thing it is. The mission decides what to do with that kind.")]
         [SerializeField] private Threat threat;
         [SerializeField] private bool requiresTray;
         [Tooltip("The origin is the middle of the item's underside.")]
@@ -19,7 +19,7 @@ namespace Wayc.Game
         public string DisplayName => displayName;
         public GameObject Prefab => prefab;
         public Vector3 Size => size;
-        public ItemSpec Spec => spec ??= new ItemSpec(name, size.x, size.y, size.z, correctVerdict, threat, requiresTray);
+        public ItemSpec Spec => spec ??= new ItemSpec(name, size.x, size.y, size.z, threat, requiresTray);
 
         private void OnValidate() => spec = null;
     }

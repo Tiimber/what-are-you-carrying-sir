@@ -165,7 +165,8 @@ namespace Wayc.Game
         }
 
         /// <summary>Keeps the speech bubble beside a mouth, on whichever side there is room.</summary>
-        public void PointBubbleAt(Vector3 mouth, float distance, Camera view)
+        /// <param name="keepLeftFree">There is a screen to the left of them that should stay readable.</param>
+        public void PointBubbleAt(Vector3 mouth, float distance, Camera view, bool keepLeftFree)
         {
             Vector2 size = new Vector2(bubble.resolvedStyle.width, bubble.resolvedStyle.height);
             if (float.IsNaN(size.x)) return;
@@ -174,6 +175,9 @@ namespace Wayc.Game
             float width = root.resolvedStyle.width;
             bool onRight = right.x + size.x < width - 12;
             bubble.EnableInClassList("on-left", !onRight);
+            // Below the face when it does not fit beside it.
+            if (!onRight && keepLeftFree) right.y += 170;
+            onRight |= keepLeftFree;
             float top = passport.ClassListContains("aside") ? 20 : 100;
             bubble.style.left = Mathf.Clamp(onRight ? right.x : left.x - size.x, 12, Mathf.Max(12, width - size.x - 12));
             bubble.style.top = Mathf.Clamp(right.y - size.y / 2, top, Mathf.Max(top, root.resolvedStyle.height - size.y - 200));

@@ -15,15 +15,19 @@ namespace Wayc.Rules
 
         public void BagOpened() => Change(-0.12f);
 
-        public void Picked(ItemSpec item) => Change(item.Threat == Threat.None ? -0.04f : -0.1f);
+        /// <param name="forbidden">They know what they have packed.</param>
+        public void Picked(bool forbidden) => Change(forbidden ? -0.1f : -0.04f);
 
-        public void Judged(ItemSpec item, Verdict verdict)
+        /// <summary>Somebody is reading their files.</summary>
+        public void Snooped() => Change(-0.08f);
+
+        public void Judged(bool forbidden, Verdict verdict)
         {
             switch (verdict)
             {
-                case Verdict.Ok: Change(item.Threat == Threat.None ? 0.15f : 0.5f); break;
+                case Verdict.Ok: Change(forbidden ? 0.5f : 0.15f); break;
                 // Losing something is worse when you were allowed to have it.
-                case Verdict.Bin: Change(item.Threat == Threat.None ? -0.6f : -0.3f); break;
+                case Verdict.Bin: Change(forbidden ? -0.3f : -0.6f); break;
                 case Verdict.Police: Value = -1; break;
             }
         }
