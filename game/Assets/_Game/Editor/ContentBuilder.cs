@@ -106,10 +106,11 @@ namespace Wayc.EditorTools
             PassengerDefinition javier = Passenger("Javier Baristo", reader, trouble, .5f, "Argentinian", "2005-06-04", "I like my coffee as my women, hot!", People.Javier,
                 new Book("I will be the greatest [INSERT SOMETHING HERE] ever!", "Dolan J Droumpf"), new Book("Tis but a scratch", "Montgomery P Y Thon"));
 
-            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1");
-            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K");
-            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner");
-            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000");
+            var figure = FigurePrefab().GetComponent<Figure>();
+            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo);
+            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure));
+            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London);
+            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee);
 
             (ItemDefinition, float, int)[] Exactly(params ItemDefinition[] items) => items.Select(i => (i, 1f, 1)).ToArray();
             var nothing = new ItemDefinition[0];
@@ -152,7 +153,7 @@ namespace Wayc.EditorTools
                     weapons, toys, drinks
                 }, 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 
-            BuildScene(malmo, tutorial, ordinary, hollywood, turnItOn, fruit);
+            BuildScene(malmo, figure, tutorial, ordinary, hollywood, turnItOn, fruit);
             AssetDatabase.SaveAssets();
         }
 
@@ -186,10 +187,11 @@ namespace Wayc.EditorTools
             return size;
         }
 
-        private static AirportDefinition Airport(string file, string displayName, string code, string machineName)
+        private static AirportDefinition Airport(string file, string displayName, string code, string machineName, Color accent, Color machine, System.Func<AirportDefinition, GameObject> hall)
         {
             var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/{file}.asset");
-            Set(airport, ("displayName", displayName), ("code", code), ("machineName", machineName));
+            Set(airport, ("displayName", displayName), ("code", code), ("machineName", machineName), ("accent", accent), ("machineColour", machine));
+            Set(airport, ("hall", hall(airport).GetComponent<Hall>()));
             return airport;
         }
 
@@ -206,8 +208,12 @@ namespace Wayc.EditorTools
             return mission;
         }
 
+        /// <summary>Gives a part the colour of the airport, or that of its machines.</summary>
+        private static void Paint(GameObject part, bool housing, float glow = 0) =>
+            Set(part.AddComponent<AirportPaint>(), ("part", part.GetComponent<Renderer>()), ("housing", housing), ("glow", glow));
+
         /// <summary>A text that changes with the airport.</summary>
-        private static void Sign(TMP_Text text, string format, AirportDefinition airport)
+        internal static void Sign(TMP_Text text, string format, AirportDefinition airport)
         {
             var sign = text.gameObject.AddComponent<AirportSign>();
             Set(sign, ("text", text), ("format", format));
@@ -307,10 +313,10 @@ namespace Wayc.EditorTools
             monitorPosition = V(-.65f, 2.95f, front - .13f);
             var b = new PropBuilder("Machine");
             // The tunnel runs along X, so the housing is a front, a back and a roof.
-            b.Add(RoundedBox(width, height + .5f, .7f, .3f, 5), V(0, height / 2 - .25f, front + .3f), Palette.Machine, smoothness: .45f);
-            b.Add(RoundedBox(width, height + .5f, .7f, .3f, 5), V(0, height / 2 - .25f, -front - .3f), Palette.Machine, smoothness: .45f);
-            b.Add(RoundedBox(width, 2.6f, depth, .5f, 6), V(0, height - .9f, 0), Palette.Machine, smoothness: .45f);
-            b.Add(RoundedBox(width + .16f, .34f, depth + .16f, .16f), V(0, height - .55f, 0), Palette.Sign, smoothness: .5f);
+            Paint(b.Add(RoundedBox(width, height + .5f, .7f, .3f, 5), V(0, height / 2 - .25f, front + .3f), Palette.Machine, smoothness: .45f), true);
+            Paint(b.Add(RoundedBox(width, height + .5f, .7f, .3f, 5), V(0, height / 2 - .25f, -front - .3f), Palette.Machine, smoothness: .45f), true);
+            Paint(b.Add(RoundedBox(width, 2.6f, depth, .5f, 6), V(0, height - .9f, 0), Palette.Machine, smoothness: .45f), true);
+            Paint(b.Add(RoundedBox(width + .16f, .34f, depth + .16f, .16f), V(0, height - .55f, 0), Palette.Sign, smoothness: .5f), false);
             b.Add(RoundedBox(width - .6f, .1f, .1f, .05f), V(0, -.18f, front - .06f), Palette.OtherLamp, glow: 1.2f);
             foreach (int side in new[] { -1, 1 })
                 for (int i = 0; i < 9; i++)
@@ -394,7 +400,7 @@ namespace Wayc.EditorTools
             var b = new PropBuilder("Tv");
             b.Add(RoundedBox(width + .5f, height + .5f, .5f, .2f), Vector3.zero, Palette.Shadow, smoothness: .6f);
             b.Add(RoundedBox(width, height, .04f, .02f, 1), V(0, 0, front + .01f), Palette.TvPicture, smoothness: .1f, glow: .8f);
-            b.Add(RoundedBox(width, .72f, .02f, .01f, 1), V(0, 1.6f, front - .01f), Palette.Sign, smoothness: .1f, glow: .8f);
+            Paint(b.Add(RoundedBox(width, .72f, .02f, .01f, 1), V(0, 1.6f, front - .01f), Palette.Sign, smoothness: .1f, glow: .8f), false, .8f);
             foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.07f, 8, 10), V(side * 2.6f, height / 2 + 4.2f, 0), Palette.Steel);
             TMP_Text title = b.Text("", V(0, 1.6f, front - .04f), new Vector2(width - .6f, .62f), 4.6f, Palette.Paper);
             TMP_Text body = b.Text("", V(-1.75f, -.4f, front - .04f), new Vector2(3.1f, 2.8f), 2.3f, Palette.Paper);
@@ -438,29 +444,8 @@ namespace Wayc.EditorTools
             return b.Save(PrefabFolder);
         }
 
-        private static GameObject Hall(AirportDefinition airport)
+        private static void BuildScene(AirportDefinition airport, Figure figure, MissionDefinition tutorial, params MissionDefinition[] shifts)
         {
-            var b = new PropBuilder("Hall");
-            b.Add(RoundedBox(60, .4f, 40, .1f, 1), V(0, -4.4f, 5), Palette.Floor, smoothness: .55f);
-            b.Add(RoundedBox(60, 30, .5f, .1f, 1), V(0, 8, 13), Palette.Wall, smoothness: .1f);
-            b.Add(RoundedBox(60, 3.2f, .2f, .05f, 1), V(0, 3.4f, 12.7f), Palette.WallStripe, smoothness: .1f);
-            b.Add(RoundedBox(60, .5f, .4f, .1f, 1), V(0, -4, 12.7f), Palette.MachineTrim);
-            foreach (float x in new[] { -13f, 0, 13f })
-            {
-                b.Add(RoundedBox(10.6f, 7.2f, .3f, .3f), V(x, 10.6f, 12.7f), Palette.Machine, smoothness: .4f);
-                b.Add(RoundedBox(10, 6.6f, .2f, .2f), V(x, 10.6f, 12.58f), Palette.Sky, smoothness: .9f, glow: .75f);
-            }
-            // The name hangs where everyone can see it. There is another one by the lifts, with a spelling mistake.
-            b.Add(RoundedBox(17.5f, 1.9f, .4f, .2f), V(-1.5f, 9.6f, 9), Palette.Sign, smoothness: .4f);
-            Sign(b.Text("", V(-1.5f, 9.6f, 8.78f), new Vector2(16.4f, 1.6f), 14, Palette.Paper), "{0}", airport);
-            foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.07f, 8, 10), V(-1.5f + side * 7.5f, 14.5f, 9), Palette.Steel);
-            b.Text($"Gates 1 - 9B »", V(14.5f, 3.4f, 12.55f), new Vector2(9, 1.6f), 10, Palette.Paper);
-            return b.Save(PrefabFolder);
-        }
-
-        private static void BuildScene(AirportDefinition airport, MissionDefinition tutorial, params MissionDefinition[] shifts)
-        {
-            Place(Hall(airport), Vector3.zero);
             GameObject machine = Place(Machine(airport, out Vector3 monitorPosition, out Vector2 monitorSize), V(Belt.Machine, 0, 0));
             Belt belt = Place(Conveyor(), Vector3.zero).GetComponent<Belt>();
             var tv = Place(Tv(airport), V(11.9f, 8.3f, 7)).GetComponent<Tv>();
@@ -513,7 +498,6 @@ namespace Wayc.EditorTools
             var rig = camera.gameObject.AddComponent<CameraRig>();
             Set(rig, ("hand", hand), ("monitor", monitor.transform));
 
-            var figure = FigurePrefab().GetComponent<Figure>();
             var booth = new GameObject("Photo booth").AddComponent<PassportPhoto>();
             booth.transform.position = V(0, -200, 0);
             Camera boothCamera = NewCamera("Booth camera", booth.transform);
@@ -531,7 +515,9 @@ namespace Wayc.EditorTools
             Set(handling, ("rig", rig));
             var sounds = game.AddComponent<Sounds>();
             var checkpoint = game.AddComponent<Checkpoint>();
-            Set(checkpoint, ("screen", DeviceScreen()), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
+            var surroundings = game.AddComponent<Surroundings>();
+            Set(surroundings, ("first", airport), ("tv", tv), ("rig", rig));
+            Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
                 ("sounds", sounds), ("scanner", scanner), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
@@ -611,7 +597,7 @@ namespace Wayc.EditorTools
         }
 
         /// <summary>Fills in serialized fields by name.</summary>
-        private static void Set(Object target, params (string name, object value)[] fields)
+        internal static void Set(Object target, params (string name, object value)[] fields)
         {
             var data = new SerializedObject(target);
             foreach ((string name, object value) in fields)
@@ -625,6 +611,7 @@ namespace Wayc.EditorTools
                     case int number: field.intValue = number; break;
                     case float number: field.floatValue = number; break;
                     case Vector2 vector: field.vector2Value = vector; break;
+                    case Vector3 vector: field.vector3Value = vector; break;
                     case Color colour: field.colorValue = colour; break;
                     default: throw new System.ArgumentException($"{target.GetType().Name}.{name} got {value ?? "nothing"}.");
                 }
@@ -632,7 +619,7 @@ namespace Wayc.EditorTools
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void Fill<T>(SerializedProperty list, T[] values)
+        internal static void Fill<T>(SerializedProperty list, T[] values)
         {
             list.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++)

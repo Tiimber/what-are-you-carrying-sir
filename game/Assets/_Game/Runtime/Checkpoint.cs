@@ -33,6 +33,7 @@ namespace Wayc.Game
         [Tooltip("Draws whatever is on the screen of the device in your hand.")]
         [SerializeField] private DeviceScreen screen;
         [SerializeField] private Transform bin;
+        [SerializeField] private Surroundings surroundings;
         [Tooltip("What to point at when talking about the lamps and the screen of the machine.")]
         [SerializeField] private Transform lamps;
         [SerializeField] private Transform monitor;
@@ -94,7 +95,7 @@ namespace Wayc.Game
             Clear();
             mission = what;
             hud.ShowAirport(what.Airport);
-            foreach (AirportSign sign in FindObjectsByType<AirportSign>(FindObjectsInactive.Include)) sign.Show(what.Airport);
+            surroundings.Show(what.Airport);
             seed = what.Seed != 0 ? what.Seed : Random.Range(1, int.MaxValue);
             Log = new ShiftLog();
             Log.Happened += Tell;

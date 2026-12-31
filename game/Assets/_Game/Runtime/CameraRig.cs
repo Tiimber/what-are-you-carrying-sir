@@ -31,6 +31,8 @@ namespace Wayc.Game
         public bool LookIntoBag { get; set; }
         /// <summary>Close to the X-ray picture. Looking into a bag comes first.</summary>
         public bool AtMonitor { get; set; }
+        /// <summary>How far to the right the officer stands, except when looking into a bag.</summary>
+        public float Aside { get; set; }
         /// <summary>The TV fills the view.</summary>
         public bool AtTv { get; set; }
         /// <summary>Not on the way to or from the TV.</summary>
@@ -51,7 +53,7 @@ namespace Wayc.Game
             // Time stands still during a break, but the camera does not. A slow frame must not skip the way there.
             watching = Mathf.MoveTowards(watching, AtTv ? 1 : 0, Mathf.Min(Time.unscaledDeltaTime, .05f) / TvSeconds);
             float t = Mathf.SmoothStep(0, 1, near);
-            Vector3 position = Vector3.Lerp(Whole.Position, Close.Position, t);
+            Vector3 position = Vector3.Lerp(Whole.Position + Vector3.right * Aside, Close.Position, t);
             Quaternion rotation = Quaternion.Euler(Mathf.Lerp(Whole.Pitch, Close.Pitch, t), 0, 0);
             float height = Mathf.Lerp(Whole.Height, Close.Height, t), width = Mathf.Lerp(Whole.Width, Close.Width, t);
             float angle = Mathf.Max(height, Camera.HorizontalToVerticalFieldOfView(width, view.aspect));

@@ -48,6 +48,31 @@ namespace Wayc.Game
         public static Color SodaRed => Hex(0xC9262E);
         public static Color Paper => Hex(0xFBFAF5);
 
+        // Outside the windows, and the rooms they are in.
+        public static Color Grass => Hex(0x7DA65A);
+        public static Color Sea => Hex(0x5E8FB0);
+        public static Color DryHill => Hex(0xB59A62);
+        public static Color Outback => Hex(0xC9683C);
+        public static Color Road => Hex(0x565C66);
+        public static Color Leaves => Hex(0x3F7D4A);
+        public static Color Kangaroo => Hex(0xB3754A);
+        public static Color Koala => Hex(0x8F969E);
+        public static Color Cardboard => Hex(0xC09A66);
+        public static Color BusRed => Hex(0xD0212B);
+        public static Color Cloud => Hex(0xF5F8FA);
+        public static Color GreySky => Hex(0xA9B6C2);
+        public static Color Sunset => Hex(0xFFC98F);
+        public static Color OutbackSky => Hex(0x8FD0F2);
+        public static Color StudioWall => Hex(0xF3E3CE);
+        public static Color StudioTeal => Hex(0x1C8C92);
+        public static Color Brick => Hex(0xA8604C);
+        public static Color ClubGreen => Hex(0x24483E);
+        public static Color RoyalBlue => Hex(0x1F3A78);
+        public static Color BushWall => Hex(0xE9DCC3);
+        public static Color Timber => Hex(0xA9713F);
+        public static Color Eucalyptus => Hex(0xA9BBA6);
+        public static Color SafetyYellow => Hex(0xF3B61F);
+
         public static Color MetalLamp => Hex(0x3F6BFF);
         public static Color OrganicLamp => Hex(0xFF9A2E);
         public static Color LiquidLamp => Hex(0x3CCB6C);
