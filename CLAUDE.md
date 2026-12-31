@@ -50,7 +50,13 @@ possible from the start:
 7. Mistakes have consequences: loudspeaker announcements that escalate each time,
    warnings for wrong confiscations, and false arrests.
 
-Local protocol: weapons go to the police. Replicas and toys are banned too, but
+What is allowed depends on the mission, never on the item: an item only says what kind of
+thing it is, and the mission's `Protocol` says what to do with that kind. In Hollywood,
+pirated films are the worst crime there is and toy weapons are props. The TV lists what to
+look out for before a mission and during a break, with details for each rule. New kinds
+of trouble need material: items, lines, announcements and a mission that cares.
+
+The ordinary protocol: weapons go to the police. Replicas and toys are banned too, but
 are only binned. So are liquids over 100 ml. Laptops must be scanned alone in a
 tray, which goes back to the start and passes the machine again by itself. Nail clippers are fine, however suspicious they look.
 
@@ -90,7 +96,9 @@ a symbol is really needed, draw one in the game's own style.
 ## Long run, not now
 
 - Several airports, each with its own X-ray machine. Better machines get better
-  features (density alarms, zoom, side view, sharper picture), and a body scanner.
+  features (density alarms, side view and other perspectives, sharper picture), and a
+  body scanner. Some can freeze the picture or save screenshots of it, to look at while
+  the bag is being inspected.
 - Story mode: do well and be sent to harder places, do badly and lose the job.
   Missions with a clock and fail conditions. First one: "My first work shift",
   08:00 to 12:00, failing at 3 weapons, 5 drugs or 1 false arrest.
