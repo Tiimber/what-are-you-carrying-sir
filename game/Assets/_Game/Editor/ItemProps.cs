@@ -27,7 +27,7 @@ namespace Wayc.EditorTools
                     Palette.Paper, smoothness: .1f).XRay(Other, 2.5f);
             for (int i = 0; i < 4; i++)
                 b.Add(Cylinder(.05f, .03f, 12), V(0, .3f, .5f - i * .45f), Palette.Denim).XRay(Other, 12);
-            return b;
+            return b.Dye(Palette.ShirtCloth);
         }
 
         public static PropBuilder Slippers()

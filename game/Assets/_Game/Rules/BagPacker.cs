@@ -42,7 +42,7 @@ namespace Wayc.Rules
     /// </summary>
     public static class BagPacker
     {
-        private const int Attempts = 48;
+        private const int Attempts = 48, TidyAttempts = 48;
         private const float MaxTilt = 14f;
 
         public static PackedBag Pack(IEnumerable<ItemSpec> items, float width, float height, float depth, SeededRandom random)
@@ -64,14 +64,16 @@ namespace Wayc.Rules
         {
             best = default;
             bool found = false;
-            for (int i = 0; i < Attempts; i++)
+            for (int i = 0; i < Attempts + TidyAttempts; i++)
             {
-                float yaw = 90f * random.Index(4) + random.Range(-MaxTilt, MaxTilt);
+                float yaw = 90f * random.Index(4) + random.Range(-MaxTilt, MaxTilt) * (i < Attempts ? 1 : .2f);
                 double radians = yaw * Math.PI / 180.0;
                 float cos = (float)Math.Abs(Math.Cos(radians)), sin = (float)Math.Abs(Math.Sin(radians));
                 float w = item.Width * cos + item.Depth * sin;
                 float d = item.Width * sin + item.Depth * cos;
                 float x = random.Range(-1f, 1f), z = random.Range(-1f, 1f);
+                // If it does not land low enough when dropped, push it into the sides like everybody does.
+                if (i >= Attempts) { x = x < 0 ? -1 : 1; if (i % 2 == 0) z = z < 0 ? -1 : 1; }
                 if (w > width || d > depth) continue;
 
                 var candidate = new Placement(item, x * (width - w) / 2, 0, z * (depth - d) / 2, yaw, w, d);

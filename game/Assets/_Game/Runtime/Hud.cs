@@ -106,7 +106,6 @@ namespace Wayc.Game
         public void ShowPrompt(Prompt prompt)
         {
             hint.EnableInClassList(Hidden, prompt == null);
-            hint.EnableInClassList("above-verdicts", !verdicts.ClassListContains(Hidden));
             if (prompt == null) return;
             promptText.text = prompt.Text;
             understood.EnableInClassList(Hidden, prompt.Until != Signal.Acknowledged);
@@ -159,6 +158,7 @@ namespace Wayc.Game
         {
             passport.EnableInClassList("aside", close);
             hint.EnableInClassList("beside-passport", !close);
+            hint.EnableInClassList("beside-bag", close);
         }
 
         /// <summary>Keeps the speech bubble beside a mouth, on whichever side there is room.</summary>
@@ -171,7 +171,7 @@ namespace Wayc.Game
             float width = root.resolvedStyle.width;
             bool onRight = right.x + size.x < width - 12;
             bubble.EnableInClassList("on-left", !onRight);
-            float top = passport.ClassListContains("aside") ? 250 : 100;
+            float top = passport.ClassListContains("aside") ? 20 : 100;
             bubble.style.left = Mathf.Clamp(onRight ? right.x : left.x - size.x, 12, Mathf.Max(12, width - size.x - 12));
             bubble.style.top = Mathf.Clamp(right.y - size.y / 2, top, Mathf.Max(top, root.resolvedStyle.height - size.y - 200));
         }

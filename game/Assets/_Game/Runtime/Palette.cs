@@ -33,7 +33,10 @@ namespace Wayc.Game
         public static Color BrickButton => Hex(0x9C2458);
         public static Color Teddy => Hex(0xB9824C);
         public static Color TeddyLight => Hex(0xE3BE8C);
-        public static Color Banana => Hex(0xF7D038);
+        public static Color Banana => Hex(0xF2CB3A);
+        public static Color BananaNeck => Hex(0xB9BE4A);
+        public static Color BananaEdge => Hex(0xD8AE33);
+        public static Color BananaBruise => Hex(0x5A3F22);
         public static Color Icing => Hex(0xF5A9BC);
         public static Color Umbrella => Hex(0x2F6E5B);
         public static Color ShirtCloth => Hex(0xA9CBE4);
@@ -55,6 +58,8 @@ namespace Wayc.Game
         public static readonly Color[] HairColours = { Hex(0x241D1B), Hex(0x4A3224), Hex(0x6F4A2F), Hex(0x96683E), Hex(0xD3AA62), Hex(0xB5522B), Hex(0x8D8C8C), Hex(0xE4E1DB), Hex(0x7B4FA3) };
         public static readonly Color[] EyeColours = { Hex(0x4C3020), Hex(0x7A5A30), Hex(0x5E7F5F), Hex(0x5B8FBF), Hex(0x7C8B97) };
         public static readonly Color[] Clothes = { Hex(0x4F76A8), Hex(0xC8534A), Hex(0x33A433), Hex(0xF5BC42), Hex(0xE9E4D8), Hex(0x3C4252), Hex(0x8B6BB1), Hex(0xE58A3C), Hex(0x4FA39B), Hex(0x8A7763), Hex(0x3F5F94) };
+        /// <summary>What folded clothes come in. Calmer than what people wear, because it has been washed.</summary>
+        public static readonly Color[] Fabrics = { Hex(0x7FA9C9), Hex(0x3F5F94), Hex(0x3C4252), Hex(0x9AA5B3), Hex(0x2F6E5B), Hex(0x8E2F3A), Hex(0xC98A3A), Hex(0x7E6478), Hex(0x5E7F6A), Hex(0xD98C7A) };
         public static readonly Color[] BookCovers = { Hex(0x8C2F39), Hex(0x24566B), Hex(0x3F6B45), Hex(0x5B3F78), Hex(0xA65A1F), Hex(0x2C3350) };
         public static Color Lips => Hex(0xB4544F);
         public static Color Mouth => Hex(0x4A1C20);

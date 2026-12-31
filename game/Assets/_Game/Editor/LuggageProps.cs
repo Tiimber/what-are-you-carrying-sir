@@ -72,7 +72,7 @@ namespace Wayc.EditorTools
                 foreach (float z in new[] { .6f, .4f, .2f })
                     b.Add(RoundedBox(.47f, .12f, .08f, .01f, 1), at + Quaternion.Euler(turn) * V(-.02f, .003f, z), Palette.ToyOrange, turn, .05f);
             }
-            return b;
+            return b.Dye(Palette.ConsoleTeal);
         }
 
         public static PropBuilder Underpants()
@@ -225,19 +225,6 @@ namespace Wayc.EditorTools
             for (int i = 0; i < 7; i++)
                 b.Hidden(Ring(.03f, Ellipse(.34f, .34f, 16), Ellipse(.24f, .24f, 16)), V(-.7f + i * .11f, y, .42f), V(0, 0, 82)).XRay(Metal, 6);
             b.Hidden(RoundedBox(.1f, .06f, .8f, .02f), V(.32f, y, -.3f), V(0, -10, 0)).XRay(Metal, 5);
-            return b;
-        }
-
-        public static PropBuilder Banana()
-        {
-            var b = new PropBuilder("Banana");
-            const int pieces = 9;
-            var spine = Enumerable.Range(0, pieces).Select(i => Mathf.Lerp(-58, 58, i / (pieces - 1f)) * Mathf.Deg2Rad).Select(a => P(Mathf.Sin(a) * 1.1f, Mathf.Cos(a) * 1.1f - .8f)).ToArray();
-            float Thick(int i) => .19f * Mathf.Sqrt(1 - Mathf.Pow((i - 4) / 5.2f, 2));
-            for (int i = 0; i < pieces; i++)
-                b.Add(Capsule(Thick(i), Thick(i) + .38f, 14), V(spine[i].x, .19f, spine[i].y), Palette.Banana, V(90, 90 + Mathf.Lerp(-58, 58, i / (pieces - 1f)), 0), .4f);
-            b.Add(Capsule(.06f, .3f, 12), V(1.02f, .19f, -.33f), Palette.Umbrella, V(90, 150, 0), .3f);
-            b.Hidden(Extrude(.26f, spine.Select((p, i) => p * (1 + Thick(i)) + P(0, Thick(i) * .8f)).Concat(spine.Select((p, i) => p - P(p.x * .12f, Thick(i))).Reverse()).ToArray()), V(0, .19f, 0)).XRay(Organic, 2);
             return b;
         }
 

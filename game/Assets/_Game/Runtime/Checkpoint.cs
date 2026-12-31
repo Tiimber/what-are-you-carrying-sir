@@ -12,7 +12,7 @@ namespace Wayc.Game
 
         private const float Floor = -4.2f, TraySpacing = 5.6f;
         private static readonly Vector3 Door = new Vector3(-19, Floor, 5.2f), DropOff = new Vector3(Belt.Start, Floor, 5.2f),
-            Desk = new Vector3(Belt.Desk, Floor, 5.2f), Gate = new Vector3(19, Floor, 5.2f);
+            Desk = new Vector3(Belt.Desk, Floor, 5.2f), BesideBag = new Vector3(Belt.Desk + 4.7f, Floor, 5.2f), Gate = new Vector3(19, Floor, 5.2f);
 
         private const string KnownTopics = "Known topics";
 
@@ -51,7 +51,7 @@ namespace Wayc.Game
         private Camera view;
         private int seed, count;
         private float turned;
-        private bool atDesk, again;
+        private bool atDesk, aside, again;
         private float nextRemark, nextNotice = 45;
 
         public ShiftLog Log { get; private set; } = new ShiftLog();
@@ -159,7 +159,7 @@ namespace Wayc.Game
             figure.Mood = mood.Value;
             hud.ShowPassport(person, photo.Take(person.Appearance));
             phase = Phase.Arriving;
-            atDesk = false;
+            atDesk = aside = false;
             figure.WalkTo(DropOff, () =>
             {
                 phase = Phase.Checking;
@@ -301,7 +301,7 @@ namespace Wayc.Game
             officer = Instantiate(figurePrefab, Gate, Quaternion.identity);
             officer.Build(Appearance.Random(new SeededRandom(seed + count)), true);
             officer.Interest = figure.transform;
-            officer.WalkTo(Desk + new Vector3(3.6f, 0, 0), () =>
+            officer.WalkTo((aside ? BesideBag : Desk) + new Vector3(3.6f, 0, 0), () =>
             {
                 officer.WalkTo(Gate + new Vector3(4, 0, 0), () => Destroy(officer.gameObject));
                 figure.WalkTo(Gate, Finish);
@@ -376,6 +376,8 @@ namespace Wayc.Game
             {
                 mood.Wait(Time.deltaTime);
                 if (!atDesk && belt.Position > Belt.Start + 2) { atDesk = true; figure.WalkTo(Desk); }
+                // The lid would hide their face, and that is half the fun.
+                if (atDesk && aside != rig.LookIntoBag) { aside = rig.LookIntoBag; figure.WalkTo(aside ? BesideBag : Desk); }
                 figure.Interest = holding ? handling.Held.transform : bag.IsOpen ? bag.transform : null;
                 if (Time.time > nextRemark && !holding) Say(Lines.Waiting);
             }

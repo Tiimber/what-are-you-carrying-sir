@@ -19,6 +19,10 @@ namespace Wayc.Game
         [Tooltip("What you tap to open it. Out of the way while the bag is open.")]
         [SerializeField] private Collider shell;
         [SerializeField] private float openAngle = 124;
+        [Tooltip("How far the open bag leans towards you, so that its front does not hide what is in it.")]
+        [SerializeField] private float tilt = 24;
+        [Tooltip("The bottom edge it leans on.")]
+        [SerializeField] private Vector3 frontEdge = new Vector3(0, 0, -1.8f);
 
         private readonly List<BagItem> items = new List<BagItem>();
         private readonly List<BagItem> inLid = new List<BagItem>();
@@ -38,6 +42,7 @@ namespace Wayc.Game
                 GameObject thing = Instantiate(definitions[p.Item].Prefab, interior);
                 thing.transform.SetLocalPositionAndRotation(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0, p.YawDegrees, 0));
                 if (thing.TryGetComponent(out BookCover cover)) cover.Print(books.Take());
+                if (thing.TryGetComponent(out Dyed cloth)) cloth.Dye(Palette.Fabrics[random.Index(Palette.Fabrics.Length)]);
                 var item = thing.AddComponent<BagItem>();
                 item.Initialise(inspection.Items[i], definitions[p.Item]);
                 item.Touchable = false;
@@ -89,6 +94,8 @@ namespace Wayc.Game
         {
             angle = Mathf.Lerp(angle, IsOpen ? openAngle : 0, 1 - Mathf.Exp(-9 * Time.deltaTime));
             lid.localRotation = Quaternion.Euler(angle, 0, 0);
+            Quaternion lean = Quaternion.Euler(-tilt * angle / openAngle, 0, 0);
+            transform.SetLocalPositionAndRotation(frontEdge - lean * frontEdge, lean);
         }
     }
 }

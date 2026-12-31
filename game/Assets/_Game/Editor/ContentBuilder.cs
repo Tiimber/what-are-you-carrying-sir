@@ -65,15 +65,34 @@ namespace Wayc.EditorTools
             ItemDefinition cake = Item(ItemProps.Cake(), "Cake with nothing in it", default, Verdict.Police, Threat.Weapon);
             ItemDefinition smuggled = Item(ItemProps.NotAPistol(), "Definitely not a pistol", default, Verdict.Police, Threat.Weapon);
 
-            var clothes = new[] { (jeans, .5f, 1), (socks, .5f, 2), (underpants, .4f, 2) };
-            var small = new[]
+            ItemDefinition tshirt = Item(ItemProps.TShirt(), "T-shirt"), sweater = Item(ItemProps.Sweater(), "Sweater"), towel = Item(ItemProps.Towel(), "Towel, borrowed for ever");
+            ItemDefinition sneakers = Item(ItemProps.Sneakers(), "Trainers"), belt = Item(ItemProps.TrouserBelt(), "Belt"), pillow = Item(ItemProps.NeckPillow(), "Neck pillow");
+            ItemDefinition toiletBag = Item(ItemProps.ToiletBag(), "Toilet bag"), deodorant = Item(ItemProps.Deodorant(), "Deodorant, 50 ml");
+            ItemDefinition brush = Item(ItemProps.HairBrush(), "Hair brush"), razor = Item(ItemProps.Razor(), "Razor");
+            ItemDefinition charger = Item(ItemProps.Charger(), "Phone charger"), powerBank = Item(ItemProps.PowerBank(), "Power bank"), sunglasses = Item(ItemProps.Sunglasses(), "Sunglasses");
+            ItemDefinition wallet = Item(ItemProps.Wallet(), "Wallet"), notebook = Item(ItemProps.Notebook(), "Notebook"), pen = Item(ItemProps.Pen(), "Pen");
+            ItemDefinition crisps = Item(ItemProps.Crisps(), "Crisps"), chocolate = Item(ItemProps.Chocolate(), "Chocolate"), tissues = Item(ItemProps.Tissues(), "Tissues"), sandwich = Item(ItemProps.Sandwich(), "Sandwich");
+
+            // What nearly everybody brings, and then the few things that make somebody's bag their own.
+            var normal = new[]
             {
-                (toothbrush, .55f, 1), (toothpaste, .45f, 1), (shampoo, .16f, 1), (water, .2f, 1), (globe, .07f, 1), (lipstick, .22f, 1), (teddy, .12f, 1), (keys, .5f, 1),
-                (headphones, .25f, 1), (camera, .18f, 1), (dryer, .15f, 1), (banana, .3f, 1), (umbrella, .2f, 1), (bapplephone, .35f, 1), (slamsmug, .3f, 1)
+                (tshirt, .55f, 2), (underpants, .45f, 2), (socks, .5f, 2), (jeans, .4f, 1), (sweater, .35f, 1), (shirt, .3f, 1), (towel, .15f, 1), (sneakers, .2f, 1), (slippers, .08f, 1),
+                (toiletBag, .4f, 1), (toothbrush, .5f, 1), (toothpaste, .4f, 1), (deodorant, .35f, 1), (brush, .25f, 1), (razor, .25f, 1), (charger, .6f, 1), (keys, .45f, 1),
+                (wallet, .4f, 1), (sunglasses, .3f, 1), (pen, .35f, 1), (notebook, .2f, 1), (tissues, .3f, 1), (chocolate, .2f, 1), (sandwich, .2f, 1), (crisps, .1f, 1), (belt, .2f, 1), (pillow, .08f, 1)
             };
-            var usual = new[] { (shirt, .5f, 2), (slippers, .3f, 1), (laptop, .45f, 1), (pills, .3f, 1), (clippers, .35f, 1), (soda, .2f, 1), (book, .4f, 1), (console, .1f, 1), (slight, .08f, 1), (blameBoy, .08f, 1), (dualScream, .08f, 1) }.Concat(clothes).Concat(small).ToArray();
-            var reader = new[] { (shirt, .4f, 3), (slippers, .2f, 1), (laptop, .5f, 1), (pills, .3f, 1), (clippers, .4f, 1), (soda, .2f, 1), (book, 1f, 2) }.Concat(clothes).Concat(small).ToArray();
-            var gadgets = new[] { (laptop, 1f, 1), (laptop, .35f, 1), (console, .9f, 1), (slight, .3f, 1), (blameBoy, .45f, 1), (dualScream, .4f, 1), (shirt, .6f, 3), (slippers, .2f, 1), (pills, .2f, 1), (clippers, .2f, 1), (soda, .35f, 1), (book, 1f, 1), (jeans, .6f, 1), (socks, .5f, 1), (underpants, .4f, 1), (toothbrush, .6f, 1), (keys, .5f, 1), (headphones, .8f, 1), (camera, .5f, 1), (bapplephone, .8f, 1), (slamsmug, .5f, 1) };
+            var own = new[]
+            {
+                (laptop, .35f, 1), (bapplephone, .22f, 1), (slamsmug, .18f, 1), (powerBank, .22f, 1), (headphones, .18f, 1), (pills, .2f, 1), (clippers, .2f, 1), (banana, .18f, 1),
+                (soda, .1f, 1), (water, .18f, 1), (shampoo, .12f, 1), (globe, .04f, 1), (lipstick, .14f, 1), (teddy, .06f, 1), (camera, .08f, 1), (dryer, .08f, 1), (umbrella, .12f, 1)
+            };
+            var usual = normal.Concat(own).Concat(new[] { (book, .35f, 1), (console, .04f, 1), (slight, .04f, 1), (blameBoy, .04f, 1), (dualScream, .04f, 1) }).ToArray();
+            var reader = normal.Concat(own).Concat(new[] { (book, 1f, 2) }).ToArray();
+            var gadgets = new[]
+            {
+                (laptop, 1f, 1), (laptop, .35f, 1), (console, .9f, 1), (slight, .3f, 1), (blameBoy, .45f, 1), (dualScream, .4f, 1), (book, 1f, 1), (tshirt, .6f, 1), (shirt, .5f, 1),
+                (jeans, .5f, 1), (socks, .5f, 1), (underpants, .5f, 1), (toothbrush, .6f, 1), (deodorant, .5f, 1), (charger, 1f, 2), (powerBank, .8f, 1), (keys, .5f, 1), (wallet, .5f, 1),
+                (headphones, .8f, 1), (camera, .4f, 1), (bapplephone, .8f, 1), (slamsmug, .5f, 1), (soda, .3f, 1), (chocolate, .3f, 1)
+            };
             var trouble = new[] { waterPistol, knife, pistol };
             PassengerDefinition anyone = Passenger("Anyone", usual, trouble, .6f);
             PassengerDefinition lars = Passenger("Lars Wide Mark", reader, trouble, .5f, "Norrlänning", "1980-12-31", "Modorööööv!", People.Lars,
@@ -408,7 +427,7 @@ namespace Wayc.EditorTools
             camera.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             Transform hand = new GameObject("Hand").transform;
             hand.SetParent(camera.transform, false);
-            hand.localPosition = V(-1.6f, .15f, 7.5f);
+            hand.localPosition = V(-.95f, .15f, 7.5f);
             var rig = camera.gameObject.AddComponent<CameraRig>();
             Set(rig, ("hand", hand));
 

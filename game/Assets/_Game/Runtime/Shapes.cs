@@ -113,6 +113,46 @@ namespace Wayc.Game
             return builder.Build();
         }
 
+        /// <summary>
+        /// A tube along a mostly level path, closed at both ends. The shape says how far out the surface is at each
+        /// angle around the path, as a part of the radius there; without one the tube is round. A tube can be made in
+        /// pieces of different colours: each is the part between two points of the same path, and no seam shows.
+        /// </summary>
+        public static Mesh Tube(Vector3[] path, float[] radii, int segments, Func<float, float> shape = null, int from = 0, int to = int.MaxValue)
+        {
+            var builder = new Builder();
+            int last = path.Length - 1;
+            to = Mathf.Min(to, last);
+            var points = new Vector3[path.Length, segments];
+            var along = new Vector3[path.Length];
+            for (int i = 0; i <= last; i++)
+            {
+                along[i] = (path[Mathf.Min(i + 1, last)] - path[Mathf.Max(i - 1, 0)]).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, along[i]).normalized, up = Vector3.Cross(along[i], side);
+                for (int s = 0; s < segments; s++)
+                {
+                    float a = 2 * Mathf.PI * s / segments;
+                    points[i, s] = path[i] + (side * Mathf.Cos(a) + up * Mathf.Sin(a)) * (radii[i] * (shape?.Invoke(a) ?? 1));
+                }
+            }
+            Vector3 Normal(int i, int s)
+            {
+                Vector3 around = points[i, (s + 1) % segments] - points[i, (s + segments - 1) % segments];
+                Vector3 forwards = points[Mathf.Min(i + 1, last), s] - points[Mathf.Max(i - 1, 0), s];
+                Vector3 n = Vector3.Cross(around, forwards).normalized;
+                return Vector3.Dot(n, points[i, s] - path[i]) < 0 ? -n : n;
+            }
+            for (int s = 0; s < segments; s++)
+            {
+                int t = (s + 1) % segments;
+                for (int i = from; i < to; i++)
+                    builder.Quad(points[i, s], points[i, t], points[i + 1, t], points[i + 1, s], Normal(i, s), Normal(i, t), Normal(i + 1, t), Normal(i + 1, s));
+                builder.Triangle(path[from], points[from, s], points[from, t], -along[from], -along[from], -along[from]);
+                builder.Triangle(path[to], points[to, s], points[to, t], along[to], along[to], along[to]);
+            }
+            return builder.Build();
+        }
+
         private static Vector3 Spin(Vector2 p, float angle) => new Vector3(p.x * Mathf.Cos(angle), p.y, p.x * Mathf.Sin(angle));
 
         public static Mesh Cylinder(float radius, float height, int segments = 28)
