@@ -7,9 +7,10 @@ namespace Wayc.Game
     public sealed class Handling : MonoBehaviour
     {
         private const float DegreesPerScreen = 420, Tallest = 2.7f;
-        private static readonly Quaternion FacingYou = Quaternion.Euler(-78, 0, 0), SittingAtIt = Quaternion.Euler(-22, 0, 0), ScreenFacingYou = Quaternion.Euler(-90, 0, 0);
+        private static readonly Quaternion FacingYou = Quaternion.Euler(-78, 0, 0), SittingAtIt = Quaternion.Euler(-22, 0, 0), ScreenFacingYou = Quaternion.Euler(-90, 0, 0), BackFacingYou = Quaternion.LookRotation(Vector3.up, Vector3.forward);
 
         [SerializeField] private CameraRig rig;
+        [SerializeField] private Sounds sounds;
         private Quaternion turned;
         private Vector3 centre, shift;
         private bool used;
@@ -22,7 +23,8 @@ namespace Wayc.Game
         public void PickUp(BagItem item)
         {
             Held = item;
-            item.Touchable = false;
+            // A tap on it does something, instead of putting it back.
+            item.Touchable = item.Gadget != null;
             used = false;
             if (item.Device != null) item.Device.InHand = true;
             Vector3 size = item.Definition.Size;
@@ -38,6 +40,8 @@ namespace Wayc.Game
         {
             BagItem item = Held;
             if (item.Device != null) item.Device.InHand = false;
+            if (item.Gadget != null) item.Gadget.Stop(sounds);
+            item.Touchable = false;
             Held = null;
             Changed?.Invoke();
             return item;
@@ -58,8 +62,8 @@ namespace Wayc.Game
             }
             else
             {
-                turned = ScreenFacingYou;
-                scale = 3.7f / size.z;
+                turned = Held.Device.IsBackwards ? BackFacingYou : ScreenFacingYou;
+                scale = Mathf.Min(3.7f / size.z, 3.5f / size.x);
                 shift = new Vector3(.2f, .4f, 0);
             }
             Place();

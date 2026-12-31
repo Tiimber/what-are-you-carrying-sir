@@ -19,6 +19,8 @@ namespace Wayc.Game
         public BookCover Cover { get; private set; }
         /// <summary>Null for everything that cannot be turned on.</summary>
         public Device Device { get; private set; }
+        /// <summary>Null for everything that does nothing.</summary>
+        public Gadget Gadget { get; private set; }
 
         public void Initialise(InspectedItem inspected, ItemDefinition definition)
         {
@@ -26,6 +28,7 @@ namespace Wayc.Game
             Definition = definition;
             Cover = GetComponent<BookCover>();
             Device = GetComponent<Device>();
+            Gadget = GetComponent<Gadget>();
             home = transform.parent;
             homePosition = transform.localPosition;
             homeRotation = transform.localRotation;

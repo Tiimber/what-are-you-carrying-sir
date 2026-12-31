@@ -71,6 +71,35 @@ namespace Wayc.Rules
             "No! Not that one!", "Nine years of progress!", "My mother was in that app!", "You can undo that, right?", "I paid for that one! No, I didn't. But still!"
         };
 
+        /// <summary>When you lose at their game.</summary>
+        public static readonly string[] GameLost =
+        {
+            "That was my last life!", "I had a streak of 412 days.", "You're supposed to jump.", "My nephew is better at this. He's a dog.", "Can I have it back before you do that again?"
+        };
+
+        public static readonly string[] Photographed =
+        {
+            "Not from below!", "I wasn't ready.", "I want to approve that one.", "Is that for the passport?", "Delete it. No, wait. Send it to me."
+        };
+
+        private static readonly Dictionary<string, string[]> InUse = new Dictionary<string, string[]>
+        {
+            ["HairDryer"] = new[] { "Could you do the back as well?", "That's the cold setting. It only has the cold setting.", "It works without a plug. I don't ask questions." },
+            ["Headphones"] = new[] { "That's my own band. We've split up.", "It only knows one song.", "Louder. They can't hear it in the queue." },
+            ["AlarmClock"] = new[] { "Five more minutes.", "It does that. It's never been right.", "Don't press snooze. It takes it personally." },
+            ["TeddyBear"] = new[] { "He doesn't like that.", "Gently! He's older than you.", "That squeak is new." },
+            ["PillBottle"] = new[] { "Shaken, not stirred.", "Now they're all awake.", "I'd counted those." },
+            ["BlisterPills"] = new[] { "There should be ten. There are never ten.", "Take one. You look like you need it.", "The missing one was for the taxi." },
+            ["SnowGlobe"] = new[] { "It's snowing at gate 9B again.", "Now it's delayed.", "Careful, there are people in there. Small ones." },
+            ["PuzzleCube"] = new[] { "I was one move from finished!", "Nineteen years. Nineteen years!", "Put it back exactly the way it wasn't." },
+            ["PowerBank"] = new[] { "It says full. It's an optimist.", "It charges my phone. Well, one per cent of it.", "It needs its own charger." },
+            ["Book"] = new[] { "Don't lose my page!", "It gets better after page 600.", "Read it aloud. Do the voices." },
+            ["HollowBook"] = new[] { "That's a very thick bookmark.", "I haven't got to that chapter yet.", "It's flour. It says so. Sort of." }
+        };
+
+        /// <summary>When something of theirs is switched on, shaken or opened. Null if they have nothing to say about it.</summary>
+        public static string[] Using(ItemSpec item) => InUse.TryGetValue(item.Id, out string[] lines) ? lines : null;
+
         private static readonly string[] Consoles =
         {
             "Please don't press pause.", "I'm on the last boss. Have been since 2017.", "It's for work.", "Careful, I haven't saved.",
@@ -92,6 +121,11 @@ namespace Wayc.Rules
             ["Book"] = new[] { "I've read it at least 20 times.", "Don't spoil it, I haven't read it yet.", "I read everything by this author.", "I love how the main person did the thing with the other thing.", "Haven't you read it? It's great, everyone dies at the end." },
             ["Bapplephone"] = new[] { "It has the new, slightly rounder corners.", "I need it for my boarding pass. And for everything else.", "Don't answer it. It's my mother.", "It cost more than my ticket." },
             ["Slamsmug"] = new[] { "It's supposed to be that warm.", "Please don't bend it. Or charge it. Or look at it.", "It takes excellent pictures of fires.", "The battery is a bit swollen. So am I, after the buffet." },
+            ["HollowBook"] = new[] { "It's a real page-turner. Don't turn the pages.", "I'm not much of a reader.", "It's heavier than it looks. The plot, I mean.", "Judge it by its cover. Please." },
+            ["AlarmClock"] = new[] { "I'm a heavy sleeper.", "It's always 12:00 where I'm going.", "It's ticking? It's digital. That's odd.", "I bring my own. Hotels lie." },
+            ["BlisterPills"] = new[] { "They're for headaches. I have one coming.", "One is missing. It was a long queue.", "Travelling with children. I don't have children, but the plane will." },
+            ["PuzzleCube"] = new[] { "Don't touch it. I have a system.", "I only need the one side.", "I took the stickers off once. Nobody noticed." },
+            ["Knickers"] = new[] { "Those are for special occasions. Like laundry day.", "They cost more per gram than gold.", "Could you hold them a bit less high?", "They're not mine. No, wait. That's worse." },
             ["Jeans"] = new[] { "They fit when I packed them.", "Check the pockets, I'm missing a sandwich.", "They were expensive. That's why there are holes in them.", "Those are my smart ones." },
             ["Socks"] = new[] { "One of them is lucky. I don't know which.", "There were three when I left home.", "They're clean on the outside.", "Wool. Hand-knitted. Regretted." },
             ["Underpants"] = new[] { "Do you have to hold them up like that?", "Those are my formal ones.", "My mother gave me those. Last week.", "Everyone in the queue can see them, you know." },
@@ -215,8 +249,10 @@ namespace Wayc.Rules
             {
                 (Greeting, Tone.Calm), (Waiting, Tone.Annoyed), (Approved, Tone.Cheerful), (Tray, Tone.Annoyed), (Binned, Tone.Upset),
                 (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm),
-                (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset), (Crashed, Tone.Annoyed)
+                (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset), (Crashed, Tone.Annoyed),
+                (GameLost, Tone.Upset), (Photographed, Tone.Annoyed)
             };
+            foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
             foreach (string airport in airports)
                 foreach (string line in Announcements) groups.Add((new[] { string.Format(line, airport) }, Tone.Loudspeaker));

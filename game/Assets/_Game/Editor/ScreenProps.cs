@@ -106,7 +106,7 @@ namespace Wayc.EditorTools
         }
 
         /// <summary>A picture that is off until somebody turns it on. Its front is towards -Z before it is turned.</summary>
-        private static GameObject Display(PropBuilder b, float width, float height, Vector3 at, Quaternion turn, Transform parent)
+        private static GameObject Display(PropBuilder b, float width, float height, Vector3 at, Quaternion turn, Transform parent, float gap = 0)
         {
             float x = width / 2, y = height / 2;
             var quad = new Mesh
@@ -114,6 +114,17 @@ namespace Wayc.EditorTools
                 vertices = new[] { V(-x, -y, 0), V(-x, y, 0), V(x, y, 0), V(x, -y, 0) }, uv = new[] { P(0, 0), P(0, 1), P(1, 1), P(1, 0) },
                 normals = Enumerable.Repeat(Vector3.back, 4).ToArray(), triangles = new[] { 0, 1, 2, 0, 2, 3 }
             };
+            if (gap > 0)
+            {
+                // One picture on two screens, with a hinge where nobody can see it.
+                float g = gap / 2;
+                quad = new Mesh
+                {
+                    vertices = new[] { V(-x, -y, 0), V(-x, -g * height, 0), V(x, -g * height, 0), V(x, -y, 0), V(-x, g * height, 0), V(-x, y, 0), V(x, y, 0), V(x, g * height, 0) },
+                    uv = new[] { P(0, 0), P(0, .5f - g), P(1, .5f - g), P(1, 0), P(0, .5f + g), P(0, 1), P(1, 1), P(1, .5f + g) },
+                    normals = Enumerable.Repeat(Vector3.back, 8).ToArray(), triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 }
+                };
+            }
             GameObject display = b.Hidden(quad, at, turn.eulerAngles, parent);
             display.name = "Display";
             var picture = display.AddComponent<MeshRenderer>();

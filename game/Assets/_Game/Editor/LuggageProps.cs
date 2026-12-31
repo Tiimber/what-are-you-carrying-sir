@@ -170,7 +170,7 @@ namespace Wayc.EditorTools
                 b.Add(Capsule(.22f, .8f), V(side * .34f, .42f, -.92f), Palette.Teddy, V(90, side * -18, 0), .05f).XRay(Organic, .7f);
             }
             b.Add(RoundedBox(.4f, .08f, .16f, .04f), V(0, .92f, .24f), Palette.ConsoleCoral, smoothness: .3f).XRay(Other, 2);
-            return b;
+            return Gadget(b, GadgetKind.Squeeze);
         }
 
         public static PropBuilder Keys()
@@ -198,7 +198,7 @@ namespace Wayc.EditorTools
                 b.Add(Cylinder(.28f, .14f, 26), V(side * .66f, .31f, -.3f), Palette.Shadow, V(0, 0, 90), .1f).XRay(Organic, 1);
                 b.Hidden(Cylinder(.14f, .08f, 18), V(side * .74f, .31f, -.3f), V(0, 0, 90)).XRay(Metal, 5);
             }
-            return b;
+            return Gadget(b, GadgetKind.Music);
         }
 
         public static PropBuilder Camera()
@@ -214,6 +214,11 @@ namespace Wayc.EditorTools
             b.Hidden(RoundedBox(.26f, .36f, .56f, .02f), V(.46f, .27f, -.18f)).XRay(Organic, 4);
             b.Hidden(RoundedBox(.75f, .05f, .55f, .01f, 1), V(-.16f, .14f, -.12f)).XRay(Metal, 5);
             b.Text("CANNOT", V(-.49f, .531f, .02f), new Vector2(.27f, .12f), .7f, Palette.Paper, FaceUp);
+            GameObject display = Display(b, 1.05f, .686f, V(0, .012f, -.1f), Quaternion.LookRotation(Vector3.up, Vector3.forward), null);
+            Playable(b, DeviceKind.Camera, display, P(720, 470), V(1.3f, .5f, .9f));
+            var data = new UnityEditor.SerializedObject(b.Root.GetComponent<Device>());
+            data.FindProperty("backwards").boolValue = true;
+            data.ApplyModifiedPropertiesWithoutUndo();
             return b;
         }
 
@@ -230,7 +235,11 @@ namespace Wayc.EditorTools
             for (int i = 0; i < 7; i++)
                 b.Hidden(Ring(.03f, Ellipse(.34f, .34f, 16), Ellipse(.24f, .24f, 16)), V(-.7f + i * .11f, y, .42f), V(0, 0, 82)).XRay(Metal, 6);
             b.Hidden(RoundedBox(.1f, .06f, .8f, .02f), V(.32f, y, -.3f), V(0, -10, 0)).XRay(Metal, 5);
-            return b;
+            Transform[] parts = b.Root.transform.Cast<Transform>().ToArray();
+            Transform moving = b.Pivot("Moving", Vector3.zero), nozzle = b.Pivot("Air", V(-1, y, .42f));
+            foreach (Transform part in parts) part.SetParent(moving, true);
+            Transform[] puffs = Enumerable.Range(0, 9).Select(_ => b.Add(Capsule(.11f, .22f, 12), Vector3.zero, Palette.Cloud, smoothness: .1f, parent: nozzle).transform).ToArray();
+            return Gadget(b, GadgetKind.Blower, moving, puffs);
         }
 
         public static PropBuilder Umbrella()
@@ -253,13 +262,14 @@ namespace Wayc.EditorTools
             b.Add(Capsule(.52f, 1.04f, 30), V(0, .74f, 0), Palette.Water, smoothness: .97f).XRay(Other, .7f);
             b.Hidden(Capsule(.48f, .96f, 30), V(0, .74f, 0)).XRay(Liquid, 1.6f);
             b.Hidden(Extrude(.34f, P(-.2f, -.2f), P(.2f, -.2f), P(.2f, .06f), P(0, .26f), P(-.2f, .06f)), V(0, .7f, 0)).XRay(Other, 4);
+            Transform snow = b.Pivot("Snow", V(0, .74f, 0));
             for (int i = 0; i < 16; i++)
             {
                 Vector3 way = Quaternion.Euler(i * 47 % 90 - 40, i * 137.5f, 0) * Vector3.forward;
-                b.Add(Capsule(.035f, .07f, 8), V(0, .74f, 0) + way * .51f, Palette.Paper, smoothness: .3f);
+                b.Add(Capsule(.035f, .07f, 8), way * .51f, Palette.Paper, smoothness: .3f, parent: snow);
             }
             b.Text("GREETINGS FROM GATE 9B", V(0, .15f, -.485f), new Vector2(.6f, .16f), .8f, Palette.Paper);
-            return b;
+            return Gadget(b, GadgetKind.Snow, snow);
         }
 
         /// <summary>The oldest trick there is. It has never worked.</summary>

@@ -77,17 +77,23 @@ namespace Wayc.EditorTools
             ItemDefinition copy = Item(ItemProps.DiscCopy(), "Disc with handwriting on it", default, Threat.Piracy), film = Item(ItemProps.DiscBought(), "Die Very Hard 5, on disc");
             ItemDefinition script = Item(ItemProps.FilmScript(), "Film script", default, Threat.Piracy);
 
+            ItemDefinition clock = Item(ItemProps.AlarmClock(), "Alarm clock"), blister = Item(ItemProps.BlisterPills(), "Painkillers, one missing");
+            ItemDefinition cube = Item(ItemProps.PuzzleCube(), "Puzzle cube"), knickers = Item(ItemProps.Knickers(), "Lace underwear");
+            // It says book on the outside, so that is what the label says too.
+            ItemDefinition hollow = Item(ItemProps.HollowBook(), "Book", V(1.4f, .34f, 2.05f), Threat.Drugs);
+
             // What nearly everybody brings, and then the few things that make somebody's bag their own.
             var normal = new[]
             {
-                (tshirt, .55f, 2), (underpants, .45f, 2), (socks, .5f, 2), (jeans, .4f, 1), (sweater, .35f, 1), (shirt, .3f, 1), (towel, .15f, 1), (sneakers, .2f, 1), (slippers, .08f, 1),
+                (tshirt, .55f, 2), (underpants, .35f, 2), (knickers, .2f, 1), (socks, .5f, 2), (jeans, .4f, 1), (sweater, .35f, 1), (shirt, .3f, 1), (towel, .15f, 1), (sneakers, .2f, 1), (slippers, .08f, 1),
                 (toiletBag, .4f, 1), (toothbrush, .5f, 1), (toothpaste, .4f, 1), (deodorant, .35f, 1), (brush, .25f, 1), (razor, .25f, 1), (charger, .6f, 1), (keys, .45f, 1),
                 (wallet, .4f, 1), (sunglasses, .3f, 1), (pen, .35f, 1), (notebook, .2f, 1), (tissues, .3f, 1), (chocolate, .2f, 1), (sandwich, .2f, 1), (crisps, .1f, 1), (belt, .2f, 1), (pillow, .08f, 1)
             };
             var own = new[]
             {
                 (laptop, .22f, 1), (panes, .2f, 1), (bapplephone, .22f, 1), (slamsmug, .18f, 1), (powerBank, .22f, 1), (headphones, .18f, 1), (pills, .2f, 1), (clippers, .2f, 1), (banana, .18f, 1),
-                (soda, .1f, 1), (water, .18f, 1), (shampoo, .12f, 1), (globe, .04f, 1), (lipstick, .14f, 1), (teddy, .06f, 1), (camera, .08f, 1), (dryer, .08f, 1), (umbrella, .12f, 1)
+                (soda, .1f, 1), (water, .18f, 1), (shampoo, .12f, 1), (globe, .04f, 1), (lipstick, .14f, 1), (teddy, .06f, 1), (camera, .08f, 1), (dryer, .1f, 1), (umbrella, .12f, 1),
+                (blister, .2f, 1), (clock, .1f, 1), (cube, .08f, 1)
             };
             var usual = normal.Concat(own).Concat(new[] { (book, .35f, 1), (console, .04f, 1), (slight, .04f, 1), (blameBoy, .04f, 1), (dualScream, .04f, 1) }).ToArray();
             var reader = normal.Concat(own).Concat(new[] { (book, 1f, 2) }).ToArray();
@@ -95,9 +101,9 @@ namespace Wayc.EditorTools
             {
                 (laptop, 1f, 1), (panes, .5f, 1), (console, .9f, 1), (slight, .3f, 1), (blameBoy, .45f, 1), (dualScream, .4f, 1), (book, 1f, 1), (tshirt, .6f, 1), (shirt, .5f, 1),
                 (jeans, .5f, 1), (socks, .5f, 1), (underpants, .5f, 1), (toothbrush, .6f, 1), (deodorant, .5f, 1), (charger, 1f, 2), (powerBank, .8f, 1), (keys, .5f, 1), (wallet, .5f, 1),
-                (headphones, .8f, 1), (camera, .4f, 1), (bapplephone, .8f, 1), (slamsmug, .5f, 1), (soda, .3f, 1), (chocolate, .3f, 1)
+                (headphones, .8f, 1), (camera, .4f, 1), (bapplephone, .8f, 1), (slamsmug, .5f, 1), (soda, .3f, 1), (chocolate, .3f, 1), (cube, .5f, 1), (clock, .3f, 1)
             };
-            var trouble = new[] { waterPistol, knife, pistol };
+            var trouble = new[] { waterPistol, knife, pistol, hollow };
             PassengerDefinition anyone = Passenger("Anyone", usual, trouble, .6f);
             PassengerDefinition lars = Passenger("Lars Wide Mark", reader, trouble, .5f, "Norrlänning", "1980-12-31", "Modorööööv!", People.Lars,
                 new Book("ScrumBut - By the Book", "Mister Rob Bean"), new Book("Lé biblis", "Gott ze Almightie"));
@@ -110,15 +116,16 @@ namespace Wayc.EditorTools
             var weapons = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "Knives, pistols, and cakes with something in them. They go to the police, and so does their owner. Nail clippers are fine, however suspicious they look.");
             var toys = new Rule(Threat.Replica, Verdict.Bin, "Toy weapons", "They look real to somebody without glasses. In the bin. The police have asked us to stop calling about them.");
             var drinks = new Rule(Threat.Liquid, Verdict.Bin, "Drinks and shampoo", "More than 100 millilitres goes in the bin, also when it is only water. It is always only water.");
+            var powders = new Rule(Threat.Drugs, Verdict.Police, "Hidden substances", "Pills in a pill bottle are medicine. A bag inside a book is not. The machine sees the hole, and the book opens when you tap it.");
             var downloads = new Rule(Threat.Piracy, Verdict.Ok, "Downloaded films", "Not our problem. We have asked twice, and got a very short answer.");
             var films = new Rule(Threat.Piracy, Verdict.Police, "Pirated films", "Discs with handwriting, leaked scripts and downloads. Open the laptop, turn it on and look in the folders. Nobody names a home video Like.This.CAM.avi.");
             var props = new Rule(Threat.Replica, Verdict.Ok, "Toy weapons", "Those are props. Leave them alone. Last time, forty people had to wait for a rubber duck.");
             var fakes = new Rule(Threat.Dummy, Verdict.Police, "Computers that are not", "If it does not turn on, and the X-ray shows things that no computer needs, call the police. An empty battery is only sad: it still shows a sign.");
             var fruits = new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Chocolate and crisps are fine, as nothing in them has ever been alive.");
-            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo, weapons, toys, drinks, downloads);
-            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure), films, weapons, props, drinks);
-            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London, fakes, weapons, toys, drinks);
-            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, weapons, toys, drinks);
+            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo, weapons, powders, toys, drinks, downloads);
+            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure), films, weapons, powders, props, drinks);
+            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London, fakes, weapons, powders, toys, drinks);
+            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, weapons, powders, toys, drinks);
 
             (ItemDefinition, float, int)[] Exactly(params ItemDefinition[] items) => items.Select(i => (i, 1f, 1)).ToArray();
             var nothing = new ItemDefinition[0];
@@ -501,17 +508,24 @@ namespace Wayc.EditorTools
             boothCamera.enabled = false;
             Set(booth, ("booth", boothCamera), ("figurePrefab", figure));
 
+            var snapshot = new GameObject("Snapshot").AddComponent<Snapshot>();
+            Camera lens = NewCamera("Lens", snapshot.transform);
+            lens.fieldOfView = 38;
+            lens.farClipPlane = 200;
+            lens.enabled = false;
+            Set(snapshot, ("lens", lens));
+
             var game = new GameObject("Checkpoint");
             var hud = NewHud();
             var pointer = game.AddComponent<PointerInput>();
             Set(pointer, ("actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(Root + "/Runtime/Controls.inputactions")), ("hud", hud));
             var handling = game.AddComponent<Handling>();
-            Set(handling, ("rig", rig));
             var sounds = game.AddComponent<Sounds>();
+            Set(handling, ("rig", rig), ("sounds", sounds));
             var checkpoint = game.AddComponent<Checkpoint>();
             var surroundings = game.AddComponent<Surroundings>();
             Set(surroundings, ("first", airport), ("tv", tv), ("rig", rig));
-            Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
+            Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("snapshot", snapshot), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
                 ("sounds", sounds), ("scanner", scanner), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));

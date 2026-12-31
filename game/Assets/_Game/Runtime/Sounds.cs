@@ -9,7 +9,8 @@ namespace Wayc.Game
     {
         private const int Rate = 22050;
         private const string Voices = "Voices/";
-        private AudioSource effects, voice, loudspeaker, belt;
+        private readonly AudioClip[] noises = new AudioClip[System.Enum.GetValues(typeof(Noise)).Length];
+        private AudioSource effects, voice, loudspeaker, belt, gadget;
         private AudioClip click, thud, good, bad, chime, alarm, syllable;
         private float talkUntil, nextSyllable, pitch = 1;
 
@@ -19,6 +20,8 @@ namespace Wayc.Game
             voice = gameObject.AddComponent<AudioSource>();
             loudspeaker = gameObject.AddComponent<AudioSource>();
             belt = gameObject.AddComponent<AudioSource>();
+            gadget = gameObject.AddComponent<AudioSource>();
+            gadget.loop = true;
             var noise = new System.Random(1);
             float Noise() => (float)noise.NextDouble() * 2 - 1;
             click = Make(.05f, t => Wave(900 - 6000 * t, t) * Fade(t, .05f) * .4f);
@@ -28,11 +31,35 @@ namespace Wayc.Game
             chime = Make(1.5f, t => (Wave(659, t) * Fade(t, .8f) + (t > .45f ? Wave(523, t) * Fade(t - .45f, 1.05f) : 0)) * .3f);
             alarm = Make(1.2f, t => Wave(t % .4f < .2f ? 740 : 560, t) * .16f * Fade(t, 1.4f));
             syllable = Make(.1f, t => (Wave(170, t) + .5f * Wave(340, t) + .3f * Wave(850, t)) * Mathf.Sin(Mathf.PI * t / .1f) * .22f);
+            noises[(int)Game.Noise.Jump] = Make(.14f, t => Mathf.Sign(Wave(300 + 1500 * t, t)) * Fade(t, .14f) * .12f);
+            noises[(int)Game.Noise.Lose] = Make(.6f, t => Mathf.Sign(Wave(t < .2f ? 330 : t < .4f ? 262 : 196, t)) * Fade(t % .2f, .22f) * .13f);
+            noises[(int)Game.Noise.Scream] = Make(.9f, t => Mathf.Sign(Wave(620, t + .004f * Mathf.Sin(t * 55))) * Mathf.Clamp01(t * 12) * Fade(t, 1.4f) * .2f);
+            noises[(int)Game.Noise.Shutter] = Make(.16f, t => Noise() * (t < .03f || t > .09f ? Fade(t % .09f, .05f) : 0) * .5f);
+            noises[(int)Game.Noise.Squeak] = Make(.26f, t => Wave(1150, t + .0009f * Mathf.Sin(t * 24)) * Mathf.Sin(Mathf.PI * t / .26f) * .3f);
+            noises[(int)Game.Noise.Rattle] = Make(.4f, t => Noise() * Fade(t % .067f, .05f) * .35f);
+            noises[(int)Game.Noise.Clunk] = Make(.09f, t => (Wave(240, t) + Noise() * .4f) * Fade(t, .09f) * .4f);
+            noises[(int)Game.Noise.Beep] = Make(.09f, t => Mathf.Sign(Wave(880, t)) * Fade(t, .09f) * .12f);
+            noises[(int)Game.Noise.Blow] = Make(1, t => (Noise() * .22f + Wave(210, t) * .1f + Wave(420, t) * .05f) * .8f);
+            // Heard from outside the headphones, where it is always the same song.
+            var song = new[] { 523, 0, 523, 659, 784, 659, 523, 392 };
+            noises[(int)Game.Noise.Music] = Make(2, t => (Mathf.Sign(Wave(song[(int)(t * 4) % 8], t)) * .05f * Fade(t % .25f, .25f)) + Noise() * .07f * Fade(t % .25f, .06f));
+            noises[(int)Game.Noise.Ring] = Make(1, t => t < .5f ? Mathf.Sign(Wave(1950, t)) * (t % .125f < .07f ? .11f : 0) : 0);
             // A whole number of waves, so the loop has no seam.
             belt.clip = Make(1, t => (Wave(55, t) + .4f * Wave(110, t) + .2f * Wave(331, t)) * (.8f + .2f * Wave(12, t)) * .3f);
             belt.loop = true;
             belt.volume = 0;
             belt.Play();
+        }
+
+        public void Play(Noise noise) => effects.PlayOneShot(noises[(int)noise]);
+
+        /// <summary>Keeps making a noise. Null is silence.</summary>
+        public void Loop(Noise? noise)
+        {
+            gadget.Stop();
+            if (!noise.HasValue) return;
+            gadget.clip = noises[(int)noise.Value];
+            gadget.Play();
         }
 
         public void Click() => effects.PlayOneShot(click);
@@ -76,7 +103,7 @@ namespace Wayc.Game
         /// <summary>Everything but the clicks, which menus need too.</summary>
         public void Pause(bool pause)
         {
-            foreach (AudioSource source in new[] { voice, loudspeaker, belt })
+            foreach (AudioSource source in new[] { voice, loudspeaker, belt, gadget })
                 if (pause) source.Pause(); else source.UnPause();
         }
 

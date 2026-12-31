@@ -39,6 +39,8 @@ namespace Wayc.Game
             TurnOff();
             device = what;
             seen.Clear();
+            snapshot = null;
+            shown = 0;
             texture = new RenderTexture(what.Resolution.x, what.Resolution.y, 24) { name = "Screen of " + what.name, useMipMap = true, anisoLevel = 4 };
             texture.Create();
             panel = Instantiate(settings);
@@ -57,6 +59,10 @@ namespace Wayc.Game
                 case DeviceKind.Panes: StartPanes(); break;
                 case DeviceKind.Laptop: Boot("Bapple", "It just works. Mostly.", Desktop); break;
                 case DeviceKind.Bapplephone: Boot("Bapple", null, Apps); break;
+                case DeviceKind.Glitch: Boot("Nontendo", "Now with fewer colours than the box", MoustacheTitle); break;
+                case DeviceKind.BlameBoy: Boot("Nontendo", null, StackTitle); break;
+                case DeviceKind.DualScream: Boot("Nontendo", null, DoNotWake); break;
+                case DeviceKind.Camera: Pictures(); break;
                 case DeviceKind.Slamsmug: warmth = 61; Boot("SLAMSMUG", "Do not hold near face", TooWarm); break;
             }
             return texture;
@@ -72,6 +78,7 @@ namespace Wayc.Game
             Destroy(texture);
             panel = null;
             root = null;
+            button = null;
         }
 
         /// <param name="at">From 0, 0 in the upper left corner to 1, 1.</param>
@@ -86,6 +93,7 @@ namespace Wayc.Game
         private VisualElement Page(string kind)
         {
             taps.Clear();
+            button = null;
             root.Clear();
             return RunsPanes ? Box(root, "page", kind, "panes") : Box(root, "page", kind);
         }

@@ -84,6 +84,8 @@ namespace Wayc.Game
         public void PutInLid(BagItem item)
         {
             items.Add(item);
+            // Changing your mind is fine until the bag leaves.
+            item.Touchable = IsOpen;
             int slot = inLid.IndexOf(null);
             if (slot < 0) { slot = inLid.Count; inLid.Add(null); }
             inLid[slot] = item;

@@ -239,9 +239,9 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.74f, .24f, 1.45f, .09f), V(0, .12f, 0), Palette.MachineTrim, smoothness: .45f).XRay(Other, 1.6f);
             foreach (int side in new[] { -1, 1 }) b.Hidden(Cylinder(.1f, 1.05f, 18), V(side * .17f, .12f, -.1f), FaceUp).XRay(Organic, 8);
             b.Hidden(RoundedBox(.58f, .03f, .24f, .01f, 1), V(0, .12f, .56f)).XRay(Metal, 9);
-            for (int i = 0; i < 4; i++) b.Add(Cylinder(.025f, .012f, 12), V(-.2f + i * .09f, .242f, .55f), i < 1 ? Palette.LiquidLamp : Palette.Shadow, glow: i < 1 ? 1 : 0);
+            Transform[] lamps = Enumerable.Range(0, 4).Select(i => b.Add(Cylinder(.025f, .012f, 12), V(-.2f + i * .09f, .242f, .55f), Palette.Shadow, glow: .01f).transform).ToArray();
             b.Text("ALMOST FULL", V(0, .245f, -.05f), new Vector2(.6f, .2f), .9f, Palette.Shadow, FaceUp);
-            return b;
+            return Gadget(b, GadgetKind.Lights, b.Root.transform, lamps);
         }
 
         public static PropBuilder Sunglasses()

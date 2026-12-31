@@ -64,7 +64,7 @@ namespace Wayc.EditorTools
             b.Hidden(RoundedBox(.62f, .04f, .7f, .01f, 1), V(.46f, .09f, 0)).XRay(Metal, 2.5f);
             b.Hidden(RoundedBox(.26f, .05f, .26f, .01f, 1), V(.46f, .09f, .1f)).XRay(Metal, 8);
             b.Hidden(Ring(.05f, Ellipse(.26f, .26f), Ellipse(.18f, .18f)), V(.46f, .09f, -.24f)).XRay(Metal, 6);
-            return b;
+            return Playable(b, DeviceKind.Glitch, Display(b, 1.5f, .84f, V(0, .196f, 0), Quaternion.Euler(90, 0, 0), null), P(1000, 560), V(2.46f, .18f, 1.04f));
         }
 
         public static PropBuilder GameConsoleSlight()
@@ -82,7 +82,7 @@ namespace Wayc.EditorTools
             b.Hidden(RoundedBox(.66f, .07f, .5f, .02f), V(-.28f, .09f, -.06f)).XRay(Organic, 7);
             b.Hidden(RoundedBox(.5f, .04f, .58f, .01f, 1), V(.36f, .09f, 0)).XRay(Metal, 2.5f);
             b.Hidden(RoundedBox(.22f, .05f, .22f, .01f, 1), V(.36f, .09f, .08f)).XRay(Metal, 8);
-            return b;
+            return Playable(b, DeviceKind.Glitch, Display(b, 1.2f, .7f, V(0, .186f, 0), Quaternion.Euler(90, 0, 0), null), P(960, 560), V(2, .17f, .88f));
         }
 
         /// <summary>Four batteries, one game, no light.</summary>
@@ -105,7 +105,7 @@ namespace Wayc.EditorTools
             }
             b.Hidden(RoundedBox(.6f, .05f, .55f, .01f, 1), V(0, .08f, .38f)).XRay(Metal, 2.5f);
             b.Hidden(RoundedBox(.2f, .06f, .2f, .01f, 1), V(.05f, .08f, .4f)).XRay(Metal, 8);
-            return b;
+            return Playable(b, DeviceKind.BlameBoy, Display(b, .48f, .44f, V(0, .326f, .35f), Quaternion.Euler(90, 0, 0), null), P(480, 440), V(.9f, .3f, 1.48f));
         }
 
         /// <summary>One screen for the game and one for the screaming.</summary>
@@ -126,7 +126,7 @@ namespace Wayc.EditorTools
                 b.Add(Cylinder(.05f, .02f, 14), V(side * .49f, .145f, .39f), Palette.Shadow, smoothness: .1f);
             b.Hidden(RoundedBox(.3f, .07f, .44f, .02f), V(.46f, .07f, -.39f)).XRay(Organic, 7);
             b.Hidden(RoundedBox(.2f, .05f, .2f, .01f, 1), V(-.45f, .07f, -.42f)).XRay(Metal, 8);
-            return b;
+            return Playable(b, DeviceKind.DualScream, Display(b, .66f, 1.28f, V(0, .164f, 0), Quaternion.Euler(90, 0, 0), null, .22f), P(512, 993), V(1.32f, .14f, 1.5f));
         }
 
         private static void AddCross(PropBuilder b, Vector3 middle, float reach, Color colour)
@@ -165,29 +165,45 @@ namespace Wayc.EditorTools
                 b.Hidden(Capsule(.045f, .16f, 10), middle + V(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius - .02f, random.Range(-.3f, .1f)),
                     V(random.Range(0, 180), random.Range(0, 180), 0)).XRay(Organic, 9);
             }
-            return b;
+            return Gadget(b, GadgetKind.Rattle);
         }
 
-        public static PropBuilder Book()
+        public static PropBuilder Book(string name = "Book", bool hollow = false)
         {
-            var b = new PropBuilder("Book");
+            var b = new PropBuilder(name);
             const float width = 1.4f, depth = 2.05f, thick = .34f;
             GameObject back = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(0, .025f, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
-            GameObject front = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(0, thick - .025f, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
+            Transform cover = b.Pivot("Cover", V(-width / 2, thick, 0));
+            GameObject front = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(width / 2, -.025f, 0), Palette.Paper, smoothness: .4f, parent: cover).XRay(Organic, 2);
             GameObject spine = b.Add(RoundedBox(.05f, thick, depth, .02f, 1), V(-width / 2 + .025f, thick / 2, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
-            b.Add(RoundedBox(width - .1f, thick - .08f, depth - .1f, .01f, 1), V(.01f, thick / 2, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
+            const float pages = thick - .08f;
+            if (hollow)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    b.Add(RoundedBox(.25f, pages, depth - .1f, .01f, 1), V(.01f + side * .525f, thick / 2, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
+                    b.Add(RoundedBox(.8f, pages, .4f, .01f, 1), V(.01f, thick / 2, side * .775f), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
+                }
+                b.Add(RoundedBox(.68f, .17f, 1, .07f), V(.01f, .14f, 0), Palette.Passenger, V(0, 4, 0), .8f).XRay(Organic, 10);
+                b.Text("NOT FLOUR", V(.01f, .23f, 0), P(.6f, .3f), 1.4f, Palette.SodaRed, V(90, 8, 0));
+            }
+            else
+            {
+                b.Add(RoundedBox(width - .1f, pages, depth - .1f, .01f, 1), V(.01f, thick / 2, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
+                b.Text("This page is\nintentionally\nleft blank.", V(.01f, thick - .035f, .1f), P(1.1f, .9f), 1.5f, Palette.Shadow, V(90, 0, 0));
+            }
             var titles = new[]
             {
-                b.Text("Title", V(0, thick + .004f, .3f), new Vector2(1.2f, 1.1f), 3.2f, Palette.Paper, V(90, 0, 0)),
+                b.Text("Title", V(width / 2, .004f, .3f), new Vector2(1.2f, 1.1f), 3.2f, Palette.Paper, V(90, 0, 0), cover),
                 b.Text("Title", V(-width / 2 - .004f, thick / 2, .2f), new Vector2(1.4f, .26f), 1.6f, Palette.Paper, V(0, 90, 0))
             };
-            var authors = new[] { b.Text("Author", V(0, thick + .004f, -.75f), new Vector2(1.2f, .36f), 1.6f, Palette.PillAmber, V(90, 0, 0)) };
-            var cover = new UnityEditor.SerializedObject(b.Root.AddComponent<BookCover>());
-            Fill(cover.FindProperty("covers"), back.GetComponent<Renderer>(), front.GetComponent<Renderer>(), spine.GetComponent<Renderer>());
-            Fill(cover.FindProperty("titles"), titles);
-            Fill(cover.FindProperty("authors"), authors);
-            cover.ApplyModifiedPropertiesWithoutUndo();
-            return b;
+            var authors = new[] { b.Text("Author", V(width / 2, .004f, -.75f), new Vector2(1.2f, .36f), 1.6f, Palette.PillAmber, V(90, 0, 0), cover) };
+            var print = new UnityEditor.SerializedObject(b.Root.AddComponent<BookCover>());
+            Fill(print.FindProperty("covers"), back.GetComponent<Renderer>(), front.GetComponent<Renderer>(), spine.GetComponent<Renderer>());
+            Fill(print.FindProperty("titles"), titles);
+            Fill(print.FindProperty("authors"), authors);
+            print.ApplyModifiedPropertiesWithoutUndo();
+            return Gadget(b, GadgetKind.Cover, cover);
         }
 
         private static void Fill(UnityEditor.SerializedProperty list, params Object[] things)

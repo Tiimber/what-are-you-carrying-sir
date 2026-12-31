@@ -4,7 +4,7 @@ using Wayc.Rules;
 
 namespace Wayc.Game
 {
-    public enum DeviceKind { Laptop, Bapplephone, Slamsmug, Dummy, Panes }
+    public enum DeviceKind { Laptop, Bapplephone, Slamsmug, Dummy, Panes, Glitch, BlameBoy, DualScream, Camera }
 
     /// <summary>Something with a screen. While it is in your hand, a tap opens it, the next turns it on and the rest go to the screen.</summary>
     public sealed class Device : MonoBehaviour
@@ -17,6 +17,8 @@ namespace Wayc.Game
         [SerializeField] private float openAngle = 112;
         [Tooltip("The picture. Its mesh runs from the lower left to the upper right corner.")]
         [SerializeField] private Renderer display;
+        [Tooltip("The screen is on the underside.")]
+        [SerializeField] private bool backwards;
         [Tooltip("In pixels.")]
         [SerializeField] private Vector2 resolution = new Vector2(1240, 800);
         [SerializeField] private Collider[] touch;
@@ -33,6 +35,7 @@ namespace Wayc.Game
         public ISet<string> Deleted => deleted;
         public bool IsOpen { get; private set; }
         public bool HasLid => lid != null;
+        public bool IsBackwards => backwards;
 
         public void Fill(DiskFile disk, bool batteryIsEmpty) { Disk = disk; BatteryIsEmpty = batteryIsEmpty; }
 
@@ -60,7 +63,7 @@ namespace Wayc.Game
                 display.enabled = true;
                 return;
             }
-            if (hit.collider.transform != display.transform) return;
+            if (hit.collider.transform != display.transform) { screen.Press(); return; }
             Vector3 at = display.transform.InverseTransformPoint(hit.point);
             Bounds picture = display.localBounds;
             screen.Tap(new Vector2(Mathf.InverseLerp(picture.min.x, picture.max.x, at.x), Mathf.InverseLerp(picture.max.y, picture.min.y, at.y)));

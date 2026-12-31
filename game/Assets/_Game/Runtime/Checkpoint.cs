@@ -34,6 +34,7 @@ namespace Wayc.Game
         [SerializeField] private DeviceScreen screen;
         [SerializeField] private Transform bin;
         [SerializeField] private Surroundings surroundings;
+        [SerializeField] private Snapshot snapshot;
         [Tooltip("What to point at when talking about the lamps and the screen of the machine.")]
         [SerializeField] private Transform lamps;
         [SerializeField] private Transform monitor;
@@ -54,7 +55,7 @@ namespace Wayc.Game
         private int seed, count;
         private float turned;
         private bool atDesk, aside, again;
-        private float nextRemark, nextNotice = 45;
+        private float nextRemark, nextNotice = 45, nextGameRemark;
 
         public ShiftLog Log { get; private set; } = new ShiftLog();
         /// <summary>Nothing can be touched while the officer is looking at the TV.</summary>
@@ -86,6 +87,9 @@ namespace Wayc.Game
             screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping); };
             screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted); };
             screen.Crashed += () => { mood.Snooped(); Say(Lines.Crashed); };
+            screen.GameLost += () => { if (Time.time > nextGameRemark) Say(Lines.GameLost); nextGameRemark = Time.time + 6; };
+            screen.Sounded += sounds.Play;
+            screen.Photograph = () => { Say(Lines.Photographed); return snapshot.Take(figure.HeadPosition, view.transform.position); };
             belt.Scanned += () => Tell(Signal.Scanned);
             // What has come out of the machine is no longer on its screen.
             belt.AtDesk += _ => rig.AtMonitor = false;
@@ -233,6 +237,12 @@ namespace Wayc.Game
                 sounds.Click();
                 handling.Held.Device.Tap(hit, screen);
                 handling.Reframe();
+                return;
+            }
+            if (handling.Held != null && handling.Held.Gadget != null && hit.collider.GetComponentInParent<BagItem>() == handling.Held)
+            {
+                handling.Held.Gadget.Use(sounds);
+                if (handling.Held.Gadget.IsOn && Lines.Using(handling.Held.Inspected.Spec) is { } remark) Say(remark);
                 return;
             }
             if (handling.Held != null) PutBack();
