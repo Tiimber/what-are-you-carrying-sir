@@ -19,6 +19,27 @@ namespace Wayc.EditorTools
             hairStyle = HairStyle.Fringe, beard = BeardStyle.Full, glasses = GlassesStyle.Square, voicePitch = 1
         };
 
+        /// <summary>Has nothing to hide.</summary>
+        public static Appearance Norma => new Appearance
+        {
+            height = .95f, girth = 1.05f, headWidth = 1.05f, eyeSize = 1.12f, noseWidth = .9f, noseLength = .85f, mouthWidth = 1.15f, browThickness = .7f, alertness = .8f,
+            skin = 1, hair = 7, eyes = 3, top = 6, trousers = 9, hairStyle = HairStyle.Bun, glasses = GlassesStyle.Round, voicePitch = 1.25f
+        };
+
+        /// <summary>Has not read the signs.</summary>
+        public static Appearance Les => new Appearance
+        {
+            height = 1.06f, girth = .95f, eyeSize = .95f, noseLength = 1.15f, mouthWidth = .95f, browThickness = 1.2f, alertness = .5f,
+            skin = 5, hair = 0, eyes = 0, top = 7, trousers = 0, hairStyle = HairStyle.Curly, beard = BeardStyle.Goatee, voicePitch = .9f
+        };
+
+        /// <summary>Would like you not to look too closely.</summary>
+        public static Appearance Con => new Appearance
+        {
+            girth = 1.18f, headWidth = 1.06f, jawWidth = 1.22f, chinLength = 1.1f, eyeSize = .85f, eyeSpacing = .92f, noseWidth = 1.3f, earSize = 1.2f, browThickness = 1.6f, alertness = .6f,
+            skin = 0, hair = 0, eyes = 1, top = 4, trousers = 4, topStyle = TopStyle.Stripes, hairStyle = HairStyle.Buzz, beard = BeardStyle.Stubble, headwear = Headwear.Beanie, voicePitch = .65f
+        };
+
         public static Appearance Javier => new Appearance
         {
             girth = .92f, headWidth = .93f, jawWidth = .95f, chinLength = 1.1f, eyeSize = .92f, noseWidth = .95f, noseLength = 1.25f, mouthWidth = 1.1f,

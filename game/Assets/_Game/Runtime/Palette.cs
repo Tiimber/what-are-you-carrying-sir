@@ -17,6 +17,7 @@ namespace Wayc.Game
         public static Color Belt => Hex(0x30363F);
         public static Color Shadow => Hex(0x2A3142);
         public static Color Sign => Hex(0x5439A8);
+        public static Color TvPicture => Hex(0x24365F);
         public static Color Luggage => Hex(0xEE4035);
         public static Color LuggageLining => Hex(0x8E2A2C);
         public static Color Passenger => Hex(0xF4F1EA);
@@ -30,6 +31,11 @@ namespace Wayc.Game
         public static Color BrickGrey => Hex(0xC9C6BC);
         public static Color PeaScreen => Hex(0x8C9A3B);
         public static Color BrickButton => Hex(0x9C2458);
+        public static Color Teddy => Hex(0xB9824C);
+        public static Color TeddyLight => Hex(0xE3BE8C);
+        public static Color Banana => Hex(0xF7D038);
+        public static Color Icing => Hex(0xF5A9BC);
+        public static Color Umbrella => Hex(0x2F6E5B);
         public static Color ShirtCloth => Hex(0xA9CBE4);
         public static Color SlipperPink => Hex(0xF07BD8);
         public static Color ToyGreen => Hex(0x64D34E);

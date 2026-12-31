@@ -13,8 +13,9 @@ namespace Wayc.Game
         private const string Shown = "shown", Hidden = "hidden";
         private readonly Queue<string> messages = new Queue<string>();
         private VisualElement root, controls, hint, verdicts, bubble, announcement, report, forward, backward, passport, reportLines;
-        private Label points, passengers, itemName, bubbleText, announcementText, hintText, reportTitle, reportPoints;
-        private Button open;
+        private Label points, passengers, itemName, bubbleText, announcementText, promptText, reportTitle, reportPoints;
+        private Button open, understood;
+        private PointerArrow arrow;
         private float bubbleUntil, messageUntil, shownPoints;
         private int targetPoints;
         private Rect safeArea;
@@ -22,7 +23,7 @@ namespace Wayc.Game
         /// <summary>1 while forward is held, -1 for backward.</summary>
         public float BeltButtons { get; private set; }
 
-        public event Action OpenPressed, TrayPressed, NextPressed;
+        public event Action OpenPressed, TrayPressed, NextPressed, BreakPressed, PromptRead;
         public event Action<Verdict> VerdictPressed;
         /// <summary>A loudspeaker message has started.</summary>
         public event Action<string> Announcing;
@@ -33,7 +34,11 @@ namespace Wayc.Game
             controls = root.Q("controls"); hint = root.Q("hint"); verdicts = root.Q("verdicts"); bubble = root.Q("bubble");
             announcement = root.Q("announcement"); report = root.Q("report"); passport = root.Q("passport"); reportLines = root.Q("reportLines");
             points = root.Q<Label>("points"); passengers = root.Q<Label>("passengers"); itemName = root.Q<Label>("itemName");
-            bubbleText = root.Q<Label>("bubbleText"); announcementText = root.Q<Label>("announcementText"); hintText = root.Q<Label>("hintText");
+            bubbleText = root.Q<Label>("bubbleText"); announcementText = root.Q<Label>("announcementText"); promptText = root.Q<Label>("promptText");
+            understood = root.Q<Button>("understood");
+            arrow = root.Q<PointerArrow>("arrow");
+            understood.clicked += () => PromptRead?.Invoke();
+            root.Q<Button>("break").clicked += () => BreakPressed?.Invoke();
             reportTitle = root.Q<Label>("reportTitle"); reportPoints = root.Q<Label>("reportPoints");
             open = root.Q<Button>("open");
             open.clicked += () => OpenPressed?.Invoke();
@@ -97,11 +102,47 @@ namespace Wayc.Game
             itemName.text = text;
         }
 
-        public void ShowHint(string text)
+        /// <summary>What the supervisor has to say. Null is nothing.</summary>
+        public void ShowPrompt(Prompt prompt)
         {
-            hint.EnableInClassList(Hidden, string.IsNullOrEmpty(text));
+            hint.EnableInClassList(Hidden, prompt == null);
             hint.EnableInClassList("above-verdicts", !verdicts.ClassListContains(Hidden));
-            hintText.text = text;
+            if (prompt == null) return;
+            promptText.text = prompt.Text;
+            understood.EnableInClassList(Hidden, prompt.Until != Signal.Acknowledged);
+        }
+
+        /// <summary>Points at a button. Does nothing when it is not on the screen.</summary>
+        public void PointAt(Spot spot)
+        {
+            VisualElement target = spot switch
+            {
+                Spot.BeltForward => forward, Spot.Open => open, Spot.Ok => root.Q("ok"), Spot.Tray => root.Q("tray"),
+                Spot.Bin => root.Q("bin"), Spot.Police => root.Q("police"), _ => null
+            };
+            bool shown = target != null && target.worldBound.width > 0 && target.enabledInHierarchy;
+            arrow.PointAt(shown ? root.WorldToLocal(new Vector2(target.worldBound.center.x, target.worldBound.yMin)) : (Vector2?)null);
+        }
+
+        /// <summary>Points at something in the world.</summary>
+        public void PointAt(Vector3 place, Camera view) =>
+            arrow.PointAt(root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, place, view)));
+
+        public void Show(bool show) => root.EnableInClassList(Hidden, !show);
+
+        /// <summary>Forgets everything about the last mission.</summary>
+        public void Clear()
+        {
+            messages.Clear();
+            messageUntil = bubbleUntil = 0;
+            announcement.RemoveFromClassList(Shown);
+            shownPoints = 0;
+            ShowProgress(0, 0);
+            ShowPassport(null, null);
+            ShowItem(null);
+            ShowReport(null, null, 0, null);
+            ShowPrompt(null);
+            PointAt(Spot.Nothing);
         }
 
         public static float ReadingTime(string line) => 1.4f + line.Length * .045f;
@@ -140,12 +181,13 @@ namespace Wayc.Game
         /// <summary>Keeps the current announcement up while it is being read.</summary>
         public void HoldAnnouncement(float seconds) => messageUntil = Mathf.Max(messageUntil, Time.time + seconds);
 
-        public void ShowReport(string title, IEnumerable<string> lines, int earned)
+        public void ShowReport(string title, IEnumerable<string> lines, int earned, string button)
         {
             report.EnableInClassList(Hidden, title == null);
             if (title == null) return;
             reportTitle.text = title;
             reportPoints.text = "+" + earned.ToString("N0");
+            root.Q<Button>("next").text = button;
             reportLines.Clear();
             foreach (string line in lines)
             {

@@ -14,7 +14,7 @@ namespace Wayc.Game
         [SerializeField] private Transform load;
         [SerializeField] private Transform ribs;
         private float speed;
-        private bool empty, waiting;
+        private bool empty, waiting, scanned;
         private readonly List<float> behind = new List<float>();
 
         /// <summary>1 is forwards, -1 backwards.</summary>
@@ -28,6 +28,13 @@ namespace Wayc.Game
         public float Speed => Mathf.Abs(speed) / TopSpeed;
         public bool CanOpenBag => Position >= OpenFrom && Position <= OpenTo;
 
+        /// <summary>Stops the bag in the machine too, so that there is time to look.</summary>
+        public bool StopsInMachine { get; set; }
+
+        /// <summary>The bag is in the machine, for the first time.</summary>
+        public event Action Scanned;
+        /// <summary>The bag, or a tray when true, has come to the desk.</summary>
+        public event Action<bool> AtDesk;
         /// <summary>The last thing on the belt is gone.</summary>
         public event Action Emptied;
 
@@ -35,7 +42,7 @@ namespace Wayc.Game
         {
             load.localPosition = new Vector3(Entrance, 0, 0);
             behind.Clear();
-            waiting = false;
+            waiting = scanned = false;
             speed = 0;
             Drive = 0;
             empty = false;
@@ -48,12 +55,14 @@ namespace Wayc.Game
             tray.localPosition = new Vector3(-distance, 0, 0);
         }
 
-        private bool ReachesDesk(float before, float now)
+        private void StopAtDesk(float before, float now)
         {
-            if (before < Desk && now >= Desk) return true;
-            foreach (float distance in behind)
-                if (before - distance < Desk && now - distance >= Desk) return true;
-            return false;
+            bool bag = before < Desk && now >= Desk, tray = false;
+            foreach (float distance in behind) tray |= before - distance < Desk && now - distance >= Desk;
+            if (!bag && !tray) return;
+            waiting = true;
+            speed = 0;
+            AtDesk?.Invoke(tray);
         }
 
         private void Update()
@@ -67,7 +76,13 @@ namespace Wayc.Game
             speed = Mathf.MoveTowards(speed, wanted, 24 * Time.deltaTime);
             float before = Position, now = before + speed * Time.deltaTime;
             if (now < Start && now < before) { now = Mathf.Min(before, Start); speed = 0; }
-            if (!empty && ReachesDesk(before, now)) { waiting = true; speed = 0; }
+            if (!empty) StopAtDesk(before, now);
+            if (!scanned && now >= Machine)
+            {
+                scanned = true;
+                if (StopsInMachine) { waiting = true; speed = 0; }
+                Scanned?.Invoke();
+            }
             load.localPosition = new Vector3(now, 0, 0);
             ribs.localPosition = new Vector3(Mathf.Repeat(ribs.localPosition.x + now - before, 1.5f), 0, 0);
             if (empty || now - Tail < Exit) return;

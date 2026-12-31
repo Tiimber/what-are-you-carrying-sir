@@ -5,7 +5,7 @@ namespace Wayc.Rules
     public enum HairStyle { Bald, Buzz, Short, Quiff, SidePart, Fringe, Receding, Curly, Bob, Long, Bun }
     public enum BeardStyle { None, Stubble, Moustache, Goatee, Full }
     public enum GlassesStyle { None, Round, Square }
-    public enum TopStyle { TShirt, Shirt }
+    public enum TopStyle { TShirt, Shirt, Stripes }
     public enum Headwear { None, Cap, CapBackwards, Beanie }
 
     /// <summary>

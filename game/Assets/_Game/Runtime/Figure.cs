@@ -36,6 +36,8 @@ namespace Wayc.Game
             Color top = police ? Palette.PoliceUniform : Palette.Clothes[look.top];
             Color trousers = police ? Palette.PoliceUniform : Palette.Clothes[look.trousers] * .7f;
             trousers.a = 1;
+            bool stripes = !police && look.topStyle == TopStyle.Stripes;
+            if (stripes) trousers = top;
             float girth = look.girth;
 
             upper = parts.Pivot(transform, new Vector3(0, HipHeight, 0));
@@ -63,13 +65,34 @@ namespace Wayc.Game
                 arms[i] = parts.Pivot(upper, new Vector3(side * shoulder, ShoulderHeight - HipHeight, 0));
                 parts.Add(arms[i], Capsule(.43f * limb, 2.1f), new Vector3(0, -.75f, 0), top, .1f);
                 forearms[i] = parts.Pivot(arms[i], new Vector3(0, -1.55f, 0));
-                parts.Add(forearms[i], Capsule(.34f * limb, 1.9f), new Vector3(0, -.65f, 0), shirt ? parts.OwnMaterial(top, .1f) : skin);
+                parts.Add(forearms[i], Capsule(.34f * limb, 1.9f), new Vector3(0, -.65f, 0), shirt || stripes ? parts.OwnMaterial(top, .1f) : skin);
                 parts.Add(forearms[i], Capsule(.36f, .95f), new Vector3(0, -1.65f, 0), skin);
             }
 
+            if (stripes) AddStripes(girth);
             head = parts.Pivot(upper, new Vector3(0, HeadHeight - HipHeight, -.1f));
             BuildHead(look, skin, police);
             Update();
+        }
+
+        /// <summary>Clothes for those who are easy to find.</summary>
+        private void AddStripes(float girth)
+        {
+            void Band(Transform limb, float y, float radius, float depth = 1)
+            {
+                GameObject band = parts.Add(limb, Cylinder(radius, .34f, 26), new Vector3(0, y, 0), Palette.Shadow, .1f);
+                band.transform.localScale = new Vector3(1, 1, depth);
+            }
+            foreach (Vector2 at in new[] { new Vector2(.62f, 1.36f), new Vector2(1.36f, 1.41f), new Vector2(2.1f, 1.44f), new Vector2(2.84f, 1.42f) })
+                Band(upper, at.x, at.y * girth, .74f);
+            float width = Mathf.Lerp(1, girth, .5f);
+            for (int i = 0; i < 2; i++)
+            {
+                foreach (float y in new[] { -.35f, -1f }) Band(arms[i], y, .455f * width);
+                foreach (float y in new[] { -.25f, -.9f }) Band(forearms[i], y, .365f * width);
+                foreach (float y in new[] { -.75f, -1.4f }) Band(thighs[i], y, .585f * width);
+                foreach (float y in new[] { -.45f, -1.1f }) Band(shins[i], y, .475f * width);
+            }
         }
 
         private void AddCollarAndButtons(Color cloth, float girth)
@@ -86,7 +109,7 @@ namespace Wayc.Game
         private void BuildHead(Appearance look, Material skin, bool police)
         {
             var shape = new HeadShape(look);
-            Color hair = Palette.HairColours[look.hair], hat = police ? Palette.PoliceUniform : Palette.Clothes[(look.top + 5) % Palette.Clothes.Length];
+            Color hair = Palette.HairColours[look.hair], hat = police ? Palette.PoliceUniform : look.topStyle == TopStyle.Stripes ? Palette.Shadow : Palette.Clothes[(look.top + 5) % Palette.Clothes.Length];
             parts.Add(head, shape.Build(), Vector3.zero, skin);
             face = new Face(head, look, shape, parts, skin);
             foreach (int side in new[] { -1, 1 })

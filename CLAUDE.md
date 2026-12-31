@@ -54,6 +54,17 @@ Local protocol: weapons go to the police. Replicas and toys are banned too, but
 are only binned. So are liquids over 100 ml. Laptops must be scanned alone in a
 tray, which goes back to the start and passes the machine again by itself. Nail clippers are fine, however suspicious they look.
 
+## Menus, missions and prompts
+
+- All menus are on a TV that hangs in the checkpoint and is always at least partly
+  in view (`Tv`, `TvMenu`). A mission is set up while the TV fills the view, then the
+  camera backs away to the desk. A break moves back to the TV and stops time.
+- A `MissionDefinition` says who comes. The tutorial has three fixed passengers: one
+  with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
+  passenger who is handled wrongly there comes again.
+- Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to
+  `Introductions` when a mission brings something new: it is shown once per player.
+
 ## Tone
 
 "A humorous take on the job of a security officer by the x-ray machines."

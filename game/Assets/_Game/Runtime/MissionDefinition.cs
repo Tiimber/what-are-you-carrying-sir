@@ -1,0 +1,25 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Wayc.Game
+{
+    /// <summary>A stretch of work: who comes, and whether it is for real.</summary>
+    [CreateAssetMenu(menuName = "Wayc/Mission")]
+    public sealed class MissionDefinition : ScriptableObject
+    {
+        [SerializeField] private string displayName;
+        [Tooltip("Who comes, in order.")]
+        [SerializeField] private PassengerDefinition[] cast;
+        [Tooltip("The same seed gives the same people and bags. 0 is different every time.")]
+        [SerializeField] private int seed;
+        [Tooltip("Ends after the last passenger. A passenger who was handled wrongly comes again.")]
+        [SerializeField] private bool tutorial;
+
+        public string DisplayName => displayName;
+        public IReadOnlyList<PassengerDefinition> Cast => cast;
+        public int Seed => seed;
+        public bool IsTutorial => tutorial;
+        public IEnumerable<ItemDefinition> AllItems => cast.SelectMany(c => c.AllItems);
+    }
+}

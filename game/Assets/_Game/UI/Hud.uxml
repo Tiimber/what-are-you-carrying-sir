@@ -1,4 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:game="Wayc.Game">
   <ui:Style src="Hud.uss" />
   <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
     <ui:VisualElement class="top" picking-mode="Ignore">
@@ -6,6 +6,7 @@
         <ui:Label name="airport" class="small" />
         <ui:Label name="points" class="points heavy" text="0" />
         <ui:Label name="passengers" class="small" />
+        <ui:Button name="break" class="break heavy" text="Break" />
       </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="middle" picking-mode="Ignore" />
@@ -35,7 +36,11 @@
         </ui:VisualElement>
       </ui:Button>
     <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
-      <ui:Label name="hintText" class="hint-text" picking-mode="Ignore" />
+      <ui:VisualElement class="prompt">
+        <ui:Label class="prompt-from heavy" text="SUPERVISOR" picking-mode="Ignore" />
+        <ui:Label name="promptText" class="prompt-text" picking-mode="Ignore" />
+        <ui:Button name="understood" class="understood heavy" text="Understood" />
+      </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="verdicts" class="verdicts hidden" picking-mode="Ignore">
       <ui:Label name="itemName" class="card item-name heavy" picking-mode="Ignore" />
@@ -72,5 +77,6 @@
         <ui:Button name="next" class="button primary heavy" text="Next, please" />
       </ui:VisualElement>
     </ui:VisualElement>
+    <game:PointerArrow name="arrow" />
   </ui:VisualElement>
 </ui:UXML>

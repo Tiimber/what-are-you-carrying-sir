@@ -14,11 +14,10 @@ namespace Wayc.Game
         private static readonly Vector3 Door = new Vector3(-19, Floor, 5.2f), DropOff = new Vector3(Belt.Start, Floor, 5.2f),
             Desk = new Vector3(Belt.Desk, Floor, 5.2f), Gate = new Vector3(19, Floor, 5.2f);
 
+        private const string KnownTopics = "Known topics";
+
         [SerializeField] private AirportDefinition airport;
-        [Tooltip("Who comes, in order, over and over again.")]
-        [SerializeField] private PassengerDefinition[] cast;
         [SerializeField] private Book[] kioskBooks;
-        [SerializeField] private int seed = 133713370;
         [Header("Prefabs")]
         [SerializeField] private Figure figurePrefab;
         [SerializeField] private Bag bagPrefab;
@@ -33,55 +32,123 @@ namespace Wayc.Game
         [SerializeField] private Sounds sounds;
         [SerializeField] private XRayScanner scanner;
         [SerializeField] private Transform bin;
+        [Tooltip("What to point at when talking about the lamps and the screen of the machine.")]
+        [SerializeField] private Transform lamps;
+        [SerializeField] private Transform monitor;
 
-        private readonly ShiftLog log = new ShiftLog();
+        private MissionDefinition mission;
+        private Guide guide;
         private readonly List<Tray> trays = new List<Tray>();
         private readonly List<string> consequences = new List<string>();
         private Phase phase;
         private Person person;
         private Mood mood;
-        private Figure figure;
+        private Figure figure, officer;
         private Bag bag;
         private Inspection inspection;
         private InspectionResult result;
         private Tray heldFrom;
         private Camera view;
-        private int count;
-        private bool atDesk;
+        private int seed, count;
+        private float turned;
+        private bool atDesk, again;
         private float nextRemark, nextNotice = 45;
 
-        /// <summary>For looking at one situation again: starts over with another seed.</summary>
-        public int Seed { get => seed; set { seed = value; count = 0; } }
+        public ShiftLog Log { get; private set; } = new ShiftLog();
+        /// <summary>Nothing can be touched while the officer is looking at the TV.</summary>
+        public bool Paused { get; set; } = true;
+
+        public event System.Action BreakWanted, MissionOver, ScoreChanged;
 
         private void Start()
         {
             view = rig.GetComponent<Camera>();
             hud.ShowAirport(airport);
-            hud.ShowProgress(0, 0);
             hud.OpenPressed += ToggleBag;
             hud.VerdictPressed += Judge;
             hud.TrayPressed += UseTray;
             hud.NextPressed += Next;
             hud.Announcing += text => hud.HoldAnnouncement(sounds.Announce(text));
             pointer.OpenPressed += ToggleBag;
-            pointer.BackPressed += PutBack;
+            pointer.BackPressed += Back;
             pointer.Tapped += Tap;
-            pointer.Dragged += handling.Turn;
-            pointer.FilterPressed += material => { scanner.SetVisible(material, !scanner.IsVisible(material)); sounds.Click(); };
+            pointer.Dragged += Turn;
+            pointer.FilterPressed += Filter;
+            scanner.VisibilityChanged += (_, _) => Tell(Signal.Filtered);
+            hud.PromptRead += () => guide?.Acknowledge();
+            pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
             belt.Emptied += Leave;
-            log.Happened += Tell;
+            belt.Scanned += () => Tell(Signal.Scanned);
+            belt.AtDesk += tray => Tell(tray ? Signal.TrayAtDesk : Signal.AtDesk);
+        }
+
+        /// <summary>Gets everything ready for a mission. The first passenger comes with <see cref="Next"/>.</summary>
+        public void Load(MissionDefinition what)
+        {
+            Clear();
+            mission = what;
+            seed = what.Seed != 0 ? what.Seed : Random.Range(1, int.MaxValue);
+            Log = new ShiftLog();
+            Log.Happened += Tell;
+            string known = PlayerPrefs.GetString(KnownTopics);
+            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Lessons.Introductions, known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
+            guide.Learned += topic =>
+            {
+                string before = PlayerPrefs.GetString(KnownTopics);
+                PlayerPrefs.SetString(KnownTopics, before.Length == 0 ? topic : before + "," + topic);
+            };
+            belt.StopsInMachine = what.IsTutorial;
+            ShowEverything();
+            nextNotice = Time.time + 45;
             hud.Announce(string.Format(Lines.Announcements[0], airport.DisplayName));
-            Next();
+        }
+
+        private void Tell(Signal signal, ItemSpec item = null)
+        {
+            if (inspection != null) guide?.Tell(signal, count - 1, item);
+        }
+
+        private void ShowEverything()
+        {
+            foreach (XRayMaterial material in System.Enum.GetValues(typeof(XRayMaterial))) scanner.SetVisible(material, true);
+        }
+
+        private void Filter(XRayMaterial material)
+        {
+            if (Paused) return;
+            scanner.SetVisible(material, !scanner.IsVisible(material));
+            sounds.Click();
+        }
+
+        private void Turn(Vector2 drag)
+        {
+            if (Paused || handling.Held == null) return;
+            handling.Turn(drag);
+            float before = turned;
+            turned += drag.magnitude;
+            if (before < .2f && turned >= .2f) Tell(Signal.LookedAt, handling.Held.Inspected.Spec);
+        }
+
+        private void Back()
+        {
+            if (Paused) return;
+            if (handling.Held != null) PutBack();
+            else BreakWanted?.Invoke();
         }
 
         public void Next()
         {
-            if (phase != Phase.Report && count > 0) return;
-            hud.ShowReport(null, null, 0);
-            Clear();
+            if (Paused || mission == null || phase != Phase.Report && count > 0) return;
+            if (!again && mission.IsTutorial && count == mission.Cast.Count) { MissionOver?.Invoke(); return; }
+            hud.ShowReport(null, null, 0, null);
+            RemovePassenger();
+            if (again) guide.Repeat(--count);
+            again = false;
+            // Otherwise the supervisor talks about things that a lamp has been hiding since the last bag.
+            if (mission.IsTutorial) ShowEverything();
             // Mixing with a large odd number keeps neighbouring passengers from resembling each other.
             var random = new SeededRandom(unchecked(seed + count * 7919));
-            PassengerDefinition definition = cast[count++ % cast.Length];
+            PassengerDefinition definition = mission.Cast[count++ % mission.Cast.Count];
             person = definition.CreatePerson(random);
             mood = new Mood(random.Range(-.1f, .4f));
             belt.Restart();
@@ -97,12 +164,28 @@ namespace Wayc.Game
             {
                 phase = Phase.Checking;
                 Say(Lines.Greeting);
+                Tell(Signal.Arrived);
                 nextRemark = Time.time + 14;
             });
         }
 
-        private void Clear()
+        /// <summary>Empties the checkpoint and forgets the mission.</summary>
+        public void Clear()
         {
+            RemovePassenger();
+            mission = null;
+            guide = null;
+            inspection = null;
+            again = false;
+            count = 0;
+            phase = Phase.Arriving;
+            hud.Clear();
+        }
+
+        private void RemovePassenger()
+        {
+            if (handling.Held != null) Destroy(handling.Release().gameObject);
+            if (officer != null) Destroy(officer.gameObject);
             if (figure != null) Destroy(figure.gameObject);
             if (bag != null) Destroy(bag.gameObject);
             foreach (Tray tray in trays) Destroy(tray.gameObject);
@@ -111,17 +194,20 @@ namespace Wayc.Game
 
         public void ToggleBag()
         {
-            if (phase != Phase.Checking || handling.Held != null || (!bag.IsOpen && !belt.CanOpenBag)) return;
+            if (Paused || phase != Phase.Checking || handling.Held != null || (!bag.IsOpen && !belt.CanOpenBag)) return;
             bag.SetOpen(!bag.IsOpen);
             sounds.Click();
             if (!bag.IsOpen) return;
             mood.BagOpened();
+            Tell(Signal.Opened);
         }
 
         private void Tap(Vector2 screenPosition)
         {
+            if (Paused) return;
             if (!Physics.Raycast(view.ScreenPointToRay(screenPosition), out RaycastHit hit, 100)) { PutBack(); return; }
             if (hit.collider.GetComponentInParent<LampButton>() is { } lamp) { lamp.Toggle(); sounds.Click(); return; }
+            if (handling.Held == null && hit.collider.GetComponentInParent<Tv>() != null) { BreakWanted?.Invoke(); return; }
             if (phase != Phase.Checking) return;
             if (handling.Held != null) PutBack();
             else if (hit.collider.GetComponentInParent<BagItem>() is { } item) PickUp(item);
@@ -135,10 +221,12 @@ namespace Wayc.Game
             if (heldFrom != null) heldFrom.Release();
             else bag.TakeOut(item);
             handling.PickUp(item);
+            turned = 0;
             sounds.Click();
             mood.Picked(item.Inspected.Spec);
             hud.ShowItem(item.Cover != null ? $"\"{item.Cover.Book.title}\" by {item.Cover.Book.author}" : item.Definition.DisplayName);
             Say(Lines.About(item.Inspected.Spec));
+            Tell(Signal.Picked, item.Inspected.Spec);
         }
 
         /// <summary>Puts the held item back where it was, without deciding anything.</summary>
@@ -156,6 +244,7 @@ namespace Wayc.Game
         {
             if (handling.Held == null) return;
             BagItem item = handling.Release();
+            Tell(Signal.LookedAt, item.Inspected.Spec);
             hud.ShowItem(null);
             inspection.Judge(item.Inspected, verdict);
             mood.Judged(item.Inspected.Spec, verdict);
@@ -177,6 +266,7 @@ namespace Wayc.Game
                     CallPolice();
                     break;
             }
+            Tell(verdict == Verdict.Ok ? Signal.Approved : verdict == Verdict.Bin ? Signal.Binned : Signal.Police, item.Inspected.Spec);
         }
 
         public void UseTray()
@@ -198,6 +288,7 @@ namespace Wayc.Game
             tray.Hold(item);
             sounds.Click();
             Say(Lines.Tray);
+            Tell(Signal.SentToTray, item.Inspected.Spec);
         }
 
         private void CallPolice()
@@ -207,7 +298,7 @@ namespace Wayc.Game
             sounds.Alarm();
             figure.HandsUp = true;
             Say(Lines.Police);
-            Figure officer = Instantiate(figurePrefab, Gate, Quaternion.identity);
+            officer = Instantiate(figurePrefab, Gate, Quaternion.identity);
             officer.Build(Appearance.Random(new SeededRandom(seed + count)), true);
             officer.Interest = figure.transform;
             officer.WalkTo(Desk + new Vector3(3.6f, 0, 0), () =>
@@ -230,20 +321,24 @@ namespace Wayc.Game
         {
             consequences.Clear();
             result = inspection.Finish();
-            log.Add(result);
-            hud.ShowProgress(log.Points, log.Passengers);
+            Log.Add(result);
+            hud.ShowProgress(Log.Points, Log.Passengers);
+            ScoreChanged?.Invoke();
+            Tell(Signal.Left);
+            again = mission.IsTutorial && result.Mistakes.Count > 0;
             hud.ShowPassport(null, null);
             phase = Phase.Report;
             if (result.Mistakes.Count == 0) sounds.Good(); else sounds.Bad();
             string title = result.Mistakes.Count == 0 ? $"{person.Name}: by the book" : $"{person.Name}: {result.Mistakes.Count} for the report";
             if (consequences.Count == 0) consequences.Add(inspection.PoliceCalled ? "The police say thank you. They never do that." : "Nothing happened. That is the job.");
-            hud.ShowReport(title, consequences, result.Points);
+            hud.ShowReport(title, consequences, result.Points,
+                again ? "Try that again" : mission.IsTutorial && count == mission.Cast.Count ? "Finish" : "Next, please");
         }
 
         private void Tell(Consequence consequence)
         {
             ItemSpec item = consequence.Mistake.Item;
-            string name = cast.SelectMany(c => c.AllItems).First(i => i.Spec == item).DisplayName;
+            string name = mission.AllItems.First(i => i.Spec == item).DisplayName;
             if (consequence.IsAnnounced)
             {
                 hud.Announce(Lines.Announcement(item.Threat, consequence.Severity));
@@ -263,17 +358,19 @@ namespace Wayc.Game
 
         private void Update()
         {
-            bool checking = phase == Phase.Checking, holding = handling.Held != null;
+            bool checking = !Paused && phase == Phase.Checking, holding = handling.Held != null;
             float wanted = checking && !holding ? Mathf.Clamp(hud.BeltButtons + pointer.BeltKeys, -1, 1) : 0;
             if (wanted != 0 && bag.IsOpen) bag.SetOpen(false);
             // Whoever has left takes the bag along.
-            belt.Drive = phase >= Phase.Leaving && !inspection.PoliceCalled ? 1 : wanted;
+            belt.Drive = phase >= Phase.Leaving && inspection != null && !inspection.PoliceCalled ? 1 : wanted;
             sounds.Hum(belt.Speed);
 
             rig.LookIntoBag = holding || (bag != null && bag.IsOpen);
             hud.MakeRoomForBag(rig.LookIntoBag);
             hud.ShowControls(checking && !holding, belt.CanOpenBag, bag != null && bag.IsOpen);
-            hud.ShowHint(checking ? Hint(holding) : null);
+            Prompt prompt = phase == Phase.Checking || phase == Phase.Leaving ? guide?.Current : null;
+            hud.ShowPrompt(prompt);
+            PointAt(prompt);
 
             if (checking)
             {
@@ -283,7 +380,7 @@ namespace Wayc.Game
                 if (Time.time > nextRemark && !holding) Say(Lines.Waiting);
             }
             if (figure != null) figure.Mood = mood.Value;
-            if (Time.time > nextNotice)
+            if (mission != null && Time.time > nextNotice)
             {
                 nextNotice = Time.time + 70;
                 hud.Announce(Lines.Announcements[Random.Range(1, Lines.Announcements.Length)]);
@@ -295,16 +392,22 @@ namespace Wayc.Game
             if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view);
         }
 
-        /// <summary>Explains the job to the first two passengers' officer, then keeps quiet.</summary>
-        private string Hint(bool holding)
+        private void PointAt(Prompt prompt)
         {
-            if (count > 2) return null;
-            if (holding) return "Drag to turn it. Tap beside it to put it back.";
-            if (bag.IsOpen) return "Tap an item to pick it up. Drag to turn it around.";
-            if (trays.Count > 0) return "Run the belt forward to scan the tray by itself. Everything leaves on the right.";
-            if (belt.CanOpenBag) return "Tap the bag to open it, or run the belt forward to let them go.";
-            return belt.Position > Belt.Machine - 5 ? "Tap the lamps to filter materials. Bags are opened after the machine."
-                : "Hold » to run the bag through the X-ray.";
+            Spot spot = prompt?.Spot ?? Spot.Nothing;
+            // Whatever is in the bag cannot be reached until it is open.
+            bool atBag = spot == Spot.Bag || spot == Spot.Item;
+            if (atBag && !bag.IsOpen && trays.Count == 0) spot = Spot.Open;
+            Transform target = spot switch
+            {
+                Spot.Lamps => lamps,
+                Spot.Monitor => monitor,
+                Spot.Bag => bag.transform,
+                Spot.Item when handling.Held == null => belt.Load.GetComponentsInChildren<BagItem>().FirstOrDefault(i => Guide.IsAbout(i.Inspected.Spec, prompt.Item))?.transform,
+                _ => null
+            };
+            if (target != null) hud.PointAt(spot == Spot.Monitor ? target.TransformPoint(0, .5f, 0) : target.position, view);
+            else hud.PointAt(spot);
         }
     }
 }

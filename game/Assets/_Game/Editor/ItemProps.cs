@@ -11,7 +11,7 @@ namespace Wayc.EditorTools
     /// Placeholder items. One unit is a decimetre. Everything lies the way it would in a bag, resting on y = 0.
     /// What matters most is that each one has a silhouette and insides you can learn to recognise in the X-ray.
     /// </summary>
-    internal static class ItemProps
+    internal static partial class ItemProps
     {
         private static Vector2 P(float x, float y) => new Vector2(x, y);
         private static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
@@ -245,9 +245,9 @@ namespace Wayc.EditorTools
             return b;
         }
 
-        public static PropBuilder Pistol()
+        public static PropBuilder Pistol(string name = "Pistol")
         {
-            var b = new PropBuilder("Pistol");
+            var b = new PropBuilder(name);
             const float y = .16f;
             b.Add(RoundedBox(1.9f, .27f, .34f, .04f), V(-.05f, y, .5f), Palette.Gunmetal, smoothness: .55f, metallic: .7f).XRay(Metal, 1.1f);
             b.Add(Extrude(.22f, P(-.85f, .36f), P(.9f, .36f), P(.98f, .2f), P(.8f, .02f), P(.98f, -.7f), P(.5f, -.72f), P(.32f, .1f), P(-.85f, .16f)),

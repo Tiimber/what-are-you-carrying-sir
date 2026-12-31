@@ -73,6 +73,13 @@ namespace Wayc.Game
             return clip.length + 1.1f;
         }
 
+        /// <summary>Everything but the clicks, which menus need too.</summary>
+        public void Pause(bool pause)
+        {
+            foreach (AudioSource source in new[] { voice, loudspeaker, belt })
+                if (pause) source.Pause(); else source.UnPause();
+        }
+
         /// <param name="speed">0 is still, 1 is full speed.</param>
         public void Hum(float speed)
         {

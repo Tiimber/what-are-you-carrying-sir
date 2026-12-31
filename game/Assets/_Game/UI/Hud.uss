@@ -103,11 +103,37 @@
 .verdict-title { font-size: 26px; -unity-text-align: middle-center; }
 .verdict-hint { font-size: 14px; -unity-text-align: middle-center; opacity: 0.9; }
 
-.hint { position: absolute; left: 0; right: 0; bottom: 34px; align-items: center; }
+.hint { position: absolute; left: 0; right: 0; bottom: 20px; align-items: center; }
 .hint.beside-passport { left: 715px; right: 215px; }
-.hint.beside-passport .hint-text { max-width: 100%; }
+.hint.beside-passport .prompt {
+    background-color: rgb(251, 250, 245);
+    border-radius: 16px;
+    border-left-width: 10px;
+    border-color: rgb(84, 57, 168);
+    padding: 12px 18px;
+    max-width: 660px;
+}
+.prompt-from { font-size: 14px; color: rgb(84, 57, 168); }
+.prompt-text { font-size: 20px; white-space: normal; }
+.understood { align-self: flex-end; min-height: 48px; min-width: 150px; margin: 8px 0 0 0; font-size: 18px; color: rgb(251, 250, 245); background-color: rgb(84, 57, 168); border-radius: 12px; border-width: 0 0 4px 0; border-color: rgba(0, 0, 0, 0.28); }
+.understood:active { translate: 0 2px; }
+.break { margin: 10px 0 0 0; min-height: 48px; font-size: 18px; color: rgb(42, 49, 66); background-color: rgb(220, 224, 232); border-radius: 12px; border-width: 0 0 4px 0; border-color: rgba(0, 0, 0, 0.2); }
+.break:active { translate: 0 2px; }
 .hint.above-verdicts { bottom: 205px; }
-.hint-text { background-color: rgba(42, 49, 66, 0.82); color: white; border-radius: 12px; padding: 8px 18px; font-size: 19px; max-width: 46%; white-space: normal; -unity-text-align: middle-center; }
+.prompt {
+    background-color: rgb(251, 250, 245);
+    border-radius: 16px;
+    border-left-width: 10px;
+    border-color: rgb(84, 57, 168);
+    padding: 12px 18px;
+    max-width: 660px;
+}
+.prompt-from { font-size: 14px; color: rgb(84, 57, 168); }
+.prompt-text { font-size: 20px; white-space: normal; }
+.understood { align-self: flex-end; min-height: 48px; min-width: 150px; margin: 8px 0 0 0; font-size: 18px; color: rgb(251, 250, 245); background-color: rgb(84, 57, 168); border-radius: 12px; border-width: 0 0 4px 0; border-color: rgba(0, 0, 0, 0.28); }
+.understood:active { translate: 0 2px; }
+.break { margin: 10px 0 0 0; min-height: 48px; font-size: 18px; color: rgb(42, 49, 66); background-color: rgb(220, 224, 232); border-radius: 12px; border-width: 0 0 4px 0; border-color: rgba(0, 0, 0, 0.2); }
+.break:active { translate: 0 2px; }
 
 .report-place { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
 .report { width: 620px; padding: 28px; align-items: stretch; }
