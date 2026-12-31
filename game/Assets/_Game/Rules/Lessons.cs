@@ -15,7 +15,8 @@ namespace Wayc.Rules
                 new Prompt("This is Norma. She looks harmless, but so did the last one. Hold the forward button to run her bag into the machine.", Signal.Scanned, Spot.BeltForward)),
             new Lesson(Signal.Scanned, 0, null, "materials",
                 new Prompt("On the screen, blue is metal, orange is organic and green is liquid. Everything else is pale.", Signal.Acknowledged, Spot.Monitor),
-                new Prompt("Too much on top of each other? Tap a lamp, or press 1 to 4, to hide a material. The same again brings it back.", Signal.Filtered, Spot.Lamps),
+                new Prompt("Too much on top of each other? Tap a lamp, or press 1 to 4, to hide a material. 0 brings everything back.", Signal.Filtered, Spot.Lamps),
+                new Prompt("For a closer look, tap the screen or press Z. The same again takes you back.", Signal.Zoomed, Spot.Monitor),
                 new Prompt("Nothing wrong in there. Run the belt on. It stops by itself at your desk.", Signal.AtDesk, Spot.BeltForward)),
             new Lesson(Signal.AtDesk, 0, null, "desk",
                 new Prompt("Let us have a look anyway. It is what we are paid for. Open the bag.", Signal.Opened, Spot.Open)),
@@ -61,7 +62,8 @@ namespace Wayc.Rules
         public static readonly IReadOnlyList<Lesson> Introductions = new[]
         {
             new Lesson(Signal.Arrived, null, null, "belt", new Prompt("Hold the forward button to run the bag through the X-ray.", Signal.Scanned, Spot.BeltForward)),
-            new Lesson(Signal.Scanned, null, null, "materials", new Prompt("Blue is metal, orange is organic, green is liquid. Tap a lamp, or press 1 to 4, to hide one.", Signal.Acknowledged, Spot.Lamps)),
+            new Lesson(Signal.Scanned, null, null, "materials", new Prompt("Blue is metal, orange is organic, green is liquid. Tap a lamp, or press 1 to 4, to hide one. 0 brings all back.", Signal.Acknowledged, Spot.Lamps),
+                new Prompt("For a closer look, tap the screen or press Z. The same again takes you back.", Signal.Acknowledged, Spot.Monitor)),
             new Lesson(Signal.AtDesk, null, null, "desk", new Prompt("Open the bag to check it by hand, or run the belt forward to let them go.", Signal.Opened, Spot.Open)),
             new Lesson(Signal.Opened, null, null, "opening", new Prompt("Tap an item to pick it up. Drag to turn it around. Tap beside it to put it back.", Signal.Picked, Spot.Bag)),
             new Lesson(Signal.Picked, null, "laptop", "laptop", new Prompt("Your first laptop. It has to be scanned alone: press Tray, and run the belt until it comes back.", Signal.Acknowledged, Spot.Tray)),

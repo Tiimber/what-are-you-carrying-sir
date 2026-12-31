@@ -127,6 +127,9 @@ namespace Wayc.Game
         public void PointAt(Vector3 place, Camera view) =>
             arrow.PointAt(root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, place, view)));
 
+        /// <summary>Clears the view of the X-ray picture.</summary>
+        public void MakeRoomForMonitor(bool close) => root.EnableInClassList("reading", close);
+
         public void Show(bool show) => root.EnableInClassList(Hidden, !show);
 
         /// <summary>Forgets everything about the last mission.</summary>

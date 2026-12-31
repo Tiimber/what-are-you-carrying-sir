@@ -19,7 +19,7 @@ namespace Wayc.Game
         public event Action<Vector2> Tapped;
         /// <summary>Movement as a part of the screen's height.</summary>
         public event Action<Vector2> Dragged;
-        public event Action OpenPressed, BackPressed, ContinuePressed;
+        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed;
         public event Action<XRayMaterial> FilterPressed;
 
         public float BeltKeys => belt.ReadValue<float>();
@@ -33,6 +33,8 @@ namespace Wayc.Game
             map.FindAction("Open", true).performed += _ => OpenPressed?.Invoke();
             map.FindAction("Back", true).performed += _ => BackPressed?.Invoke();
             map.FindAction("Continue", true).performed += _ => ContinuePressed?.Invoke();
+            map.FindAction("Show all", true).performed += _ => ShowAllPressed?.Invoke();
+            map.FindAction("Zoom", true).performed += _ => ZoomPressed?.Invoke();
             foreach (XRayMaterial material in Enum.GetValues(typeof(XRayMaterial)))
                 map.FindAction("Filter " + material, true).performed += _ => FilterPressed?.Invoke(material);
         }

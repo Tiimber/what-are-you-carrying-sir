@@ -35,7 +35,7 @@ namespace Wayc.Tests
             Guide guide = Tutorial();
             var steps = new (Signal signal, int passenger, ItemSpec item)[]
             {
-                (Signal.Arrived, 0, null), (Signal.Scanned, 0, null), (Signal.Filtered, 0, null), (Signal.AtDesk, 0, null), (Signal.Opened, 0, null),
+                (Signal.Arrived, 0, null), (Signal.Scanned, 0, null), (Signal.Filtered, 0, null), (Signal.Zoomed, 0, null), (Signal.AtDesk, 0, null), (Signal.Opened, 0, null),
                 (Signal.Picked, 0, Shirt), (Signal.LookedAt, 0, Shirt), (Signal.Approved, 0, Shirt), (Signal.Left, 0, null),
                 (Signal.Arrived, 1, null), (Signal.Scanned, 1, null), (Signal.Opened, 1, null), (Signal.Picked, 1, Laptop), (Signal.SentToTray, 1, Laptop),
                 (Signal.Picked, 1, Water), (Signal.Binned, 1, Water), (Signal.TrayAtDesk, 1, null), (Signal.Approved, 1, Laptop), (Signal.Left, 1, null),

@@ -275,6 +275,12 @@ namespace Wayc.EditorTools
                 b.Add(Cylinder(.27f, .2f, 32), at + V(0, 0, -.05f), lamps[i], V(90, 0, 0), .8f, 0, .9f).name = "Lamp " + (XRayMaterial)i;
                 b.Text((i + 1).ToString(), at + V(0, 0, -.17f), new Vector2(.4f, .4f), 3.2f, Palette.Shadow);
             }
+            Transform all = b.Pivot("Show all", V(3.95f, .42f, front - .08f));
+            b.Add(RoundedBox(1.02f, .5f, .12f, .05f), Vector3.zero, Palette.MachineTrim, default, .6f, .5f, parent: all);
+            Transform cap = new GameObject("Cap").transform;
+            cap.SetParent(all, false);
+            b.Add(RoundedBox(.88f, .38f, .16f, .06f), V(0, 0, -.06f), Palette.Paper, smoothness: .6f, parent: cap);
+            b.Text("0 ALL", V(0, 0, -.15f), new Vector2(.8f, .3f), 2.4f, Palette.Shadow, parent: cap);
             b.Add(Cylinder(.28f, .24f, 24), V(3.6f, height + .5f, 0), Palette.MachineTrim, smoothness: .5f);
             b.Add(Capsule(.22f, .7f), V(3.6f, height + .8f, 0), Palette.ToyOrange, smoothness: .8f, glow: .5f);
             return b.Save(PrefabFolder);
@@ -408,6 +414,11 @@ namespace Wayc.EditorTools
             Set(scanner, ("thicknessShader", Shader.Find("Hidden/Wayc/XRayThickness")), ("monitor", monitor.GetComponent<Renderer>()),
                 ("contents", belt.transform.Find("Load")), ("area", monitorSize));
 
+            Transform showAll = machine.transform.Find("Show all");
+            showAll.gameObject.AddComponent<BoxCollider>().size = V(1.2f, .8f, .6f);
+            Set(showAll.gameObject.AddComponent<ShowAllButton>(), ("scanner", scanner), ("cap", showAll.Find("Cap")));
+            monitor.AddComponent<BoxCollider>().size = V(1, 1, .1f);
+
             Color[] colours = { Palette.MetalLamp, Palette.OrganicLamp, Palette.LiquidLamp, Palette.OtherLamp };
             for (int i = 0; i < colours.Length; i++)
             {
@@ -429,7 +440,7 @@ namespace Wayc.EditorTools
             hand.SetParent(camera.transform, false);
             hand.localPosition = V(-.95f, .15f, 7.5f);
             var rig = camera.gameObject.AddComponent<CameraRig>();
-            Set(rig, ("hand", hand));
+            Set(rig, ("hand", hand), ("monitor", monitor.transform));
 
             var figure = FigurePrefab().GetComponent<Figure>();
             var booth = new GameObject("Photo booth").AddComponent<PassportPhoto>();

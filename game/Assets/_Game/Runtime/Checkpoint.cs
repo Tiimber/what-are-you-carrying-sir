@@ -74,11 +74,15 @@ namespace Wayc.Game
             pointer.Tapped += Tap;
             pointer.Dragged += Turn;
             pointer.FilterPressed += Filter;
+            pointer.ShowAllPressed += () => { if (!Paused) { scanner.ShowAll(); sounds.Click(); } };
+            pointer.ZoomPressed += Zoom;
             scanner.VisibilityChanged += (_, _) => Tell(Signal.Filtered);
             hud.PromptRead += () => guide?.Acknowledge();
             pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
             belt.Emptied += Leave;
             belt.Scanned += () => Tell(Signal.Scanned);
+            // What has come out of the machine is no longer on its screen.
+            belt.AtDesk += _ => rig.AtMonitor = false;
             belt.AtDesk += tray => Tell(tray ? Signal.TrayAtDesk : Signal.AtDesk);
         }
 
@@ -98,7 +102,7 @@ namespace Wayc.Game
                 PlayerPrefs.SetString(KnownTopics, before.Length == 0 ? topic : before + "," + topic);
             };
             belt.StopsInMachine = what.IsTutorial;
-            ShowEverything();
+            scanner.ShowAll();
             nextNotice = Time.time + 45;
             hud.Announce(string.Format(Lines.Announcements[0], airport.DisplayName));
         }
@@ -108,9 +112,13 @@ namespace Wayc.Game
             if (inspection != null) guide?.Tell(signal, count - 1, item);
         }
 
-        private void ShowEverything()
+        /// <summary>Goes up to the X-ray picture, or back again.</summary>
+        public void Zoom()
         {
-            foreach (XRayMaterial material in System.Enum.GetValues(typeof(XRayMaterial))) scanner.SetVisible(material, true);
+            if (Paused || mission == null || rig.LookIntoBag) return;
+            rig.AtMonitor = !rig.AtMonitor;
+            sounds.Click();
+            if (rig.AtMonitor) Tell(Signal.Zoomed);
         }
 
         private void Filter(XRayMaterial material)
@@ -133,6 +141,7 @@ namespace Wayc.Game
         {
             if (Paused) return;
             if (handling.Held != null) PutBack();
+            else if (rig.AtMonitor) Zoom();
             else BreakWanted?.Invoke();
         }
 
@@ -145,7 +154,7 @@ namespace Wayc.Game
             if (again) guide.Repeat(--count);
             again = false;
             // Otherwise the supervisor talks about things that a lamp has been hiding since the last bag.
-            if (mission.IsTutorial) ShowEverything();
+            if (mission.IsTutorial) scanner.ShowAll();
             // Mixing with a large odd number keeps neighbouring passengers from resembling each other.
             var random = new SeededRandom(unchecked(seed + count * 7919));
             PassengerDefinition definition = mission.Cast[count++ % mission.Cast.Count];
@@ -207,6 +216,8 @@ namespace Wayc.Game
             if (Paused) return;
             if (!Physics.Raycast(view.ScreenPointToRay(screenPosition), out RaycastHit hit, 100)) { PutBack(); return; }
             if (hit.collider.GetComponentInParent<LampButton>() is { } lamp) { lamp.Toggle(); sounds.Click(); return; }
+            if (hit.collider.GetComponentInParent<ShowAllButton>() is { } all) { all.Press(); sounds.Click(); return; }
+            if (handling.Held == null && !rig.LookIntoBag && hit.transform == monitor) { Zoom(); return; }
             if (handling.Held == null && hit.collider.GetComponentInParent<Tv>() != null) { BreakWanted?.Invoke(); return; }
             if (phase != Phase.Checking) return;
             if (handling.Held != null) PutBack();
@@ -366,7 +377,9 @@ namespace Wayc.Game
             sounds.Hum(belt.Speed);
 
             rig.LookIntoBag = holding || (bag != null && bag.IsOpen);
+            if (rig.LookIntoBag || phase == Phase.Report || mission == null) rig.AtMonitor = false;
             hud.MakeRoomForBag(rig.LookIntoBag);
+            hud.MakeRoomForMonitor(rig.AtMonitor);
             hud.ShowControls(checking && !holding, belt.CanOpenBag, bag != null && bag.IsOpen);
             Prompt prompt = phase == Phase.Checking || phase == Phase.Leaving ? guide?.Current : null;
             hud.ShowPrompt(prompt);

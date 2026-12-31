@@ -44,6 +44,11 @@ namespace Wayc.Game
             VisibilityChanged?.Invoke(material, show);
         }
 
+        public void ShowAll()
+        {
+            for (int i = 0; i < visible.Length; i++) SetVisible((XRayMaterial)i, true);
+        }
+
         private void OnEnable()
         {
             thickness = new Material(thicknessShader) { hideFlags = HideFlags.HideAndDontSave };
