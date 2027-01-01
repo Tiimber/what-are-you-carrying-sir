@@ -52,7 +52,10 @@ namespace Wayc.Rules.Tests
         {
             Country From(string code) => Country.All.Single(c => c.Code == code);
             Assert.AreEqual("indian-woman", Accent.Of(From("IND")).VoiceOf(true));
-            Assert.IsNull(Accent.Of(From("SWE")));
+            Assert.AreEqual("swedish-man", Accent.Of(From("SWE")).VoiceOf(false));
+            Assert.IsNull(Accent.Of(From("FIN")));
+            Assert.AreEqual(Accent.All.Count, Accent.All.Select(a => a.Id).Distinct().Count());
+            foreach (Accent accent in Accent.All) Assert.That(Country.All.Any(c => Accent.Of(c) == accent), accent.Id + " belongs to nobody");
             Assert.IsNull(Accent.Of(null));
         }
 

@@ -20,7 +20,7 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
 5. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
 
 The voices belong to speakers in the CSTR VCTK Corpus, recorded for this kind of use and free to use with credit: see
-`CREDITS.md`. `speakers.py` fetches 20 seconds of each. Who has which voice is decided in `Voice.cs` and `Accent.cs`.
+`CREDITS.md`. Native speakers of other languages come from FLEURS, on the same terms. `speakers.py` fetches them all. Who has which voice is decided in `Voice.cs` and `Accent.cs`.
 The voices that are built into macOS can't be used: its licence only allows them for personal, non-commercial projects.
 
 How much a clip sounds like the person, measured with the speech model's own voice fingerprint: the recorded voice 0.85,

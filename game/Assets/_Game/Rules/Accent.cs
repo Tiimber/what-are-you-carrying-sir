@@ -10,10 +10,11 @@ namespace Wayc.Rules
     public sealed class Accent
     {
         public string Id { get; }
-        /// <summary>Speakers in the VCTK corpus (see CREDITS.md).</summary>
+        /// <summary>Speakers in the VCTK corpus, or native speakers from FLEURS, chosen in speakers.py (see CREDITS.md).</summary>
         public string Man { get; }
         public string Woman { get; }
-        /// <summary>English is read as if it were this language, which is what brings the accent out. Plain English for those who grew up with it.</summary>
+        /// <summary>English is read as if it were this language, which is what brings the accent out. Plain English for those who
+        /// grew up with it, and for accents that would be too hard to understand.</summary>
         public string Reading { get; }
         private readonly string[] countries;
 
@@ -26,7 +27,17 @@ namespace Wayc.Rules
             new Accent("irish", "p245", "p335", "en", "IRL"),
             new Accent("american", "p334", "p294", "en", "USA", "CAN"),
             new Accent("australian", "p374", "p335", "en", "AUS", "NZL"),
-            new Accent("southafrican", "p347", "p336", "en", "ZAF")
+            new Accent("southafrican", "p347", "p336", "en", "ZAF"),
+            new Accent("arabic", "arabic-man", "arabic-woman", "ar", "EGY", "LBN", "ARE", "MAR"),
+            new Accent("chinese", "chinese-man", "chinese-woman", "zh", "CHN"),
+            new Accent("french", "french-man", "french-woman", "fr", "FRA", "BEL"),
+            new Accent("german", "german-man", "german-woman", "de", "DEU", "AUT", "CHE"),
+            new Accent("italian", "italian-man", "italian-woman", "it", "ITA"),
+            new Accent("japanese", "japanese-man", "japanese-woman", "ja", "JPN"),
+            new Accent("russian", "russian-man", "russian-woman", "ru", "RUS"),
+            new Accent("spanish", "spanish-man", "spanish-woman", "es", "ESP", "MEX", "CUB", "COL", "PER", "ARG", "CHL"),
+            new Accent("polish", "polish-man", "polish-woman", "en", "POL"),
+            new Accent("swedish", "swedish-man", "swedish-woman", "en", "SWE")
         };
 
         /// <summary>Null when people from there simply have one of the usual voices.</summary>
