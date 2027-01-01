@@ -21,9 +21,11 @@ progress{width:100%;height:12px;accent-color:var(--brand)}
 <section><h2>Microphone</h2><p id="micInfo">Use the built-in microphone, 20 to 30 cm away, in a quiet room. The steady noise of a fan is removed, but less of it is still better. Bluetooth earbuds sound like a phone call.</p>
 <div class="row"><button id="micOn" class="main">Turn on the microphone</button><select id="mic" hidden aria-label="Microphone"></select><div class="meter" aria-hidden="true"><i id="level"></i></div></div></section>
 <section><h2>1. Record the tones</h2><p>Act a bit more than feels natural. The way you say it is copied too, not only the voice.</p><div id="tones"></div></section>
-<section><h2>2. Make the lines</h2><p id="progressText"></p><progress id="progress" value="0" max="1"></progress>
+<section><h2>2. Make your noises</h2><p>The officer never talks, but mumbles, chews and burps. Do each one three or four times in a row, a little differently, with a second of silence in between. They are disguised, and passengers borrow them too.</p><div id="noises"></div></section>
+<section><h2>3. Make the lines</h2><p id="progressText"></p><progress id="progress" value="0" max="1"></progress>
 <div class="row" style="margin-top:12px"><button id="few">Try 2 lines per tone</button><button id="all" class="main">Make all lines</button><button id="stop">Stop</button></div></section>
-<section><h2>3. Listen and fix</h2><p>"Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound.</p>
+<section><h2>4. Accents</h2><p>People from some places speak English the way it is spoken there. These lines are not acted by you, but read by somebody from there. An accent is used in the game when nearly all of its lines are made.</p><div id="accents"></div></section>
+<section><h2>5. Listen and fix</h2><p>"Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound.</p>
 <div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label class="row"><input type="checkbox" id="doubt" style="min-height:0"> Only doubtful ones</label></div>
 <div id="lines" style="margin-top:12px"></div></section>
 </main><div id="msg" role="status">Ready.</div>
@@ -59,11 +61,20 @@ async function record(path,q){
   saving=false;await load()}
 function recButton(label,path,q){const on=rec&&rec.key===path+JSON.stringify(q);return el('button',{textContent:on?'Stop':label,className:on?'rec':'',disabled:saving||(rec&&!on),onclick:()=>record(path,q)})}
 
+const turn={};
 const doubtful=l=>l.check&&l.check.score<.8;
 function draw(force){
   if(!S||editing&&!force)return;
+  if(!S.noises)return say('The studio has been updated. Stop it with Ctrl+C and start it again: it goes on where it was.',true);
   $('tones').replaceChildren(...S.tones.map(t=>el('div',{className:'tone'},el('h3',{textContent:t.id}),el('p',{textContent:t.how}),el('div',{className:'read',textContent:t.text}),
     el('div',{className:'row'},recButton(t.sample?'Record again':'Record','/sample',{tone:t.id}),el('button',{textContent:'Play',disabled:!t.sample,onclick:()=>play('/sample?'+new URLSearchParams({tone:t.id,v:t.sample}))}),t.sample?'Recorded':'Not recorded yet'))));
+  $('noises').replaceChildren(...S.noises.map(g=>el('div',{className:'line'},el('div',{},g.how+' ',el('small',{className:S.errors[g.id]?'bad':'',textContent:S.errors[g.id]||(S.busy.includes(g.id)?'in the queue':g.parts?g.parts+(g.parts>1?' versions':' version'):'')})),
+    el('div',{className:'row'},recButton(g.sample?'Record again':'Record','/noise',{noise:g.id}),el('button',{textContent:'Play',disabled:!g.parts,onclick:()=>{turn[g.id]=(turn[g.id]||0)%g.parts+1;play('/clip?'+new URLSearchParams({voice:'officer',line:g.id+'-'+turn[g.id],v:g.made}))}})))));
+  const all=S.lines.filter(l=>l.tone!=='loudspeaker').length;
+  $('accents').replaceChildren(...S.accents.map(a=>{const n=Object.keys(a.made).length,wait=S.busy.filter(b=>b.startsWith(a.id+'/')).length;return el('div',{className:'line'},
+    el('div',{},el('b',{textContent:({southafrican:'South African'}[a.id]||a.id[0].toUpperCase()+a.id.slice(1))+' '}),el('small',{textContent:`${n} of ${all} lines${wait?`, ${wait} in the queue`:''}`})),
+    el('div',{className:'row'},el('button',{textContent:'Try 4 lines',disabled:!!wait||n===all,onclick:()=>act('/accent',{accent:a.id,limit:4})}),el('button',{textContent:'Make all',disabled:n+wait>=all,onclick:()=>act('/accent',{accent:a.id})}),
+      ...['man','woman'].map(w=>el('button',{textContent:'Play '+w,disabled:!n,onclick:()=>{const ids=Object.keys(a.made);turn[a.id]=((turn[a.id]??-1)+1)%ids.length;const line=ids[turn[a.id]];say(S.lines.find(l=>l.id===line).text);play('/clip?'+new URLSearchParams({voice:a.id+'-'+w,line,v:a.made[line]}))}}))))}));
   const ready=S.lines.filter(l=>l.ready),done=ready.filter(l=>l.done);
   $('progress').max=Math.max(1,ready.length);$('progress').value=done.length;
   $('progressText').textContent=!ready.length?`${S.lines.length} lines are waiting for a recording.`:`${done.length} of ${ready.length} lines are made`+(ready.length<S.lines.length?`. ${S.lines.length-ready.length} more need a tone that is not recorded.`:'.')+(S.busy.length?` ${S.busy.length} in the queue.`:'');

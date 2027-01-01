@@ -9,6 +9,11 @@ namespace Wayc.Game
         [Tooltip("Turns up the first time it is used, if it is one of the rare ones.")]
         [SerializeField] private Surprise surprise;
 
+        [Tooltip("After how many times something larger happens. 0 is never.")]
+        [SerializeField] private int patience;
+        [SerializeField] private Effect finale;
+        private int times;
+
         /// <summary>Something that others than the item itself will notice.</summary>
         public event Action<Effect> Happened;
 
@@ -19,6 +24,9 @@ namespace Wayc.Game
         public virtual Bounds? Spread => null;
 
         public abstract void Use(Sounds sounds);
+
+        /// <summary>It has been used once more, and some things can only take so much.</summary>
+        public void Wear() { if (patience > 0 && ++times % patience == 0) Cause(finale); }
 
         /// <summary>Put down, or taken away.</summary>
         public virtual void Stop(Sounds sounds) => IsOn = false;

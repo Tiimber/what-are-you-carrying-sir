@@ -281,7 +281,7 @@ namespace Wayc.EditorTools
             b.Add(Lathe(32, false, P(.325f, -.42f), P(.34f, -.42f), P(.34f, .2f), P(.325f, .2f)), middle, Palette.Paper, FaceUp, .4f);
             b.Add(Lathe(32, false, P(.325f, .1f), P(.342f, .1f), P(.342f, .16f), P(.325f, .16f)), middle, Palette.MetalLamp, FaceUp, .4f);
             b.Print("STILL WATER\n0.5 l", V(0, .8f, -.14f), new Vector2(.4f, .4f), 1, Palette.MetalLamp, FaceUp);
-            return Trick(b, TrinketKind.Squeeze);
+            return Drinkable(b, Together(b), 4, crumples: .35f);
         }
 
         public static PropBuilder Umbrella()

@@ -16,7 +16,8 @@ namespace Wayc.Game
         private Face face;
         private Transform upper, head;
         private readonly Transform[] thighs = new Transform[2], shins = new Transform[2], arms = new Transform[2], forearms = new Transform[2];
-        private float mood, shownMood, reaction, talkingUntil, stride, walking, handsUp, clock;
+        private float mood, shownMood, reaction, talkingUntil, stride, walking, handsUp, clock, since = 99;
+        private Gesture gesture;
         private Vector3? destination;
         private Action arrived;
 
@@ -163,6 +164,9 @@ namespace Wayc.Game
 
         public void WalkTo(Vector3 place, Action whenThere = null) { destination = place; arrived = whenThere; }
 
+        /// <summary>Does something with their whole body for a moment.</summary>
+        public void Do(Gesture what) { if (what == Gesture.None) return; gesture = what; since = 0; }
+
         public void Talk(float seconds) => talkingUntil = Time.time + seconds;
 
         private void Update()
@@ -170,6 +174,7 @@ namespace Wayc.Game
             if (parts == null) return;
             float dt = Time.deltaTime;
             clock += dt;
+            since += dt;
             Walk(dt);
             reaction = Mathf.MoveTowards(reaction, 0, dt * .45f);
             shownMood = Mathf.Lerp(shownMood, Mathf.Clamp(mood + reaction, -1, 1), 1 - Mathf.Exp(-7 * dt));
@@ -218,13 +223,25 @@ namespace Wayc.Game
                 forearms[i].localRotation = Quaternion.Slerp(Quaternion.Euler(18 + 10 * walking, 0, -side * anger * 48), Quaternion.Euler(0, 0, side * -14), handsUp);
             }
 
+            Movement move = Movement.Of(gesture, since);
+            upper.localPosition += new Vector3(0, move.Up, move.Forward);
+            upper.localRotation *= Quaternion.Euler(move.Lean);
+            for (int i = 0; i < 2; i++)
+            {
+                int side = i == 0 ? -1 : 1;
+                (Vector3 arm, Vector3 forearm, float much) = i == 0 ? move.Left : move.Right;
+                if (much <= 0) continue;
+                arms[i].localRotation = Quaternion.Slerp(arms[i].localRotation, Quaternion.Euler(arm.x, arm.y * side, arm.z * side), much);
+                forearms[i].localRotation = Quaternion.Slerp(forearms[i].localRotation, Quaternion.Euler(forearm.x, forearm.y * side, forearm.z * side), much);
+            }
+
             Vector3 look = Interest != null ? transform.InverseTransformDirection(Interest.position - head.position) : new Vector3(0, -.1f, -1);
             float yaw = Mathf.Clamp(Mathf.Atan2(-look.x, -look.z) * Mathf.Rad2Deg, -55, 55);
             float pitch = Mathf.Clamp(Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg, -30, 30);
             bool talking = Time.time < talkingUntil;
             float nod = talking ? Mathf.Sin(clock * 9) * 2.5f : 0;
             // Positive pitch looks up; the figure faces backwards along Z, so turning up is a positive turn around X.
-            Quaternion turned = Quaternion.Euler(pitch * .55f + nod, yaw * .6f, 0);
+            Quaternion turned = Quaternion.Euler(pitch * .55f + nod + move.Head.x, yaw * .6f + move.Head.y, move.Head.z);
             head.localRotation = Quaternion.Slerp(head.localRotation, turned, dt <= 0 ? 1 : 1 - Mathf.Exp(-6 * dt));
             float talk = talking ? Mathf.Abs(Mathf.Sin(clock * 13) * Mathf.Sin(clock * 7.3f + 1)) : 0;
             face.Show(shownMood, talk, new Vector2(Mathf.Clamp(-yaw * .4f, -24, 24), Mathf.Clamp(pitch * .45f, -16, 16)), dt);

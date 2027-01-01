@@ -110,7 +110,7 @@ namespace Wayc.EditorTools
             b.Add(Lathe(32, true, P(0, -.2f), P(.3f, -.2f), P(.33f, -.15f), P(.3f, .2f), P(.26f, .24f), P(0, .24f)), Vector3.zero, Palette.Steel, FaceUp, .8f, .8f, parent: cup).XRay(Metal, 1);
             if (hollow) return Hides(b, cup, V(0, 50, 0), V(.75f, .1f, .25f), V(0, .36f, -.2f), V(-.1f, .5f, 1.35f), .8f, 1.35f, new Bounds(V(.3f, .4f, .35f), V(2.2f, 1, 2.9f)));
             b.Hidden(Lathe(30, true, P(0, -.92f), P(.28f, -.92f), P(.28f, .36f), P(0, .36f)), middle, FaceUp).XRay(Liquid, 2);
-            return Trick(b, TrinketKind.Click, cup, pushed: V(0, .1f, .35f));
+            return Drinkable(b, cup, 3, true, V(.72f, .15f, -.35f), V(180, 0, 0));
         }
 
         /// <summary>A second bottom, a little too clean.</summary>
@@ -202,7 +202,7 @@ namespace Wayc.EditorTools
             TMPro.TMP_Text label = b.Text("Coughnomore", V(0, .569f, -.27f), P(.57f, .72f), 1.3f, Palette.Shadow, FaceUp);
             Transform cap = b.Pivot("Cap", V(0, .28f, .8f));
             b.Add(Cylinder(.24f, .26f, 26), Vector3.zero, Palette.Paper, FaceUp, .4f, parent: cap).XRay(Other, 2);
-            return Medical(b, true, label, cap, V(.5f, .1f, .1f), null, new Renderer[0], new Renderer[0], default);
+            return Medical(b, true, label, cap, V(.5f, .1f, .1f), null, new Renderer[0], new Renderer[0], default).After(4, Effect.Woozy);
         }
 
         public static PropBuilder DoctorsNote()

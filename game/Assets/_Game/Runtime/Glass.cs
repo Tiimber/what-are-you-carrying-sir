@@ -15,7 +15,7 @@ namespace Wayc.Game
         }
 
         private const float KissLife = 14, DropLife = 7, FoamLife = 9, FlickerLife = .9f;
-        private readonly List<Blot> drops = new List<Blot>(), kisses = new List<Blot>(), foam = new List<Blot>();
+        private readonly List<Blot> drops = new List<Blot>(), kisses = new List<Blot>(), foam = new List<Blot>(), snow = new List<Blot>(), mist = new List<Blot>();
         private Effect worn = Effect.TakenOff, last;
         private float wearing, flickered = -10;
 
@@ -46,19 +46,32 @@ namespace Wayc.Game
                 foam.Add(new Blot { At = new Vector2(Random.value, 1 + Random.value * .1f), Size = Random.Range(40, 120), Speed = Random.Range(.05f, .42f), Born = Time.time + Random.value * 1.4f, Life = FoamLife * Random.Range(.7f, 1) });
         }
 
+        /// <summary>It was supposed to stay in the globe.</summary>
+        public void Snow()
+        {
+            for (int i = 0; i < 110; i++)
+                snow.Add(new Blot { At = new Vector2(Random.value, -Random.Range(.02f, .1f)), Size = Random.Range(3, 11), Speed = Random.Range(.09f, .22f), Born = Time.time + Random.value * 6, Life = 11, Turn = Random.value * 6 });
+        }
+
+        public void Mist()
+        {
+            for (int i = 0; i < 26; i++)
+                mist.Add(new Blot { At = new Vector2(Random.Range(-.1f, 1.1f), Random.Range(.1f, 1)), Size = Random.Range(190, 380), Speed = Random.Range(-.02f, .02f), Born = Time.time + Random.value * .7f, Life = Random.Range(4, 7.5f) });
+        }
+
         public void Clean()
         {
-            drops.Clear(); kisses.Clear(); foam.Clear();
+            drops.Clear(); kisses.Clear(); foam.Clear(); snow.Clear(); mist.Clear();
             worn = Effect.TakenOff;
             MarkDirtyRepaint();
         }
 
-        private bool Busy => drops.Count + kisses.Count + foam.Count > 0 || wearing > 0 || worn != Effect.TakenOff || Time.time < flickered + FlickerLife + .1f;
+        private bool Busy => drops.Count + kisses.Count + foam.Count + snow.Count + mist.Count > 0 || wearing > 0 || worn != Effect.TakenOff || Time.time < flickered + FlickerLife + .1f;
 
         private void Tick()
         {
             if (!Busy) return;
-            foreach (List<Blot> list in new[] { drops, kisses, foam }) list.RemoveAll(b => Time.time > b.Born + b.Life);
+            foreach (List<Blot> list in new[] { drops, kisses, foam, snow, mist }) list.RemoveAll(b => Time.time > b.Born + b.Life);
             wearing = Mathf.MoveTowards(wearing, worn != Effect.TakenOff ? 1 : 0, .07f);
             MarkDirtyRepaint();
         }
@@ -77,6 +90,20 @@ namespace Wayc.Game
                 p.MoveTo(Vector2.zero); p.LineTo(new Vector2(w, 0)); p.LineTo(new Vector2(w, h)); p.LineTo(new Vector2(0, h)); p.ClosePath(); p.Fill();
             }
             if (wearing > 0) { if (last == Effect.Cosy) Cosy(p, w, h); else Shades(p, w, h, Fill); }
+            foreach (Blot b in mist)
+            {
+                float age = now - b.Born, left = b.Life - age;
+                if (age < 0) continue;
+                // Many thin circles, so that nobody can see where one ends.
+                float thick = Mathf.Clamp01(age * 1.6f) * Mathf.Clamp01(left / 3) * .02f;
+                for (int i = 1; i <= 9; i++) Round(new Vector2((b.At.x + b.Speed * age) * w, (b.At.y - age * .02f) * h), b.Size * (.7f + age * .08f) * i / 9, With(Palette.Paper, thick));
+            }
+            foreach (Blot b in snow)
+            {
+                float age = now - b.Born;
+                if (age < 0) continue;
+                Round(new Vector2((b.At.x + Mathf.Sin(age * 1.3f + b.Turn) * .018f) * w, (b.At.y + age * b.Speed) * h), b.Size, With(Palette.Cloud, .95f));
+            }
             foreach (Blot b in foam)
             {
                 float age = now - b.Born;

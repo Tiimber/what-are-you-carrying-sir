@@ -14,6 +14,8 @@ namespace Wayc.Rules
 
         public SpokenLine(string text, Tone tone) { Text = text; Tone = tone; }
 
+        public static string IdOf(Grunt grunt) => "grunt-" + grunt.ToString().ToLowerInvariant();
+
         /// <summary>The first words, to be readable, and a number made from the whole text. A changed text is another file.</summary>
         public static string IdOf(string text)
         {

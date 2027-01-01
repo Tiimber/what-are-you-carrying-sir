@@ -118,7 +118,7 @@ namespace Wayc.Rules
             ["Shampoo"] = new[] { "You only need a small amount. That's not a small amount.", "Mind the clothes!", "Rinse and repeat. No, don't repeat." },
             ["Deodorant"] = new[] { "Thank you. The whole queue says thank you.", "That was a week's worth.", "Mind the clothes!" },
             ["SodaCan"] = new[] { "I wouldn't do that again.", "It's listening. I can hear it listening.", "It remembers every one of those." },
-            ["WaterBottle"] = new[] { "Shaking won't make it anything else.", "See? Water. It even sounds like water.", "It's getting dizzy." },
+            ["WaterBottle"] = Drunk,
             ["Sandwich"] = new[] { "Is that a part of the check?", "You've found the ham, then.", "I'd counted the bites." },
             ["Banana"] = new[] { "You peel it from the wrong end!", "That was my phone!", "Is it dangerous? Tell me honestly." },
             ["Crisps"] = new[] { "There were only thirteen in there!", "You've opened it. Now they're yours.", "That was the big one." },
@@ -153,7 +153,7 @@ namespace Wayc.Rules
             ["AlarmClock"] = new[] { "Five more minutes.", "It does that. It's never been right.", "Don't press snooze. It takes it personally." },
             ["TeddyBear"] = new[] { "He doesn't like that.", "Gently! He's older than you.", "That squeak is new." },
             ["CoughSyrup"] = new[] { "Smell it. You won't cough again. Or smell.", "That's the good year." },
-            ["Thermos"] = new[] { "Careful, it whistles.", "That's my cup. Well, it was." },
+            ["Thermos"] = new[] { "Careful, it whistles.", "That's my cup. Well, it was.", "I take it without sugar. So do you, now." },
             ["PillBottle"] = new[] { "Shaken, not stirred.", "Now they're all awake.", "I'd counted those." },
             ["BlisterPills"] = new[] { "There should be ten. There are never ten.", "Take one. You look like you need it.", "The missing one was for the taxi." },
             ["SnowGlobe"] = new[] { "It's snowing at gate 9B again.", "Now it's delayed.", "Careful, there are people in there. Small ones." },
@@ -350,7 +350,9 @@ namespace Wayc.Rules
                 (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm),
                 (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset), (Crashed, Tone.Annoyed),
                 (GameLost, Tone.Upset), (Photographed, Tone.Annoyed), (Pocketed, Tone.Calm), (Peeled, Tone.Annoyed), (Dizzy, Tone.Annoyed),
-                (Stained, Tone.Upset), (OldStain, Tone.Annoyed), (Soaked, Tone.Upset), (Squirted, Tone.Upset)
+                (Stained, Tone.Upset), (OldStain, Tone.Annoyed), (Soaked, Tone.Upset), (Squirted, Tone.Upset),
+                (Again, Tone.Annoyed), (Encore, Tone.Annoyed), (Shaken, Tone.Upset), (Stared, Tone.Annoyed), (Drunk, Tone.Annoyed), (Emptied, Tone.Annoyed), (Wired, Tone.Cheerful),
+                (Snowed, Tone.Upset), (Misted, Tone.Upset), (Woozy, Tone.Calm), (Noticed, Tone.Loudspeaker)
             };
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));
             foreach (string[] lines in Surprised.Values) groups.Add((lines, Tone.Calm));

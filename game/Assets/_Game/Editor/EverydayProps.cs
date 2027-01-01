@@ -151,7 +151,7 @@ namespace Wayc.EditorTools
             b.Print("AXED\n50 ml", V(0, .5f, -.14f), new Vector2(.36f, .4f), 1, Palette.Paper, FaceUp);
             Transform can = Together(b);
             Renderer mark = b.Root.GetComponentsInChildren<Renderer>()[0];
-            return Squirts(b, Loose(b, V(0, .2f, .66f), Capsule(.09f, .18f, 10), new[] { Palette.Cloud }, 24, 22, V(0, .3f, 1), 1.9f, .35f, .9f, -.3f, .7f), can, Effect.Stain, mark, Noise.Spray, .8f);
+            return Squirts(b, Loose(b, V(0, .2f, .66f), Capsule(.09f, .18f, 10), new[] { Palette.Cloud }, 24, 22, V(0, .3f, 1), 1.9f, .35f, .9f, -.3f, .7f), can, Effect.Stain, mark, Noise.Spray, .8f).After(3, Effect.Mist);
         }
 
         public static PropBuilder HairBrush()

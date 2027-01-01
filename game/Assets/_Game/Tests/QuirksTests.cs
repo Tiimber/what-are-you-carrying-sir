@@ -11,7 +11,7 @@ namespace Wayc.Tests
         {
             var random = new SeededRandom(4);
             int surprises = Enumerable.Range(0, 3000).Count(_ => Quirks.Roll(random, 0).Surprising);
-            Assert.That(surprises, Is.InRange(130, 270));
+            Assert.That(surprises, Is.InRange(220, 380));
         }
 
         [Test]

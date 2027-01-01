@@ -2,10 +2,12 @@
 
 Everything happens on this computer. The page only answers this computer, and nothing is uploaded.
 
-    recording of a tone -> line spoken in that tone -> one clip per passenger voice, or the loudspeaker effect
+    recording of a tone -> line spoken in that tone -> converted to each passenger voice, or to the loudspeaker
+    a speaker with an accent -> line spoken in that accent, by a man -> converted to a woman
+    recording of a noise -> cut up in attempts -> disguised for each passenger voice and the officer
 
-Work files are in private/ (not in git): samples/<tone>.wav, takes/<line>.wav, lines/<line>.wav and state.json. The
-finished clips go to Assets/_Game/Resources/Voices/<voice>/<line>.ogg.
+Nobody in the game sounds like the person who recorded it. Work files are in private/ (not in git): samples/<tone>.wav,
+takes/<line>.wav, lines/<line>.wav, noises/<noise>.wav, speakers/<speaker>.wav (speakers.py) and state.json. The finished clips go to Assets/_Game/Resources/Voices/<voice>/<line>.ogg.
 """
 import argparse
 import io
@@ -36,7 +38,11 @@ STATE = PRIVATE / "state.json"
 QUEUE = PRIVATE / "queue.json"      # what was still to be made, to go on with after a stop or a crash
 PORT = 8770
 MOST_MEMORY = 15    # gigabytes: when the process that speaks has grown past it, a new one takes over
-EFFECTS = 3         # raise it when an effect in speech.py changes: all clips are then shifted again
+EFFECTS = 4         # raise it when an effect in speech.py changes: all clips are then shifted again
+
+OFFICER = (-4, 3)   # semitones of pitch and head: how the officer's noises are disguised
+ANNOUNCER = {"id": "loudspeaker", "speaker": "p374", "tune": -1}
+ATTEMPTS = 4        # of each noise, so that it is not the same one every time
 
 # How lively the model speaks (0.25 calm to 1 wild), how to act it, and something to read that brings out the tone.
 TONES = {
@@ -89,11 +95,14 @@ def stamp(*parts) -> str:
 def sample(tone: str) -> Path: return PRIVATE / "samples" / f"{tone}.wav"
 def take(line: str) -> Path: return PRIVATE / "takes" / f"{line}.wav"
 def spoken(line: str) -> Path: return PRIVATE / "lines" / f"{line}.wav"
+def speaker_sample(who: str) -> Path: return PRIVATE / "speakers" / f"{who}.wav"
+def noise(key: str) -> Path: return PRIVATE / "noises" / f"{key}.wav"
+def accented(accent: str, line: str) -> Path: return PRIVATE / "accents" / accent / f"{line}.wav"
 def clip(voice: str, line: str) -> Path: return CLIPS / voice / f"{line}.ogg"
 
 
 def voices_of(line: dict, voices: list[dict]) -> list[dict]:
-    return [{"id": "loudspeaker"}] if line["tone"] == "loudspeaker" else voices
+    return [ANNOUNCER] if line["tone"] == "loudspeaker" else voices
 
 
 def recipe(line: dict, d: dict) -> str:
@@ -114,11 +123,27 @@ def finished(line: dict, d: dict, voices: list[dict]) -> bool:
         and all(clip(v["id"], line["id"]).exists() for v in voices_of(line, voices))
 
 
+def accent_recipe(accent: dict, line: dict, d: dict) -> str:
+    key = f"{accent['id']}/{line['id']}"
+    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS)
+
+
+def accent_done(accent: dict, line: dict, d: dict) -> bool:
+    return d["clips"].get(f"{accent['id']}/{line['id']}") == accent_recipe(accent, line, d) \
+        and all(clip(f"{accent['id']}-{who}", line["id"]).exists() for who in ("man", "woman"))
+
+
+def passengers(s: dict) -> list[dict]:
+    return [l for l in s["lines"] if l["tone"] != "loudspeaker"]
+
+
 class Speaker:
     """The models, in a process of their own. When it dies a new one tries the same line once more."""
     process: subprocess.Popen | None = None
 
-    def speak(self, **question) -> dict:
+    def ask(self, **question) -> dict:
+        if not Path(question["sample"]).exists():
+            raise RuntimeError(f"The voice {Path(question['sample']).stem} is missing. Run Tools/Voice/setup.sh again.")
         for _ in range(2):
             if self.process is None:
                 self.process = subprocess.Popen([sys.executable, str(HERE / "speech.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -163,7 +188,7 @@ def make(line: dict, voices: list[dict]) -> None:
             sp.write(spoken(key), sp.read(take(key)))
         else:
             say = d["say"].get(key) or line["text"]
-            check = speaker.speak(text=line["text"], say=say, sample=str(sample(line["tone"])), lively=TONES[line["tone"]][0],
+            check = speaker.ask(text=line["text"], say=say, sample=str(sample(line["tone"])), lively=TONES[line["tone"]][0],
                                   seed=d["tries"].get(key, 0), out=str(spoken(key)))
 
         def done(d: dict) -> None:
@@ -172,24 +197,84 @@ def make(line: dict, voices: list[dict]) -> None:
             if check:
                 d["check"][key] = check
         change(done)
-    a = sp.clean(sp.read(spoken(key)))
     target = clip_recipe(line, d, voices)
+    said = {}
     for v in voices_of(line, voices):
-        sp.write(clip(v["id"], key), sp.loudspeaker(a) if v["id"] == "loudspeaker" else sp.shift(a, v["pitch"], v["headSize"]))
+        if v["speaker"] not in said:                # two voices may share a speaker
+            said[v["speaker"]] = converted(spoken(key), v["speaker"])
+        a = sp.shift(said[v["speaker"]], v["tune"], v["tune"] * .6)
+        sp.write(clip(v["id"], key), sp.loudspeaker(a) if v["id"] == "loudspeaker" else a)
+    change(lambda d: d["clips"].__setitem__(key, target))
+
+
+def converted(source: Path, who: str) -> np.ndarray:
+    """The same words in somebody else's voice."""
+    work = PRIVATE / "work"
+    sp.write(work / "from.wav", sp.clean(sp.read(source)))
+    speaker.ask(source=str(work / "from.wav"), sample=str(speaker_sample(who)), out=str(work / "to.wav"))
+    return sp.clean(sp.read(work / "to.wav"))
+
+
+def make_accent(accent: dict, line: dict) -> None:
+    key, d = f"{accent['id']}/{line['id']}", load()
+    if accent_done(accent, line, d):
+        return
+    target, file = accent_recipe(accent, line, d), accented(accent["id"], line["id"])
+    if d["made"].get(key) != target or not file.exists():
+        check = speaker.ask(text=line["text"], say=d["say"].get(line["id"]) or line["text"], sample=str(speaker_sample(accent["man"])),
+                            lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), out=str(file))
+        change(lambda d: (d["made"].__setitem__(key, target), d["check"].__setitem__(key, check)))
+    sp.write(clip(f"{accent['id']}-man", line["id"]), sp.clean(sp.read(file)))
+    sp.write(clip(f"{accent['id']}-woman", line["id"]), converted(file, accent["woman"]))
+    change(lambda d: d["clips"].__setitem__(key, target))
+    list_accents()
+
+
+def list_accents() -> None:
+    """Tells the game which accents have nearly all of their lines. The others are not used yet."""
+    s, d = script(), load()
+    lines = passengers(s)
+    ready = [a["id"] for a in s["accents"] if sum(accent_done(a, l, d) for l in lines) >= .9 * len(lines)]
+    file = CLIPS / "accents.txt"
+    if (file.read_text().split() if file.exists() else []) != ready:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("\n".join(ready))
+
+
+def noise_recipe(key: str, voices: list[dict]) -> str:
+    return stamp("noise", noise(key), EFFECTS, OFFICER, json.dumps(voices)) if noise(key).exists() else ""
+
+
+def make_noise(key: str, voices: list[dict]) -> None:
+    """Cuts the recording where it is quiet for a while, and disguises every attempt for everybody."""
+    target = noise_recipe(key, voices)
+    if not target or load()["clips"].get(key) == target:
+        return
+    a = sp.clean(sp.read(noise(key)))
+    parts = sorted(sorted(sp.speech(a, .6), key=lambda p: p[0] - p[1])[:ATTEMPTS])
+    for v in [{"id": "officer", "pitch": OFFICER[0], "headSize": OFFICER[1]}, *voices]:
+        for n, (start, end) in enumerate(parts, 1):
+            one = a[max(0, start - int(.04 * sp.RATE)):end + int(.08 * sp.RATE)]
+            sp.write(clip(v["id"], f"{key}-{n}"), sp.shift(one, v["pitch"], v["headSize"]), -23)
+        for n in range(len(parts) + 1, ATTEMPTS + 1):
+            clip(v["id"], f"{key}-{n}").unlink(missing_ok=True)
+            clip(v["id"], f"{key}-{n}").with_name(f"{key}-{n}.ogg.meta").unlink(missing_ok=True)
     change(lambda d: d["clips"].__setitem__(key, target))
 
 
 def tidy() -> int:
     """Removes clips of lines that are no longer in the game, but only ones the studio made."""
     s, removed = script(), 0
-    lines = {l["id"]: l for l in s["lines"]}
-    for key in [k for k in load()["clips"] if k not in lines]:
+    known = {l["id"] for l in s["lines"]} | {g["id"] for g in s["grunts"]}
+    for whole in [k for k in load()["clips"] if k.split("/")[-1] not in known]:
+        key = whole.split("/")[-1]
         for path in CLIPS.glob(f"*/{key}.ogg"):
             path.unlink()
             path.with_name(path.name + ".meta").unlink(missing_ok=True)
             removed += 1
-        spoken(key).unlink(missing_ok=True)
-        change(lambda d: [d[part].pop(key, None) for part in d])
+        for file in (spoken(key), *(PRIVATE / "accents").glob(f"*/{key}.wav")):
+            file.unlink(missing_ok=True)
+        change(lambda d: [d[part].pop(whole, None) for part in d])
     return removed
 
 
@@ -212,7 +297,8 @@ def remember() -> None:
 
 def go_on() -> None:
     """Puts back what was in the queue when the studio stopped."""
-    known = {l["id"] for l in script()["lines"]}
+    s = script()
+    known = {l["id"] for l in s["lines"]} | {g["id"] for g in s["grunts"]} | {f"{a['id']}/{l['id']}" for a in s["accents"] for l in passengers(s)}
     for key in json.loads(QUEUE.read_text()) if QUEUE.exists() else []:
         if key in known:
             add_line(key)
@@ -244,8 +330,13 @@ def worker() -> None:
 def add_line(key: str, first: bool = False) -> None:
     def run() -> None:
         s = script()                            # the text may have changed while it waited
+        accent, _, name = key.rpartition("/")
+        if key in {g["id"] for g in s["grunts"]}:
+            make_noise(key, s["voices"])
         for line in s["lines"]:
-            if line["id"] == key:
+            if line["id"] == name and accent:
+                make_accent(next(a for a in s["accents"] if a["id"] == accent), line)
+            elif line["id"] == name:
                 make(line, s["voices"])
     add(key, run, first)
 
@@ -257,6 +348,9 @@ def view() -> dict:
     return {
         "busy": busy, "errors": wrong, "voices": s["voices"],
         "tones": [{"id": t, "how": how, "text": text, "sample": stamp(sample(t)) if sample(t).exists() else ""} for t, (_, how, text) in TONES.items()],
+        "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""),
+                    "parts": sum(clip("officer", f"{g['id']}-{n}").exists() for n in range(1, ATTEMPTS + 1))} for g in s["grunts"]],
+        "accents": [{"id": a["id"], "made": {l["id"]: d["clips"][f"{a['id']}/{l['id']}"] for l in passengers(s) if accent_done(a, l, d)}} for a in s["accents"]],
         "lines": [{**l, "say": d["say"].get(l["id"], ""), "check": d["check"].get(l["id"]), "take": take(l["id"]).exists(), "ready": bool(recipe(l, d)),
                    "done": finished(l, d, s["voices"]), "made": d["clips"].get(l["id"], "")} for l in s["lines"]],
     }
@@ -306,9 +400,12 @@ class Page(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         s = script()
         # Whatever ends up in a file name has to exist already.
-        if q.get("tone", "calm") not in TONES or ("line" in q and q["line"] not in {l["id"] for l in s["lines"]}) \
-                or q.get("voice", "loudspeaker") not in {"loudspeaker", *(v["id"] for v in s["voices"])}:
-            return self.reply(400, {"error": "unknown tone, line or voice"})
+        sounds, accents = {g["id"] for g in s["grunts"]}, {a["id"] for a in s["accents"]}
+        known = {"tone": TONES, "noise": sounds, "accent": accents,
+                 "line": {l["id"] for l in s["lines"]} | {f"{g}-{n}" for g in sounds for n in range(1, ATTEMPTS + 1)},
+                 "voice": {"loudspeaker", "officer", *(v["id"] for v in s["voices"]), *(f"{a}-{w}" for a in accents for w in ("man", "woman"))}}
+        if any(q[k] not in names for k, names in known.items() if k in q):
+            return self.reply(400, {"error": "unknown tone, noise, accent, line or voice"})
         try:
             fn(url.path, q)
         except (BrokenPipeError, ConnectionResetError):
@@ -341,6 +438,12 @@ class Page(BaseHTTPRequestHandler):
         body = self.rfile.read(size)
         if path == "/sample":
             return self.reply(200, save_recording(body, int(q["rate"]), sample(q["tone"]), 6))
+        if path == "/noise":
+            r = save_recording(body, int(q["rate"]), noise(q["noise"]), .2)
+            if r["ok"]:
+                add_line(q["noise"], True)
+                remember()
+            return self.reply(200, r)
         if path == "/take":
             r = save_recording(body, int(q["rate"]), take(q["line"]), .3)
             if r["ok"]:
@@ -351,12 +454,24 @@ class Page(BaseHTTPRequestHandler):
             take(q["line"]).unlink(missing_ok=True)
             add_line(q["line"], True)
         elif path == "/again":
-            change(lambda d: d["tries"].__setitem__(q["line"], d["tries"].get(q["line"], 0) + 1))
-            add_line(q["line"], True)
+            key = f"{q['accent']}/{q['line']}" if "accent" in q else q["line"]
+            change(lambda d: d["tries"].__setitem__(key, d["tries"].get(key, 0) + 1))
+            add_line(key, True)
         elif path == "/say":
             text = " ".join(body.decode().split())[:400]
             change(lambda d: d["say"].__setitem__(q["line"], text) if text else d["say"].pop(q["line"], None))
             add_line(q["line"], True)
+        elif path == "/accent":
+            tidy()
+            s, d = script(), load()
+            accent = next(a for a in s["accents"] if a["id"] == q["accent"])
+            with lock:
+                waiting = set(pending)
+            left = [k for l in passengers(s) if not accent_done(accent, l, d) and (k := f"{accent['id']}/{l['id']}") not in waiting]
+            # A few are taken from here and there, to hear more than one temper.
+            few = int(q.get("limit", len(left)))
+            for key in left[::max(1, len(left) // max(1, few))][:few]:
+                add_line(key, "limit" in q)
         elif path == "/make":
             tidy()
             s, d = script(), load()
@@ -381,6 +496,7 @@ class Page(BaseHTTPRequestHandler):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--make", action="store_true", help="make every line that is missing or out of date, without the page")
+    ap.add_argument("--accent", help="with --make: this accent instead")
     ap.add_argument("--limit", type=int, default=1000, help="with --make: at most this many lines")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--quiet", action="store_true", help="don't open the browser")
@@ -388,6 +504,15 @@ def main() -> None:
     if args.make:
         print(f"{tidy()} old clips removed")
         s, d = script(), load()
+        for accent in [a for a in s["accents"] if a["id"] == args.accent]:
+            left = [l for l in passengers(s) if not accent_done(accent, l, d)][:args.limit]
+            for i, line in enumerate(left, 1):
+                make_accent(accent, line)
+                print(f"{i}/{len(left)}  {line['text']}", flush=True)
+        if args.accent:
+            return speaker.close()
+        for g in s["grunts"]:
+            make_noise(g["id"], s["voices"])
         todo = [l for l in s["lines"] if recipe(l, d) and not finished(l, d, s["voices"])][:args.limit]
         for i, line in enumerate(todo, 1):
             make(line, s["voices"])

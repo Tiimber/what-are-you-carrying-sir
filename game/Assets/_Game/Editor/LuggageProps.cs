@@ -256,7 +256,7 @@ namespace Wayc.EditorTools
             Transform lying = Together(b, "Lying");
             lying.localRotation = Quaternion.Euler(90, 0, 0);
             lying.localPosition = V(0, .52f, -.6f);
-            return Trick(b, TrinketKind.Snow, snow, flakes);
+            return Trick(b, TrinketKind.Snow, snow, flakes).After(3, Effect.Snow);
         }
 
         public static PropBuilder NotAPistol()

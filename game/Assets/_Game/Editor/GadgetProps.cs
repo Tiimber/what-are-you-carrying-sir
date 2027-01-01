@@ -24,6 +24,28 @@ namespace Wayc.EditorTools
             return Done(b, data);
         }
 
+        /// <param name="strong">Poured into a cup first, and too much for anybody.</param>
+        private static PropBuilder Drinkable(PropBuilder b, Transform vessel, int mouthfuls, bool strong = false, Vector3 filledAt = default, Vector3 filledTurn = default, float crumples = 0)
+        {
+            SerializedObject data = New<Drink>(b);
+            data.FindProperty("vessel").objectReferenceValue = vessel;
+            data.FindProperty("mouthfuls").intValue = mouthfuls;
+            data.FindProperty("poured").boolValue = data.FindProperty("strong").boolValue = strong;
+            data.FindProperty("filledAt").vector3Value = filledAt;
+            data.FindProperty("filledTurn").vector3Value = filledTurn;
+            data.FindProperty("crumples").floatValue = crumples;
+            return Done(b, data);
+        }
+
+        /// <summary>Something larger happens every so many times.</summary>
+        private static PropBuilder After(this PropBuilder b, int times, Effect what)
+        {
+            var gadget = new SerializedObject(b.Root.GetComponent<Gadget>());
+            gadget.FindProperty("patience").intValue = times;
+            gadget.FindProperty("finale").intValue = (int)what;
+            return Done(b, gadget);
+        }
+
         private static SerializedObject New<T>(PropBuilder b) where T : Component => new SerializedObject(b.Root.AddComponent<T>());
 
         private static PropBuilder Done(PropBuilder b, SerializedObject data)

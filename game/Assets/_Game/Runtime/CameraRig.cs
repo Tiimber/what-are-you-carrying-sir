@@ -26,7 +26,7 @@ namespace Wayc.Game
         [SerializeField] private Transform monitor;
         private Camera view;
         private Tv tv;
-        private float near, watching, reading;
+        private float near, watching, reading, wired, woozy;
 
         public bool LookIntoBag { get; set; }
         /// <summary>Close to the X-ray picture. Looking into a bag comes first.</summary>
@@ -38,6 +38,10 @@ namespace Wayc.Game
         /// <summary>Not on the way to or from the TV.</summary>
         public bool Settled => Mathf.Approximately(watching, AtTv ? 1 : 0);
         public Transform Hand => hand;
+
+        /// <summary>Too much coffee, or too much cough syrup.</summary>
+        public void Unsettle(Effect by) { if (by == Effect.Wired) wired = 6; else woozy = 9; }
+        public void Calm() => wired = woozy = 0;
 
         private void Awake() => view = GetComponent<Camera>();
 
@@ -65,6 +69,19 @@ namespace Wayc.Game
                 position = Vector3.Lerp(position, monitor.position + MonitorMiddle + Vector3.back * DistanceTo(MonitorArea), r);
                 rotation = Quaternion.Slerp(rotation, Quaternion.identity, r);
                 angle = Mathf.Lerp(angle, StraightOn, r);
+            }
+            wired = Mathf.MoveTowards(wired, 0, Time.deltaTime);
+            woozy = Mathf.MoveTowards(woozy, 0, Time.deltaTime);
+            if (wired > 0)
+            {
+                float much = Mathf.Min(1, wired / 2), now = Time.time;
+                position += new Vector3(Mathf.Sin(now * 71), Mathf.Sin(now * 83), 0) * (.018f * much);
+                angle -= much * Mathf.Max(0, Mathf.Sin(now * 9)) * .7f;
+            }
+            if (woozy > 0)
+            {
+                float much = Mathf.Min(1, Mathf.Min(woozy / 3, 9 - woozy)), now = Time.time;
+                rotation *= Quaternion.Euler(Mathf.Sin(now * 1.1f) * 1.2f * much, Mathf.Sin(now * .8f) * 2 * much, Mathf.Sin(now * 1.3f) * 5 * much);
             }
             if (tv != null && watching > 0)
             {

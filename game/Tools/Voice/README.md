@@ -1,6 +1,6 @@
 # Voice studio
 
-Makes the game's voices from a few recordings of one person. It runs on this Mac (Apple Silicon), and no sound is
+Makes the game's voices from a few recordings of one person, whom nobody can recognise in the game. It runs on this Mac (Apple Silicon), and no sound is
 uploaded anywhere. The idea and the method come from the author's earlier point-and-click game.
 
     Tools/Voice/setup.sh           once: installs the tools and the models
@@ -9,9 +9,20 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
 
 1. **Record** five tones: calm, cheerful, annoyed, upset and loudspeaker. Each is a short text to read in character.
 2. **Make**: every line is spoken in its tone (Chatterbox), checked by listening to it (Whisper), and tried up to three
-   times. Passenger lines are then shifted to seven voices, from huge to tiny; alto and soprano are the women. Announcements get the loudspeaker effect. The recorded voice
-   itself is never used: even the closest one is shifted a little.
-3. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
+   times. It is then converted to seven other voices, from huge to tiny; alto and soprano are the women. The timing and the
+   temper stay, the person does not. Announcements are converted too, and get the loudspeaker effect.
+3. **Noises**: mhm, gulp, burp and so on, three or four attempts in one recording with a second of silence in between. They
+   are cut apart and disguised with another pitch and another size of head, for the officer and for every passenger.
+4. **Accents**: conversion keeps the accent of whoever spoke, so these lines are read from the text by a speaker from there,
+   and converted to a woman. An accent is used in the game when nine tenths of its lines are made (`accents.txt`).
+5. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
+
+The voices belong to speakers in the CSTR VCTK Corpus, recorded for this kind of use and free to use with credit: see
+`CREDITS.md`. `speakers.py` fetches 20 seconds of each. Who has which voice is decided in `Voice.cs` and `Accent.cs`.
+The voices that are built into macOS can't be used: its licence only allows them for personal, non-commercial projects.
+
+How much a clip sounds like the person, measured with the speech model's own voice fingerprint: the recorded voice 0.85,
+only shifted in pitch and size 0.63 to 0.81, converted 0.49 to 0.72. Different people are at 0.56 to 0.76.
 
 Steady noise, such as a fan or air conditioning, is learned from the pauses of each recording and taken away, both before
 the model hears it and from every finished line. The recordings themselves are kept as they are. Voices in the

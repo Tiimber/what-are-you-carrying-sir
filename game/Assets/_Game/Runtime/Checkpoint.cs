@@ -59,7 +59,12 @@ namespace Wayc.Game
         private int[] queue;
         private bool faulty;
         private string notice;
-        private float nextStep;
+        private float nextStep, nextMutter, nextYawn, laterAt;
+        private Antics antics = new Antics();
+        private Talk talk = new Talk();
+        /// <summary>From here on a passenger is too angry to finish a sentence.</summary>
+        private const float Furious = -.75f;
+        private Grunt? later;
         private Tray heldFrom;
         private bool fromPocket, bodyScanned;
         private string posture;
@@ -106,14 +111,14 @@ namespace Wayc.Game
                 hud.ShowPrints(machine.Prints);
             };
             arch.Show(false);
-            machine.PeeledAway += () => Say(Lines.Peeled);
-            machine.Dizzy += () => { bag.Sway(); Say(Lines.Dizzy); };
+            machine.PeeledAway += () => Say(Lines.Peeled, Weight.Important);
+            machine.Dizzy += () => { bag.Sway(); Say(Lines.Dizzy, Weight.Important); };
             hud.PromptRead += () => guide?.Acknowledge();
             pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
             belt.Emptied += Leave;
-            screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping); };
-            screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted); };
-            screen.Crashed += () => { mood.Snooped(); Say(Lines.Crashed); };
+            screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping, secret ? Weight.Important : Weight.Reaction); };
+            screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted, Weight.Important); };
+            screen.Crashed += () => { mood.Snooped(); Say(Lines.Crashed, Weight.Important); };
             screen.GameLost += () => { if (Time.time > nextGameRemark) Say(Lines.GameLost); nextGameRemark = Time.time + 6; };
             screen.Sounded += sounds.Play;
             screen.Photograph = () => { Say(Lines.Photographed); return snapshot.Take(figure.HeadPosition, view.transform.position); };
@@ -186,6 +191,7 @@ namespace Wayc.Game
                 return;
             }
             handling.Turn(drag);
+            React(antics.Turn(drag.x, drag.y));
             float before = turned;
             turned += drag.magnitude;
             if (before < .2f && turned >= .2f) Tell(Signal.LookedAt, handling.Held.Inspected.Spec);
@@ -220,6 +226,8 @@ namespace Wayc.Game
             hud.ForgetNotes();
             machine.Expect(count - 1, bag.GetComponentsInChildren<BagItem>(), mission.AllItems.Select(i => i.DisplayName).Distinct().ToList(), random);
             bodyScanned = false;
+            talk = new Talk();
+            nextRemark = 0;
             posture = Machine.Postures[random.Index(Machine.Postures.Length)];
             hud.ShowBody(null, null);
             arch.Report(null);
@@ -236,7 +244,6 @@ namespace Wayc.Game
                 Tell(Signal.Arrived);
                 if (notice != null) guide.Interrupt(notice);
                 notice = null;
-                nextRemark = Time.time + 14;
             });
         }
 
@@ -325,25 +332,34 @@ namespace Wayc.Game
             bool wasOn = gadget.IsOn;
             gadget.Use(sounds);
             handling.Fit();
+            Antic antic = antics.Use();
             if (gadget is Hideout hideout)
             {
                 if (!gadget.IsOn) return;
                 hud.ShowItem($"{item.Definition.DisplayName}, with {hideout.Inside?.name ?? "nothing in it"}");
-                Say(Lines.Found(hideout.Inside?.kind));
+                Say(Lines.Found(hideout.Inside?.kind), Weight.Important);
+                Gesture(hideout.Inside.HasValue ? Rules.Gesture.Facepalm : Rules.Gesture.Laugh);
+                Mutter(hideout.Inside is not { } found ? Grunt.Hmm : found.alive ? Grunt.Ooh : Grunt.Aha);
                 return;
             }
-            if (gadget.Surprise != null && !gadget.Surprise.Happened && item.Quirks.Surprising)
+            gadget.Wear();
+            // Whoever keeps at it gets to see it sooner or later.
+            if (gadget.Surprise != null && !gadget.Surprise.Happened && (item.Quirks.Surprising || antic == Antic.Encore))
             {
                 gadget.Surprise.Appear();
                 sounds.Play(gadget.Surprise.Noise);
                 if (gadget.Surprise.Foams) hud.Glass.Foam();
-                Say(Lines.Surprise(gadget.Surprise.Id));
+                Say(Lines.Surprise(gadget.Surprise.Id), Weight.Important);
+                Gesture(Rules.Gesture.Startle);
+                Mutter(Grunt.Oh);
             }
+            else if (antic != Antic.None && (!spoken || antic == Antic.Noticed)) React(antic);
             else if (!spoken && gadget.IsOn && (!wasOn || gadget is not Garment))
             {
                 // A stain that was there all along is your fault as well.
                 if (gadget is Garment && item.Quirks.Flaw == Garment.OldStain) Say(Lines.OldStain);
                 else if (Time.time > nextUseRemark && Lines.Using(item.Inspected.Spec) is { } remark) { Say(remark); nextUseRemark = Time.time + 4; }
+                Gesture(Manners.Using(item.Inspected.Spec));
             }
         }
 
@@ -353,29 +369,48 @@ namespace Wayc.Game
             switch (effect)
             {
                 case Effect.Shades: case Effect.Cosy: case Effect.TakenOff: hud.Glass.Wear(effect); break;
-                case Effect.Kiss: hud.Glass.Kiss(); break;
+                case Effect.Kiss: hud.Glass.Kiss(); Mutter(Grunt.Oops); break;
                 case Effect.Flicker: hud.Glass.Flicker(); sounds.Play(Noise.Buzz); break;
                 case Effect.Foam: hud.Glass.Foam(); break;
                 case Effect.Tasted:
                     mood.Tasted();
                     hud.ShowItem(item.Definition.DisplayName + " (tested)");
+                    Mutter(Grunt.Chew);
                     break;
+                case Effect.Drunk: case Effect.Sipped: case Effect.Emptied: case Effect.Wired:
+                    mood.Tasted();
+                    hud.ShowItem(item.Definition.DisplayName + " (tested)");
+                    if (!sounds.Mutter(effect is Effect.Drunk or Effect.Emptied ? Grunt.Gulp : Grunt.Sip)) sounds.Play(Noise.Gulp);
+                    if (effect == Effect.Wired) { rig.Unsettle(effect); Say(Lines.Wired, Weight.Important); }
+                    else if (effect == Effect.Emptied) { Say(Lines.Emptied, Weight.Important); later = Grunt.Burp; laterAt = Time.time + 2.2f; }
+                    else if (Time.time > nextUseRemark) { Say(Lines.Drunk); nextUseRemark = Time.time + 5; }
+                    Gesture(Rules.Gesture.Reach);
+                    break;
+                case Effect.Snow: hud.Glass.Snow(); Say(Lines.Snowed, Weight.Important); Gesture(Rules.Gesture.Facepalm); Mutter(Grunt.Ooh); break;
+                case Effect.Mist: hud.Glass.Mist(); Say(Lines.Misted, Weight.Important); Gesture(Rules.Gesture.CoverEyes); Mutter(Grunt.Cough); break;
+                case Effect.Woozy: rig.Unsettle(effect); Say(Lines.Woozy, Weight.Important); Gesture(Rules.Gesture.Lean); Mutter(Grunt.Ugh); break;
                 case Effect.Splash:
                     hud.Glass.Splash(16);
                     mood.Soaked();
-                    Say(Lines.Soaked);
+                    Say(Lines.Soaked, Weight.Important);
+                    Gesture(Rules.Gesture.Startle);
+                    Mutter(Grunt.Ugh);
                     break;
                 case Effect.Squirt:
                     mood.Soaked();
-                    Say(Lines.Squirted);
+                    Say(Lines.Squirted, Weight.Important);
+                    Gesture(Rules.Gesture.CoverEyes);
+                    Mutter(Grunt.Laugh);
                     break;
                 case Effect.Stain:
                     Garment clothes = bag.ClothesNear(item.transform.position);
                     // With nothing else around, it is the officer who is closest.
-                    if (clothes == null) { hud.Glass.Splash(4); break; }
+                    if (clothes == null) { hud.Glass.Splash(4); Mutter(Grunt.Ugh); break; }
                     clothes.Stain(((Squirter)item.Gadget).Colour);
                     mood.Stained();
-                    Say(Lines.Stained);
+                    Say(Lines.Stained, Weight.Important);
+                    Gesture(Rules.Gesture.Facepalm);
+                    Mutter(Grunt.Oops);
                     break;
             }
         }
@@ -389,13 +424,16 @@ namespace Wayc.Game
             else bag.TakeOut(item);
             handling.PickUp(item);
             TakeInHand(item);
-            Say(Lines.About(item.Inspected.Spec));
+            Say(Lines.About(item.Inspected.Spec), Weight.SmallTalk);
+            Gesture(Manners.Shown(item.Inspected.Spec));
+            Mutter(Random.value < .5f ? Grunt.Hmm : Grunt.Mhm, .3f);
             Tell(Signal.Picked, item.Inspected.Spec);
         }
 
         private void TakeInHand(BagItem item)
         {
             turned = 0;
+            antics = new Antics();
             sounds.Click();
             mood.Picked(inspection.IsForbidden(item.Inspected));
             if (item.Note != null) hud.PinNote(item.Note.Medicine);
@@ -424,7 +462,7 @@ namespace Wayc.Game
             item.gameObject.SetActive(true);
             handling.PickUp(item);
             TakeInHand(item);
-            Say(Lines.Pocketed);
+            Say(Lines.Pocketed, Weight.Important);
             Tell(Signal.Picked, item.Inspected.Spec);
         }
 
@@ -473,11 +511,13 @@ namespace Wayc.Game
                     Return(item, true);
                     sounds.Good();
                     Say(Lines.Approved);
+                    Gesture(Rules.Gesture.Relief);
                     break;
                 case Verdict.Bin:
                     item.VanishInto(bin);
                     sounds.Thud();
-                    Say(Lines.Binned);
+                    Say(Lines.Binned, Weight.Important);
+                    Gesture(Rules.Gesture.Facepalm);
                     break;
                 case Verdict.Police:
                     item.VanishInto(bin);
@@ -517,7 +557,7 @@ namespace Wayc.Game
             bag.SetOpen(false);
             sounds.Alarm();
             figure.HandsUp = true;
-            Say(Lines.Police);
+            Say(Lines.Police, Weight.Important);
             officer = Instantiate(figurePrefab, Gate, Quaternion.identity);
             officer.Build(Appearance.Random(new SeededRandom(seed + count)), true);
             officer.Interest = figure.transform;
@@ -551,7 +591,7 @@ namespace Wayc.Game
             arch.Report(null);
             phase = Phase.Between;
             nextStep = Time.time + (IsLast && !again ? LastBreath : Breath);
-            if (result.Mistakes.Count == 0) sounds.Good(); else sounds.Bad();
+            if (result.Mistakes.Count == 0) { sounds.Good(); Mutter(Grunt.Mhm, .25f); } else sounds.Bad();
         }
 
         /// <summary>The next one, please. After the last one, everybody gets to hear what the loudspeaker has to say about it.</summary>
@@ -562,14 +602,51 @@ namespace Wayc.Game
             else MissionOver?.Invoke();
         }
 
-        private void Say(string[] lines)
+        /// <summary>Reacts to what has nothing to do with security.</summary>
+        private void React(Antic antic)
+        {
+            if (antic == Antic.None) return;
+            switch (antic)
+            {
+                case Antic.Again: Say(Lines.Again); break;
+                case Antic.Encore: Say(Lines.Encore); break;
+                case Antic.Shaken: Say(Lines.Shaken); break;
+                case Antic.Stared: Say(Lines.Stared); Mutter(Grunt.Hmm); break;
+                case Antic.Noticed: if (!hud.IsAnnouncing) hud.Announce(Lines.Noticed[Random.Range(0, Lines.Noticed.Length)]); Mutter(Grunt.Oops); break;
+            }
+            Gesture(Manners.About(antic));
+        }
+
+        private void Gesture(Gesture what)
+        {
+            figure.Do(what);
+            if (!talk.IsBusy(Time.time) && Manners.Sound(what) is { } sound) talk.Began(Time.time, sounds.React(sound, Voice.For(person.Appearance.voicePitch).Id));
+        }
+
+        /// <summary>The officer, who never says a word.</summary>
+        private void Mutter(Grunt grunt, float chance = 1)
+        {
+            if (Time.time < nextMutter || Random.value > chance) return;
+            if (sounds.Mutter(grunt)) nextMutter = Time.time + 1.5f;
+            nextYawn = Time.time + Random.Range(35, 70);
+        }
+
+        /// <summary>Says one of them, if they feel like it and are not saying something already. What is important is said afterwards.</summary>
+        private void Say(string[] lines, Weight weight = Weight.Reaction)
         {
             spoken = true;
+            nextRemark = Mathf.Max(nextRemark, Time.time + Talk.Silence(person.Talkative));
+            if (Random.value > Talk.Chance(weight, person.Talkative)) return;
             string line = lines[Random.Range(0, lines.Length)];
-            float reading = Hud.ReadingTime(line), speaking = sounds.Speak(line, person.Appearance.voicePitch, reading);
+            if (talk.Wants(line, Time.time, weight, mood.Value < Furious)) Say(line);
+        }
+
+        private void Say(string line)
+        {
+            float reading = Hud.ReadingTime(line), speaking = sounds.Speak(line, person, reading);
             hud.Say(line, Mathf.Max(reading, speaking + .4f));
             figure.Talk(speaking);
-            nextRemark = Time.time + 16;
+            talk.Began(Time.time, speaking);
         }
 
         private void Update()
@@ -580,6 +657,7 @@ namespace Wayc.Game
             // Whoever has left takes the bag along.
             belt.Drive = phase >= Phase.Leaving && inspection != null && !inspection.PoliceCalled ? 1 : wanted;
             sounds.Hum(belt.Speed);
+            if (!Paused && phase is (Phase.Checking or Phase.Leaving) && talk.Due(Time.time) is { } waiting) Say(waiting);
 
             rig.LookIntoBag = holding || (bag != null && bag.IsOpen);
             if (rig.LookIntoBag || phase == Phase.Between || mission == null) rig.AtMonitor = false;
@@ -605,7 +683,10 @@ namespace Wayc.Game
                 // The lid would hide their face, and that is half the fun.
                 if (atDesk && aside != rig.LookIntoBag) { aside = rig.LookIntoBag; figure.WalkTo(aside ? BesideBag : Desk); }
                 figure.Interest = holding ? handling.Held.transform : bag.IsOpen ? bag.transform : null;
-                if (Time.time > nextRemark && !holding) Say(Lines.Waiting);
+                if (Time.time > nextRemark && !holding) Say(Lines.Waiting, Weight.SmallTalk);
+                if (holding) React(antics.Wait(Time.deltaTime));
+                if (Time.time > nextYawn) Mutter(Random.value < .5f ? Grunt.Yawn : Grunt.Hum);
+                if (later is { } soon && Time.time > laterAt) { Mutter(soon); later = null; }
             }
             if (figure != null) figure.Mood = mood.Value;
             if (!Paused && phase == Phase.Between && Time.time > nextStep) GoOn();

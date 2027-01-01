@@ -20,6 +20,8 @@ namespace Wayc.Game
 
         [Tooltip("Makes up a new name, face and passport every time. The fields below are then ignored.")]
         [SerializeField] private bool anyone;
+        [Tooltip("0 only answers when they must, 1 has told everybody in the queue.")]
+        [SerializeField, Range(0, 1)] private float talkative = Person.Ordinary;
         [SerializeField] private string displayName;
         [SerializeField] private string nationality;
         [SerializeField] private string dateOfBirth;
@@ -35,7 +37,7 @@ namespace Wayc.Game
         public IEnumerable<ItemDefinition> AllItems => belongings.Select(b => b.item).Concat(contraband).SelectMany(i => i.Paper != null ? new[] { i, i.Paper } : new[] { i });
 
         public Person CreatePerson(SeededRandom random) =>
-            anyone ? Person.Random(random) : new Person(displayName, nationality, dateOfBirth, idPhrase, appearance, books);
+            anyone ? Person.Random(random) : new Person(displayName, nationality, dateOfBirth, idPhrase, appearance, books, talkative: talkative);
 
         public PackingList CreatePackingList() => new PackingList(
             belongings.Select(b => new PackingList.Entry(b.item.Spec, b.probability, b.maxAmount)).ToList(),

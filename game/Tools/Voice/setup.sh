@@ -2,6 +2,7 @@
 # Installs what the voice studio needs, on this Mac only. Safe to run again: what is already there is kept.
 #   Tools/Voice/.venv       Python with Chatterbox (speaks) and Whisper (listens), about 1.3 GB
 #   ~/.cache/huggingface    their models, about 5 GB, shared with other projects
+#   private/speakers        twenty seconds each of the voices that lines are converted to
 #   Homebrew                uv, ffmpeg and rubberband
 set -e
 cd "$(dirname "$0")"
@@ -16,4 +17,5 @@ from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 ChatterboxMultilingualTTS.from_pretrained(device="cpu")
 snapshot_download("mlx-community/whisper-large-v3-turbo")
 EOF
+.venv/bin/python speakers.py
 echo "Ready. Start it with Tools/Voice/studio.sh"

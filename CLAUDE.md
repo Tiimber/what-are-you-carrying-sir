@@ -96,6 +96,12 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   `Wearable` and a few of their own. What they do to you is an `Effect`, drawn on top of everything by `Glass`.
 - `Quirks` are rolled when a bag is packed: a flaw in the clothes, and rarely a `Surprise` that falls out.
   They are only for fun and never change what the right verdict is.
+- `Antics` notices what the officer does with things that has nothing to do with security (again and again, shaking,
+  staring), and `Manners` has the gestures (`Gesture`, moved by `Movement`) and the noises (`Grunt`) of people. Nobody may give away that
+  something is hidden or forbidden. The officer never says a word, only noises.
+- Nobody interrupts themselves: `Talk` decides. What is `Important` waits for its turn, the rest is dropped, and only the furious break
+  off. The loudspeaker talks no matter what. People are mostly quiet (`Person.Talkative`, more so for some): reactions are more common than small talk.
+- Calculated sounds are levelled by `Loudness`, well below the voices at -19 dB. Give a new one a level, not a volume.
 - Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to
   `Introductions` when a mission brings something new: it is shown once per player.
 
@@ -209,6 +215,7 @@ unity test game --mode EditMode                             # the same, editor c
   window, the TV and the officer are (which moves the machine in the picture), and an
   animated scene outside. `Surroundings` swaps them. No two halls should look alike, and
   the airport's name must not end up behind the score card or the TV.
+- `Voice` and `Accent` say who speaks with which voice. All of them are converted to other speakers, credited in `game/CREDITS.md`.
 - Voices come from the voice studio, `game/Tools/Voice` (see its README). Whatever is
   said is a line in `Lines.cs`; a line without a clip is mumbled, so the game never
   waits for a recording. Recordings stay on the developer's computer, never in git.

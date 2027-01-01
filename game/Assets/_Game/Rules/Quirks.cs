@@ -4,7 +4,7 @@ namespace Wayc.Rules
     public sealed class Quirks
     {
         /// <summary>Rare enough to be told about afterwards.</summary>
-        public const float SurpriseChance = 1 / 15f;
+        public const float SurpriseChance = 1 / 10f;
         private const float FlawChance = .55f, PrintChance = .85f;
 
         /// <summary>Something turns up in it that should not be there.</summary>

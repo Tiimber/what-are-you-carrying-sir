@@ -18,7 +18,8 @@ from scipy.signal import butter, fftconvolve, istft, sosfilt, stft
 RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
 GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
-_model = None
+_model = _converter = None
+_target = None                # whose voice the converter has now
 _tones: dict = {}            # what the model has learned from each recorded tone
 _longest = 1000              # steps for the line being made: the model sometimes babbles until it is stopped
 
@@ -163,8 +164,7 @@ def shift(a: np.ndarray, pitch: float, head: float) -> np.ndarray:
 
 
 def loudspeaker(a: np.ndarray) -> np.ndarray:
-    """A tired ceiling speaker in a large hall. The voice is shifted too: nothing in the game is the recorded voice itself."""
-    a = shift(a, -2, -2)
+    """A tired ceiling speaker in a large hall. """
     horn = sosfilt(butter(3, [380, 3600], "bandpass", fs=RATE, output="sos"), a)
     horn = np.tanh(2.2 * horn / (np.abs(horn).max() + 1e-9))
     n = int(1.3 * RATE)
@@ -267,6 +267,24 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
     return best
 
 
+def convert(source: Path, sample: Path) -> np.ndarray:
+    """What was said, with the timing and the temper it was said with, in the voice of the sample. Keeps the accent."""
+    global _converter, _target
+    import torch
+    from chatterbox.vc import ChatterboxVC
+    if _converter is None:
+        _converter = ChatterboxVC(model().s3gen, "mps")
+    if _target != str(sample):
+        _converter.set_target_voice(str(sample))
+        _target = str(sample)
+    torch.manual_seed(1)
+    a = _converter.generate(str(source)).squeeze().cpu().numpy().astype(np.float32)
+    gc.collect()
+    torch.mps.synchronize()
+    torch.mps.empty_cache()
+    return a
+
+
 # --- a process of its own, so that the studio survives when the models run out of memory ---
 
 def memory() -> float:
@@ -277,15 +295,19 @@ def memory() -> float:
 
 
 def serve() -> None:
-    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, out}."""
+    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, out} or {source, sample, out}."""
     answers = os.fdopen(os.dup(1), "w")
     os.dup2(2, 1)               # the libraries print whatever they like
     for question in sys.stdin:
         q = json.loads(question)
         try:
-            a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"])
-            write(Path(q["out"]), a)
-            answer = {"score": round(points, 2), "heard": got}
+            if "source" in q:
+                write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"])))
+                answer = {}
+            else:
+                a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"])
+                write(Path(q["out"]), a)
+                answer = {"score": round(points, 2), "heard": got}
         except Exception as e:
             answer = {"error": f"{type(e).__name__}: {e}"}
         print(json.dumps({**answer, "memory": round(memory(), 1)}), file=answers, flush=True)

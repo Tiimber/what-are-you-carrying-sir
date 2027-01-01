@@ -17,8 +17,10 @@ namespace Wayc.EditorTools
         private const string ScriptPath = "Tools/Voice/script.json", ClipFolder = "Assets/_Game/Resources/Voices/";
 
         [Serializable] private struct Line { public string id, tone, text; }
-        [Serializable] private struct Shift { public string id; public float pitch, headSize; }
-        [Serializable] private struct Script { public Shift[] voices; public Line[] lines; }
+        [Serializable] private struct Shift { public string id, speaker; public float tune, pitch, headSize; }
+        [Serializable] private struct Way { public string id, man, woman; }
+        [Serializable] private struct Sound { public string id, how; }
+        [Serializable] private struct Script { public Shift[] voices; public Way[] accents; public Sound[] grunts; public Line[] lines; }
 
         [InitializeOnLoadMethod]
         private static void WriteWhenLoaded() => EditorApplication.delayCall += Write;
@@ -32,7 +34,9 @@ namespace Wayc.EditorTools
             if (airports.Length == 0) return;
             string json = JsonUtility.ToJson(new Script
             {
-                voices = Voice.All.Select(v => new Shift { id = v.Id, pitch = v.Pitch, headSize = v.HeadSize }).ToArray(),
+                voices = Voice.All.Select(v => new Shift { id = v.Id, speaker = v.Speaker, tune = v.Tune, pitch = v.Pitch, headSize = v.HeadSize }).ToArray(),
+                accents = Accent.All.Select(a => new Way { id = a.Id, man = a.Man, woman = a.Woman }).ToArray(),
+                grunts = ((Grunt[])Enum.GetValues(typeof(Grunt))).Select(g => new Sound { id = SpokenLine.IdOf(g), how = Manners.HowTo(g) }).ToArray(),
                 lines = Lines.Spoken(airports).Select(l => new Line { id = l.Id, tone = l.Tone.ToString().ToLowerInvariant(), text = l.Text }).ToArray()
             }, true) + "\n";
             if (!File.Exists(ScriptPath) || File.ReadAllText(ScriptPath) != json) File.WriteAllText(ScriptPath, json);

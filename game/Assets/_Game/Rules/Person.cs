@@ -24,10 +24,15 @@ namespace Wayc.Rules
         /// <summary>Null for those whose papers say something else than a country.</summary>
         public Country Country { get; }
         public bool Woman { get; }
+        /// <summary>From 0, who only answers when they must, to 1, who has told everybody in the queue. See <see cref="Talk"/>.</summary>
+        public float Talkative { get; }
+        /// <summary>What is usual.</summary>
+        public const float Ordinary = .3f;
 
-        public Person(string name, string nationality, string dateOfBirth, string idPhrase, Appearance appearance, IReadOnlyList<Book> books, Country country = null, bool woman = false)
+        public Person(string name, string nationality, string dateOfBirth, string idPhrase, Appearance appearance, IReadOnlyList<Book> books, Country country = null, bool woman = false,
+            float talkative = Ordinary)
         {
-            Country = country; Woman = woman;
+            Country = country; Woman = woman; Talkative = Math.Max(0, Math.Min(1, talkative));
             Name = name; Nationality = nationality; DateOfBirth = dateOfBirth; IdPhrase = idPhrase;
             Appearance = appearance; Books = books;
         }
@@ -41,7 +46,8 @@ namespace Wayc.Rules
             string name = random.Chance(JokeNames) ? Pick(woman ? HerJokes : HisJokes) : country.NameFor(random, woman);
             int born = random.Index(63) + 1945;
             return new Person(name, country.Nationality, $"{born}-{random.Index(12) + 1:00}-{random.Index(28) + 1:00}",
-                Pick(Phrases), Appearance.Random(random, country, woman, 2027 - born), Array.Empty<Book>(), country, woman);
+                Pick(Phrases), Appearance.Random(random, country, woman, 2027 - born), Array.Empty<Book>(), country, woman,
+                Ordinary + (country.Code == "USA" ? .35f : 0) + (random.Value() - .5f) * .5f);
         }
 
         private const float JokeNames = .12f;
