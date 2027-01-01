@@ -19,6 +19,8 @@ namespace Wayc.Game
         public BagItem Held { get; private set; }
 
         public event Action Changed;
+        /// <summary>The thing in your hand did something to the rest of the room.</summary>
+        public event Action<Effect> Happened;
 
         public void PickUp(BagItem item)
         {
@@ -27,6 +29,7 @@ namespace Wayc.Game
             item.Touchable = item.Gadget != null;
             used = false;
             if (item.Device != null) item.Device.InHand = true;
+            if (item.Gadget != null) item.Gadget.Happened += Pass;
             Vector3 size = item.Definition.Size;
             scale = Mathf.Min(2.6f, Tallest / Mathf.Max(size.x, size.y, size.z));
             centre = new Vector3(0, size.y / 2, 0);
@@ -40,11 +43,26 @@ namespace Wayc.Game
         {
             BagItem item = Held;
             if (item.Device != null) item.Device.InHand = false;
-            if (item.Gadget != null) item.Gadget.Stop(sounds);
+            if (item.Gadget != null) { item.Gadget.Stop(sounds); item.Gadget.Happened -= Pass; if (item.Gadget.Surprise != null) item.Gadget.Surprise.Leave(); }
             item.Touchable = false;
             Held = null;
             Changed?.Invoke();
             return item;
+        }
+
+        private void Pass(Effect effect) => Happened?.Invoke(effect);
+
+        /// <summary>Moves it away from your face when it has become larger, and back again.</summary>
+        public void Fit()
+        {
+            if (Held == null || Held.Gadget == null) return;
+            Vector3 size = Held.Definition.Size;
+            Bounds room = Held.Gadget.Spread ?? new Bounds(new Vector3(0, size.y / 2, 0), size);
+            bool large = Held.Gadget.Spread.HasValue;
+            scale = Mathf.Min(2.6f, (large ? 3.45f : Tallest) / Mathf.Max(room.size.x * (large ? .8f : 1), room.size.y, room.size.z));
+            centre = room.center;
+            shift = large ? new Vector3(.2f, .4f, 0) : Vector3.zero;
+            Place();
         }
 
         /// <summary>Holds a device the way it is used, from the first tap on it.</summary>

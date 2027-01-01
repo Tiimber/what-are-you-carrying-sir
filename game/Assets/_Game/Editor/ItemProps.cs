@@ -16,32 +16,19 @@ namespace Wayc.EditorTools
         private static Vector2 P(float x, float y) => new Vector2(x, y);
         private static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
-        public static PropBuilder Shirt()
-        {
-            var b = new PropBuilder("Shirt");
-            b.Add(Extrude(.14f, RoundedRect(2.1f, 2.6f, .16f)), V(0, .07f, 0), Palette.ShirtCloth, smoothness: .1f).XRay(Other, .8f);
-            b.Add(Extrude(.12f, RoundedRect(1.96f, 2.5f, .14f)), V(0, .2f, .03f), Palette.ShirtCloth, smoothness: .1f).XRay(Other, .8f);
-            b.Add(Extrude(.03f, RoundedRect(.26f, 2.2f, .02f)), V(0, .27f, -.1f), Palette.Paper, smoothness: .1f).XRay(Other, 3);
-            foreach (int side in new[] { -1, 1 })
-                b.Add(Extrude(.07f, P(0, 1.22f), P(side * .62f, 1.24f), P(side * .56f, .84f), P(side * .2f, .7f)), V(0, .3f, 0),
-                    Palette.Paper, smoothness: .1f).XRay(Other, 2.5f);
-            for (int i = 0; i < 4; i++)
-                b.Add(Cylinder(.05f, .03f, 12), V(0, .3f, .5f - i * .45f), Palette.Denim).XRay(Other, 12);
-            return b.Dye(Palette.ShirtCloth);
-        }
-
         public static PropBuilder Slippers()
         {
             var b = new PropBuilder("Slippers");
             foreach (int side in new[] { -1, 1 })
             {
                 float x = side * .52f;
-                Vector2[] sole = Ellipse(.92f, 2.5f).Select(p => P(p.x * (.86f + .12f * p.y) + side * .06f * p.y, p.y)).ToArray();
+                Vector2[] sole = Enumerable.Range(0, 44).Select(i => i * Mathf.PI / 22).Select(a => P(Mathf.Sign(Mathf.Cos(a)) * Mathf.Pow(Mathf.Abs(Mathf.Cos(a)), .7f), Mathf.Sign(Mathf.Sin(a)) * Mathf.Pow(Mathf.Abs(Mathf.Sin(a)), .85f)))
+                    .Select(p => P(p.x * (.4f + .055f * p.y - .05f * Mathf.Exp(-Mathf.Pow((p.y + .1f) * 3, 2))) + side * -.05f * p.y * p.y, p.y * 1.25f)).ToArray();
                 b.Add(Extrude(.16f, sole), V(x, .08f, 0), Palette.Shadow, smoothness: .2f).XRay(Other, 2);
                 b.Add(Extrude(.05f, sole.Select(p => p * .92f).ToArray()), V(x, .18f, 0), Palette.MachineTrim, smoothness: .1f).XRay(Other, 1);
                 b.Add(Extrude(.95f, Arch(.98f, .4f, .06f)), V(x, .1f, .45f), Palette.SlipperPink, V(-90, 0, 0), .55f).XRay(Other, 1);
             }
-            return b;
+            return Shoes(b, Palette.TeddyLight);
         }
 
         public static PropBuilder GameConsole()
@@ -135,20 +122,6 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(reach * .66f, .05f, reach * 2, .015f, 1), middle, colour, smoothness: .4f);
         }
 
-        public static PropBuilder SodaCan()
-        {
-            var b = new PropBuilder("SodaCan");
-            Vector2[] outline = { P(0, -.61f), P(.23f, -.61f), P(.33f, -.5f), P(.33f, .47f), P(.26f, .6f), P(0, .6f) };
-            Vector3 middle = V(0, .33f, 0), lying = V(90, 0, 0);
-            b.Add(Lathe(32, false, outline), middle, Palette.Steel, lying, .75f, .8f).XRay(Metal, 2);
-            b.Hidden(Lathe(32, false, outline.Select(p => p * .955f).ToArray()), middle, lying).XRay(Metal, -2);
-            b.Hidden(Lathe(32, false, outline.Select(p => P(p.x, Mathf.Min(p.y, .42f)) * .95f).ToArray()), middle, lying).XRay(Liquid, 1.5f);
-            b.Add(Lathe(32, false, P(.32f, -.47f), P(.334f, -.47f), P(.334f, .44f), P(.32f, .44f)), middle, Palette.SodaRed, lying, .7f);
-            b.Add(Lathe(32, false, P(.32f, -.1f), P(.338f, -.1f), P(.338f, .12f), P(.32f, .12f)), middle, Palette.Paper, lying, .7f);
-            b.Add(Extrude(.03f, RoundedRect(.12f, .26f, .05f)), V(0, .33f, .62f), Palette.Steel, lying, .75f, .8f).XRay(Metal, 8);
-            return b;
-        }
-
         public static PropBuilder PillBottle()
         {
             var b = new PropBuilder("PillBottle");
@@ -165,45 +138,7 @@ namespace Wayc.EditorTools
                 b.Hidden(Capsule(.045f, .16f, 10), middle + V(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius - .02f, random.Range(-.3f, .1f)),
                     V(random.Range(0, 180), random.Range(0, 180), 0)).XRay(Organic, 9);
             }
-            return Gadget(b, GadgetKind.Rattle);
-        }
-
-        public static PropBuilder Book(string name = "Book", bool hollow = false)
-        {
-            var b = new PropBuilder(name);
-            const float width = 1.4f, depth = 2.05f, thick = .34f;
-            GameObject back = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(0, .025f, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
-            Transform cover = b.Pivot("Cover", V(-width / 2, thick, 0));
-            GameObject front = b.Add(RoundedBox(width, .05f, depth, .02f, 1), V(width / 2, -.025f, 0), Palette.Paper, smoothness: .4f, parent: cover).XRay(Organic, 2);
-            GameObject spine = b.Add(RoundedBox(.05f, thick, depth, .02f, 1), V(-width / 2 + .025f, thick / 2, 0), Palette.Paper, smoothness: .4f).XRay(Organic, 2);
-            const float pages = thick - .08f;
-            if (hollow)
-            {
-                foreach (int side in new[] { -1, 1 })
-                {
-                    b.Add(RoundedBox(.25f, pages, depth - .1f, .01f, 1), V(.01f + side * .525f, thick / 2, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
-                    b.Add(RoundedBox(.8f, pages, .4f, .01f, 1), V(.01f, thick / 2, side * .775f), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
-                }
-                b.Add(RoundedBox(.68f, .17f, 1, .07f), V(.01f, .14f, 0), Palette.Passenger, V(0, 4, 0), .8f).XRay(Organic, 10);
-                b.Text("NOT FLOUR", V(.01f, .23f, 0), P(.6f, .3f), 1.4f, Palette.SodaRed, V(90, 8, 0));
-            }
-            else
-            {
-                b.Add(RoundedBox(width - .1f, pages, depth - .1f, .01f, 1), V(.01f, thick / 2, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.6f);
-                b.Text("This page is\nintentionally\nleft blank.", V(.01f, thick - .035f, .1f), P(1.1f, .9f), 1.5f, Palette.Shadow, V(90, 0, 0));
-            }
-            var titles = new[]
-            {
-                b.Text("Title", V(width / 2, .004f, .3f), new Vector2(1.2f, 1.1f), 3.2f, Palette.Paper, V(90, 0, 0), cover),
-                b.Text("Title", V(-width / 2 - .004f, thick / 2, .2f), new Vector2(1.4f, .26f), 1.6f, Palette.Paper, V(0, 90, 0))
-            };
-            var authors = new[] { b.Text("Author", V(width / 2, .004f, -.75f), new Vector2(1.2f, .36f), 1.6f, Palette.PillAmber, V(90, 0, 0), cover) };
-            var print = new UnityEditor.SerializedObject(b.Root.AddComponent<BookCover>());
-            Fill(print.FindProperty("covers"), back.GetComponent<Renderer>(), front.GetComponent<Renderer>(), spine.GetComponent<Renderer>());
-            Fill(print.FindProperty("titles"), titles);
-            Fill(print.FindProperty("authors"), authors);
-            print.ApplyModifiedPropertiesWithoutUndo();
-            return Gadget(b, GadgetKind.Cover, cover);
+            return Trick(b, TrinketKind.Rattle);
         }
 
         private static void Fill(UnityEditor.SerializedProperty list, params Object[] things)
@@ -218,9 +153,10 @@ namespace Wayc.EditorTools
             Vector2[] arm = { P(-.1f, -.36f), P(.1f, -.36f), P(.09f, .2f), P(.14f, .36f), P(-.14f, .36f), P(-.09f, .2f) };
             b.Add(Extrude(.03f, arm), V(0, .03f, 0), Palette.Steel, V(-3, 0, 0), .8f, .9f).XRay(Metal, 9);
             b.Add(Extrude(.03f, arm), V(0, .1f, 0), Palette.Steel, V(3, 0, 0), .8f, .9f).XRay(Metal, 9);
-            b.Add(Extrude(.03f, P(-.07f, -.4f), P(.07f, -.4f), P(.06f, .26f), P(-.06f, .26f)), V(0, .16f, 0), Palette.Steel, V(8, 0, 0), .8f, .9f).XRay(Metal, 7);
+            Transform lever = b.Pivot("Lever", Vector3.zero);
+            b.Add(Extrude(.03f, P(-.07f, -.4f), P(.07f, -.4f), P(.06f, .26f), P(-.06f, .26f)), V(0, .16f, 0), Palette.Steel, V(8, 0, 0), .8f, .9f, parent: lever).XRay(Metal, 7);
             b.Add(Cylinder(.035f, .2f, 12), V(0, .1f, .22f), Palette.Steel, default, .8f, .9f).XRay(Metal, 6);
-            return b;
+            return Trick(b, TrinketKind.Click, lever, pushed: V(0, -.05f, 0));
         }
 
         public static PropBuilder ChefKnife()
@@ -232,7 +168,7 @@ namespace Wayc.EditorTools
             b.Hidden(Extrude(.045f, P(-.5f, .1f), P(.55f, .12f), P(.55f, -.08f), P(-.5f, -.06f)), V(-.97f, .1f, .03f)).XRay(Metal, 8);
             for (int i = 0; i < 3; i++)
                 b.Add(Cylinder(.045f, .2f, 14), V(-1.32f + i * .34f, .1f, .04f), Palette.Steel, default, .8f, .9f).XRay(Metal, 7);
-            return b;
+            return Trick(b, TrinketKind.Swing, b.Root.transform, new[] { Together(b) });
         }
 
         public static PropBuilder Pistol(string name = "Pistol")
@@ -243,7 +179,8 @@ namespace Wayc.EditorTools
             b.Add(Extrude(.22f, P(-.85f, .36f), P(.9f, .36f), P(.98f, .2f), P(.8f, .02f), P(.98f, -.7f), P(.5f, -.72f), P(.32f, .1f), P(-.85f, .16f)),
                 V(0, y, 0), Palette.Shadow, smoothness: .3f).XRay(Metal, .8f);
             b.Add(Extrude(.1f, Arch(.62f, .36f, .06f)), V(.08f, y, .16f), Palette.Shadow, V(0, 180, 0), .3f).XRay(Metal, 2);
-            b.Add(Extrude(.08f, P(-.03f, .16f), P(.09f, .16f), P(.05f, -.08f), P(-.02f, -.1f)), V(.12f, y, .02f), Palette.Gunmetal, smoothness: .5f, metallic: .7f).XRay(Metal, 3);
+            Transform trigger = b.Pivot("Trigger", Vector3.zero);
+            b.Add(Extrude(.08f, P(-.03f, .16f), P(.09f, .16f), P(.05f, -.08f), P(-.02f, -.1f)), V(.12f, y, .02f), Palette.Gunmetal, smoothness: .5f, metallic: .7f, parent: trigger).XRay(Metal, 3);
             b.Hidden(Cylinder(.075f, 1.35f, 14), V(-.3f, y, .52f), V(0, 0, 90)).XRay(Metal, 2.5f);
             b.Hidden(Cylinder(.045f, 1.37f, 12), V(-.3f, y, .52f), V(0, 0, 90)).XRay(Metal, -4);
             for (int i = 0; i < 7; i++)
@@ -252,7 +189,7 @@ namespace Wayc.EditorTools
                 b.Hidden(Capsule(.05f, .27f, 10), V(Mathf.Lerp(.56f, .74f, t), y, Mathf.Lerp(.12f, -.6f, t)), V(0, 12, 90)).XRay(Metal, 6);
             }
             b.Add(RoundedBox(.08f, .06f, .08f, .02f, 1), V(-.92f, y, .69f), Palette.Shadow).XRay(Metal, 3);
-            return b;
+            return name == "Pistol" ? Trick(b, TrinketKind.Click, trigger, pushed: V(.09f, 0, 0)) : b;
         }
 
         public static PropBuilder WaterPistol()
@@ -268,7 +205,9 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.1f, .12f, .26f, .04f), V(.2f, y, .02f), Palette.ToyOrange, smoothness: .7f).XRay(Other, 2);
             for (int i = 0; i < 6; i++)
                 b.Hidden(Ring(.02f, Ellipse(.14f, .14f, 12), Ellipse(.1f, .1f, 12)), V(-.2f + i * .06f, y, .3f), V(0, 0, 80)).XRay(Metal, 5);
-            return b;
+            Transform toy = Together(b);
+            Bits jet = Loose(b, V(-1.15f, y, .3f), Capsule(.035f, .14f, 8), new[] { Palette.Water }, 26, 24, V(-1, .12f, 0), 7, .05f, .7f, 5, .45f);
+            return Squirts(b, jet, toy, Effect.Squirt, null, Noise.Squirt, .35f);
         }
     }
 }

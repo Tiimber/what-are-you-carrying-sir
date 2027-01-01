@@ -22,6 +22,9 @@ namespace Wayc.Game
         private int targetPoints;
         private Rect safeArea;
 
+        /// <summary>What the officer looks through.</summary>
+        public Glass Glass { get; private set; }
+
         /// <summary>1 while forward is held, -1 for backward.</summary>
         public float BeltButtons { get; private set; }
 
@@ -37,6 +40,7 @@ namespace Wayc.Game
             root = GetComponent<UIDocument>().rootVisualElement.Q("hud");
             controls = root.Q("controls"); hint = root.Q("hint"); verdicts = root.Q("verdicts"); bubble = root.Q("bubble");
             announcement = root.Q("announcement"); report = root.Q("report"); passport = root.Q("passport"); reportLines = root.Q("reportLines");
+            Glass = root.Q<Glass>("glass");
             points = root.Q<Label>("points"); passengers = root.Q<Label>("passengers"); itemName = root.Q<Label>("itemName");
             bubbleText = root.Q<Label>("bubbleText"); announcementText = root.Q<Label>("announcementText"); promptText = root.Q<Label>("promptText");
             understood = root.Q<Button>("understood");

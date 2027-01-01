@@ -37,6 +37,16 @@ namespace Wayc.Game
         public static Color BananaNeck => Hex(0xB9BE4A);
         public static Color BananaEdge => Hex(0xD8AE33);
         public static Color BananaBruise => Hex(0x5A3F22);
+        public static Color BananaFlesh => Hex(0xFBEFC4);
+        public static Color Crust => Hex(0xB98345);
+        public static Color Ham => Hex(0xEE9C97);
+        public static Color Lettuce => Hex(0x86BF4B);
+        public static Color Cheese => Hex(0xF6CB55);
+        public static Color CheeseRind => Hex(0xD2743A);
+        public static Color ChocolateBar => Hex(0x5B3423);
+        public static Color Coffee => Hex(0x8A6242);
+        public static Color Stitch => Hex(0xD98A3C);
+        public static Color Sand => Hex(0xE0C38A);
         public static Color Icing => Hex(0xF5A9BC);
         public static Color Umbrella => Hex(0x2F6E5B);
         public static Color ShirtCloth => Hex(0xA9CBE4);

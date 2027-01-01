@@ -82,7 +82,11 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
   `MachineFault` lasts a whole mission and is told about in its briefing.
 - The TV has room for six rules, so a mission may not have more. `ContentBuilder` checks it.
-- Things that do something in your hand are a `Device` (with a screen) or a `Gadget` (without).
+- Things that do something in your hand are a `Device` (with a screen) or a `Gadget` (without): `Trinket`
+  for small movements, `Garment` for what is folded, `Pages`, `Stages` (eaten step by step), `Squirter`,
+  `Wearable` and a few of their own. What they do to you is an `Effect`, drawn on top of everything by `Glass`.
+- `Quirks` are rolled when a bag is packed: a flaw in the clothes, and rarely a `Surprise` that falls out.
+  They are only for fun and never change what the right verdict is.
 - Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to
   `Introductions` when a mission brings something new: it is shown once per player.
 

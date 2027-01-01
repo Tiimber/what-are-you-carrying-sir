@@ -56,10 +56,33 @@ namespace Wayc.EditorTools
             return part;
         }
 
-        public Transform Pivot(string name, Vector3 position)
+        /// <summary>Saves a mesh along with the prop, for something that needs it later.</summary>
+        public Mesh Keep(Mesh mesh)
+        {
+            mesh.name = $"{Root.name} {meshes.Count}";
+            meshes.Add(mesh);
+            return mesh;
+        }
+
+        /// <summary>Turns a text into a mesh, so that it can be bent together with what it is printed on.</summary>
+        public GameObject Bake(TMP_Text text)
+        {
+            text.ForceMeshUpdate();
+            var part = new GameObject("Print");
+            part.transform.SetParent(text.transform.parent, false);
+            part.transform.SetLocalPositionAndRotation(text.transform.localPosition, text.transform.localRotation);
+            part.AddComponent<MeshFilter>().sharedMesh = Keep(Object.Instantiate(text.mesh));
+            var renderer = part.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = text.fontSharedMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Object.DestroyImmediate(text.gameObject);
+            return part;
+        }
+
+        public Transform Pivot(string name, Vector3 position, Transform parent = null)
         {
             var pivot = new GameObject(name).transform;
-            pivot.SetParent(Root.transform, false);
+            pivot.SetParent(parent != null ? parent : Root.transform, false);
             pivot.localPosition = position;
             return pivot;
         }

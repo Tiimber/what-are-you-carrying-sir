@@ -62,7 +62,8 @@ namespace Wayc.Game
         private int seed, count, length;
         private float turned;
         private bool atDesk, aside, again;
-        private float nextRemark, nextNotice = 45, nextGameRemark;
+        private float nextRemark, nextNotice = 45, nextGameRemark, nextUseRemark;
+        private bool spoken;
 
         public ShiftLog Log { get; private set; } = new ShiftLog();
         /// <summary>Nothing can be touched while the officer is looking at the TV.</summary>
@@ -88,6 +89,7 @@ namespace Wayc.Game
             pointer.ShowAllPressed += () => { if (!Paused) { scanner.ShowAll(); sounds.Click(); } };
             pointer.ZoomPressed += Zoom;
             scanner.VisibilityChanged += (_, _) => Tell(Signal.Filtered);
+            handling.Happened += Suffer;
             pointer.PrintPressed += Print;
             pointer.SideViewPressed += SwapView;
             hud.PrintPressed += Print;
@@ -235,6 +237,7 @@ namespace Wayc.Game
             mission = null;
             guide = null;
             inspection = null;
+            hud.Glass.Clean();
             again = false;
             count = 0;
             phase = Phase.Arriving;
@@ -279,13 +282,67 @@ namespace Wayc.Game
             }
             if (handling.Held != null && handling.Held.Gadget != null && hit.collider.GetComponentInParent<BagItem>() == handling.Held)
             {
-                handling.Held.Gadget.Use(sounds);
-                if (handling.Held.Gadget.IsOn && Lines.Using(handling.Held.Inspected.Spec) is { } remark) Say(remark);
+                Use(handling.Held);
                 return;
             }
             if (handling.Held != null) PutBack();
             else if (hit.collider.GetComponentInParent<BagItem>() is { } item) PickUp(item);
             else if (hit.collider.GetComponentInParent<Bag>() != null && !bag.IsOpen) ToggleBag();
+        }
+
+        private void Use(BagItem item)
+        {
+            spoken = false;
+            Gadget gadget = item.Gadget;
+            bool wasOn = gadget.IsOn;
+            gadget.Use(sounds);
+            handling.Fit();
+            if (gadget.Surprise != null && !gadget.Surprise.Happened && item.Quirks.Surprising)
+            {
+                gadget.Surprise.Appear();
+                sounds.Play(gadget.Surprise.Noise);
+                if (gadget.Surprise.Foams) hud.Glass.Foam();
+                Say(Lines.Surprise(gadget.Surprise.Id));
+            }
+            else if (!spoken && gadget.IsOn && (!wasOn || gadget is not Garment))
+            {
+                // A stain that was there all along is your fault as well.
+                if (gadget is Garment && item.Quirks.Flaw == Garment.OldStain) Say(Lines.OldStain);
+                else if (Time.time > nextUseRemark && Lines.Using(item.Inspected.Spec) is { } remark) { Say(remark); nextUseRemark = Time.time + 4; }
+            }
+        }
+
+        private void Suffer(Effect effect)
+        {
+            BagItem item = handling.Held;
+            switch (effect)
+            {
+                case Effect.Shades: case Effect.Cosy: case Effect.TakenOff: hud.Glass.Wear(effect); break;
+                case Effect.Kiss: hud.Glass.Kiss(); break;
+                case Effect.Flicker: hud.Glass.Flicker(); sounds.Play(Noise.Buzz); break;
+                case Effect.Foam: hud.Glass.Foam(); break;
+                case Effect.Tasted:
+                    mood.Tasted();
+                    hud.ShowItem(item.Definition.DisplayName + " (tested)");
+                    break;
+                case Effect.Splash:
+                    hud.Glass.Splash(16);
+                    mood.Soaked();
+                    Say(Lines.Soaked);
+                    break;
+                case Effect.Squirt:
+                    mood.Soaked();
+                    Say(Lines.Squirted);
+                    break;
+                case Effect.Stain:
+                    Garment clothes = bag.ClothesNear(item.transform.position);
+                    // With nothing else around, it is the officer who is closest.
+                    if (clothes == null) { hud.Glass.Splash(4); break; }
+                    clothes.Stain(((Squirter)item.Gadget).Colour);
+                    mood.Stained();
+                    Say(Lines.Stained);
+                    break;
+            }
         }
 
         public void PickUp(BagItem item)
@@ -480,6 +537,7 @@ namespace Wayc.Game
 
         private void Say(string[] lines)
         {
+            spoken = true;
             string line = lines[Random.Range(0, lines.Length)];
             float reading = Hud.ReadingTime(line), speaking = sounds.Speak(line, person.Appearance.voicePitch, reading);
             hud.Say(line, Mathf.Max(reading, speaking + .4f));
@@ -532,7 +590,7 @@ namespace Wayc.Game
 
         private void LateUpdate()
         {
-            if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view, handling.Held != null && handling.Held.Device != null);
+            if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view, handling.Held != null && (handling.Held.Device != null || handling.Held.Gadget is { } gadget && (gadget.Spread.HasValue || gadget.Surprise != null && gadget.Surprise.isActiveAndEnabled)));
         }
 
         private void PointAt(Prompt prompt)

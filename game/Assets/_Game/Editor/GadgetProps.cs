@@ -12,21 +12,88 @@ namespace Wayc.EditorTools
     internal static partial class ItemProps
     {
         /// <summary>Everything in the prop moves, unless a part is given.</summary>
-        private static PropBuilder Gadget(PropBuilder b, GadgetKind kind, Transform part = null, params Transform[] bits)
+        private static PropBuilder Trick(PropBuilder b, TrinketKind kind, Transform part = null, Transform[] bits = null, Bits loose = null, float opens = 150, Vector3 pushed = default)
         {
-            if (part == null)
-            {
-                Transform[] all = b.Root.transform.Cast<Transform>().ToArray();
-                part = b.Pivot("Moving", Vector3.zero);
-                foreach (Transform child in all) child.SetParent(part, true);
-            }
-            var data = new SerializedObject(b.Root.AddComponent<Gadget>());
+            SerializedObject data = New<Trinket>(b);
             data.FindProperty("kind").intValue = (int)kind;
-            data.FindProperty("part").objectReferenceValue = part;
-            Fill(data.FindProperty("bits"), bits);
+            data.FindProperty("part").objectReferenceValue = part != null ? part : Together(b);
+            Fill(data.FindProperty("bits"), bits ?? new Transform[0]);
+            data.FindProperty("loose").objectReferenceValue = loose;
+            data.FindProperty("opens").floatValue = opens;
+            data.FindProperty("pushed").vector3Value = pushed;
+            return Done(b, data);
+        }
+
+        private static SerializedObject New<T>(PropBuilder b) where T : Component => new SerializedObject(b.Root.AddComponent<T>());
+
+        private static PropBuilder Done(PropBuilder b, SerializedObject data)
+        {
             data.ApplyModifiedPropertiesWithoutUndo();
             return b;
         }
+
+        /// <summary>Moves everything that is in the prop so far into a part of its own.</summary>
+        private static Transform Together(PropBuilder b, string name = "Moving")
+        {
+            Transform[] all = b.Root.transform.Cast<Transform>().Where(t => t.GetComponent<Bits>() == null).ToArray();
+            Transform part = b.Pivot(name, Vector3.zero);
+            foreach (Transform child in all) child.SetParent(part, true);
+            return part;
+        }
+
+        /// <summary>Small things that can fly out of a prop.</summary>
+        private static Bits Loose(PropBuilder b, Vector3 from, Mesh shape, Color[] colours, int pool, int amount, Vector3 direction, float speed, float spread, float life, float weight, float during = .2f, Transform parent = null)
+        {
+            Transform place = b.Pivot("Loose", from, parent);
+            Transform[] all = Enumerable.Range(0, pool).Select(i => b.Add(Object.Instantiate(shape), Vector3.zero, colours[i % colours.Length], smoothness: .3f, parent: place).transform).ToArray();
+            foreach (Transform bit in all) bit.gameObject.SetActive(false);
+            var bits = place.gameObject.AddComponent<Bits>();
+            var data = new SerializedObject(bits);
+            Fill(data.FindProperty("pool"), all);
+            data.FindProperty("direction").vector3Value = direction;
+            data.FindProperty("speed").floatValue = speed;
+            data.FindProperty("spread").floatValue = spread;
+            data.FindProperty("life").floatValue = life;
+            data.FindProperty("weight").floatValue = weight;
+            data.FindProperty("amount").intValue = amount;
+            data.FindProperty("during").floatValue = during;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return bits;
+        }
+
+        /// <summary>Crumbs of something.</summary>
+        private static Bits Crumbs(PropBuilder b, Vector3 from, params Color[] colours) =>
+            Loose(b, from, RoundedBox(.05f, .035f, .04f, .01f, 1), colours, 14, 10, Vector3.up, 1.6f, .8f, .9f, 7);
+
+        /// <summary>Hides something in a prop that turns up once in a while. Comes after the gadget.</summary>
+        /// <param name="fill">Builds it, around the origin of the transform it is given.</param>
+        private static PropBuilder Hiding(this PropBuilder b, string id, Surprise.Way way, Vector3 from, Vector3 beside, System.Func<Transform, Transform[]> fill, Noise noise = Noise.Rustle, bool foams = false)
+        {
+            Transform place = b.Pivot("Surprise", from);
+            Transform[] wings = fill(place) ?? new Transform[0];
+            var surprise = place.gameObject.AddComponent<Surprise>();
+            var data = new SerializedObject(surprise);
+            data.FindProperty("id").stringValue = id;
+            data.FindProperty("way").intValue = (int)way;
+            data.FindProperty("beside").vector3Value = beside;
+            data.FindProperty("noise").intValue = (int)noise;
+            data.FindProperty("foams").boolValue = foams;
+            Fill(data.FindProperty("wings"), wings);
+            data.ApplyModifiedPropertiesWithoutUndo();
+            place.gameObject.SetActive(false);
+            var gadget = new SerializedObject(b.Root.GetComponent<Gadget>());
+            gadget.FindProperty("surprise").objectReferenceValue = surprise;
+            gadget.ApplyModifiedPropertiesWithoutUndo();
+            return b;
+        }
+
+        /// <summary>A piece of paper with something written on it.</summary>
+        private static System.Func<Transform, Transform[]> Note(PropBuilder b, string text, Color paper, Color ink, float width = 1, float depth = .62f) => place =>
+        {
+            b.Add(RoundedBox(width, .012f, depth, .005f, 1), Vector3.zero, paper, smoothness: .1f, parent: place);
+            b.Text(text, V(0, .009f, 0), P(width * .9f, depth * .88f), 1.3f, ink, FaceUp, place);
+            return null;
+        };
 
         /// <summary>Turns a prop without a lid into a device. A tap beside the screen presses its button.</summary>
         private static PropBuilder Playable(PropBuilder b, DeviceKind kind, GameObject display, Vector2 resolution, Vector3 size, float z = 0)
@@ -54,7 +121,7 @@ namespace Wayc.EditorTools
             b.Hidden(RoundedBox(.9f, .03f, .4f, .01f, 1), V(-.1f, .42f, 0)).XRay(Metal, 4);
             Vector3[] wire = Enumerable.Range(0, 30).Select(i => i / 29f).Select(t => V(-.3f + t * .7f, .3f, -.2f + Mathf.Sin(t * 12) * .06f)).ToArray();
             b.Hidden(Tube(wire, wire.Select(_ => .016f).ToArray(), 6), Vector3.zero).XRay(Metal, 10);
-            return Gadget(b, GadgetKind.Alarm);
+            return Trick(b, TrinketKind.Alarm);
         }
 
         /// <summary>One is missing. It was a long flight.</summary>
@@ -68,7 +135,7 @@ namespace Wayc.EditorTools
                 if (i == 7) { b.Add(Cylinder(.085f, .012f, 16), V(at.x, .038f, at.z), Palette.Shadow); continue; }
                 b.Add(Capsule(.075f, .27f, 14), at, i % 3 == 0 ? Palette.SodaRed : Palette.Paper, V(0, 0, 90), .7f).XRay(Organic, 9);
             }
-            return Gadget(b, GadgetKind.Rattle);
+            return Trick(b, TrinketKind.Rattle);
         }
 
         /// <summary>Solved once, with a screwdriver.</summary>
@@ -107,7 +174,7 @@ namespace Wayc.EditorTools
                 }
             }
             foreach (Vector3 lying in new[] { Vector3.zero, V(0, 0, 90), FaceUp }) b.Hidden(Cylinder(.05f, .7f, 12), V(0, side / 2, 0), lying).XRay(Metal, 8);
-            return Gadget(b, GadgetKind.Twist, top);
+            return Trick(b, TrinketKind.Twist, top);
         }
 
         /// <summary>The expensive kind. Mostly holes.</summary>
@@ -119,7 +186,7 @@ namespace Wayc.EditorTools
             for (int i = 0; i < 13; i++) b.Add(Cylinder(.075f, .05f, 14), V(-.72f + i * .12f, .045f, .42f), Palette.Shadow, smoothness: .1f);
             foreach (int side in new[] { -1, 1 }) b.Add(Extrude(.03f, P(0, 0), P(side * .15f, .08f), P(side * .15f, -.08f)), V(0, .085f, .3f), Palette.SlipperPink, smoothness: .6f);
             b.Add(Cylinder(.03f, .05f, 12), V(0, .085f, .3f), Palette.SlipperPink, smoothness: .6f);
-            return b;
+            return Trick(b, TrinketKind.Stretch);
         }
     }
 }

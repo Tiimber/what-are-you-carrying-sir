@@ -6,11 +6,11 @@ namespace Wayc.Game
     /// <summary>One thing somebody packed. Glides to wherever it is told to be.</summary>
     public sealed class BagItem : MonoBehaviour
     {
-        private const float Haste = 11;
+        private const float LightHaste = 13, HeavyHaste = 7.5f;
         private Transform home;
         private Vector3 homePosition, position;
         private Quaternion homeRotation, rotation;
-        private float scale = 1;
+        private float scale = 1, haste = LightHaste;
         private bool settled = true, vanish, hide;
         private Collider touch;
 
@@ -22,6 +22,9 @@ namespace Wayc.Game
         /// <summary>Null for everything that does nothing.</summary>
         public Gadget Gadget { get; private set; }
 
+        /// <summary>What is odd about this very one.</summary>
+        public Quirks Quirks { get; set; }
+
         public void Initialise(InspectedItem inspected, ItemDefinition definition)
         {
             Inspected = inspected;
@@ -32,6 +35,8 @@ namespace Wayc.Game
             home = transform.parent;
             homePosition = transform.localPosition;
             homeRotation = transform.localRotation;
+            // Large things take a little longer.
+            haste = Mathf.Lerp(LightHaste, HeavyHaste, definition.Size.x * definition.Size.y * definition.Size.z / 2.2f);
             var box = gameObject.AddComponent<BoxCollider>();
             // A little generous, because fingers are bigger than nail clippers.
             box.size = definition.Size + new Vector3(.12f, .04f, .12f);
@@ -69,7 +74,7 @@ namespace Wayc.Game
         private void Update()
         {
             if (settled) return;
-            float t = 1 - Mathf.Exp(-Haste * Time.deltaTime);
+            float t = 1 - Mathf.Exp(-haste * Time.deltaTime);
             transform.localPosition = Vector3.Lerp(transform.localPosition, position, t);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, rotation, t);
             transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one * scale, t);

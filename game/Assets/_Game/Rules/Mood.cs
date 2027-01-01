@@ -21,6 +21,14 @@ namespace Wayc.Rules
         /// <summary>Somebody is reading their files.</summary>
         public void Snooped() => Change(-0.08f);
 
+        /// <summary>It will not come out in the wash.</summary>
+        public void Stained() => Change(-0.15f);
+
+        public void Soaked() => Change(-0.12f);
+
+        /// <summary>Somebody is eating their lunch.</summary>
+        public void Tasted() => Change(-0.07f);
+
         public void Judged(bool forbidden, Verdict verdict)
         {
             switch (verdict)

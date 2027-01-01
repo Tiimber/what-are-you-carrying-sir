@@ -41,6 +41,23 @@ namespace Wayc.Game
             noises[(int)Game.Noise.Beep] = Make(.09f, t => Mathf.Sign(Wave(880, t)) * Fade(t, .09f) * .12f);
             noises[(int)Game.Noise.Printer] = Make(.7f, t => (Mathf.Sign(Wave(t % .12f < .06f ? 410 : 460, t)) * .05f + Noise() * .1f) * Mathf.Clamp01((.7f - t) * 12) * Mathf.Clamp01(t * 40));
             noises[(int)Game.Noise.Warning] = Make(.5f, t => t % .18f < .1f ? Wave(1320, t) * .16f * Fade(t % .18f, .2f) : 0);
+            // Soft noise: every sample is mostly the one before it.
+            float soft = 0;
+            float Hush(float dull) => soft = Mathf.Lerp(Noise(), soft, dull);
+            noises[(int)Game.Noise.Rustle] = Make(.45f, t => Hush(.55f) * (.5f + .5f * Wave(7.3f, t + .03f * Wave(3, t))) * Mathf.Sin(Mathf.PI * t / .45f) * .5f);
+            noises[(int)Game.Noise.Crunch] = Make(.5f, t => Noise() * (Noise() > .2f ? 1 : .2f) * Fade(t % .13f, .11f) * (1 - t) * .45f);
+            noises[(int)Game.Noise.Squirt] = Make(.38f, t => (Hush(.35f) * .5f + Wave(190 + 500 * t, t) * .12f) * Mathf.Sin(Mathf.PI * t / .38f) * .6f);
+            noises[(int)Game.Noise.Spray] = Make(.8f, t => Noise() * Mathf.Clamp01(t * 30) * Mathf.Clamp01((.8f - t) * 7) * .22f);
+            noises[(int)Game.Noise.Fizz] = Make(.9f, t => Noise() * (Noise() > .55f ? 1 : .15f) * Fade(t, .9f) * .35f);
+            noises[(int)Game.Noise.Burst] = Make(1.5f, t => (Wave(120 - 50 * t, t) * Fade(t, .2f) + Noise() * (.6f + .4f * Noise()) * Fade(t, 1.5f) * .6f) * .8f);
+            noises[(int)Game.Noise.Whoosh] = Make(.4f, t => Hush(.75f) * Mathf.Sin(Mathf.PI * Mathf.Sqrt(t / .4f)) * 1.1f);
+            noises[(int)Game.Noise.Jingle] = Make(.8f, t => (Wave(2637, t) * Fade(t % .11f, .1f) + Wave(3520, t) * Fade((t + .05f) % .17f, .15f) + Wave(4186, t) * Fade((t + .02f) % .23f, .12f)) * (1 - t / .8f) * .13f);
+            noises[(int)Game.Noise.Twang] = Make(.6f, t => t < .22f ? Hush(.8f) * t * .8f : (Wave(170, t + .002f * Wave(21, t)) + .5f * Wave(340, t)) * Fade(t - .22f, .38f) * .5f);
+            noises[(int)Game.Noise.Pour] = Make(1.6f, t => Noise() * (Noise() > 0 ? 1 : .3f) * Mathf.Clamp01(t * 5) * Mathf.Clamp01((1.6f - t) * 1.6f) * .2f);
+            noises[(int)Game.Noise.Crack] = Make(.5f, t => t < .24f ? 0 : Noise() * Fade(t - .24f, .09f) * .9f);
+            noises[(int)Game.Noise.Sneeze] = Make(.75f, t => t < .42f ? Wave(430 + 420 * t, t) * .1f * Mathf.Sin(Mathf.PI * t / .42f) : (Noise() * .5f + Wave(620 - 900 * (t - .42f), t) * .2f) * Fade(t - .42f, .33f));
+            noises[(int)Game.Noise.Snip] = Make(.16f, t => (Wave(2900, t) + Noise()) * Fade(t % .08f, .035f) * .3f);
+            noises[(int)Game.Noise.Buzz] = Make(1, t => (Mathf.Sign(Wave(110, t)) * .07f + Wave(220, t) * .07f + Wave(1210, t) * .012f));
             noises[(int)Game.Noise.Blow] = Make(1, t => (Noise() * .22f + Wave(210, t) * .1f + Wave(420, t) * .05f) * .8f);
             // Heard from outside the headphones, where it is always the same song.
             var song = new[] { 523, 0, 523, 659, 784, 659, 523, 392 };

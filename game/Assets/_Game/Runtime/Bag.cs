@@ -68,6 +68,12 @@ namespace Wayc.Game
                 thing.SetActive(false);
                 pocketed.Add((item, pockets[i].place));
             }
+            foreach (BagItem item in items.Concat(pocketed.Select(p => p.Item1)))
+            {
+                var garment = item.Gadget as Garment;
+                item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0);
+                if (garment != null) garment.Show(item.Quirks.Flaw);
+            }
             return inspection;
         }
 
@@ -111,6 +117,9 @@ namespace Wayc.Game
             var place = new Vector3(((LidColumns - 1) / 2f - slot % LidColumns) * cell.x, (.5f - slot / LidColumns % 2) * cell.y, .04f);
             item.MoveTo(lidNet, place, Quaternion.LookRotation(Vector3.up, Vector3.forward), scale);
         }
+
+        /// <summary>The clothes that are closest to a place, for everything that lands on clothes.</summary>
+        public Garment ClothesNear(Vector3 place) => items.Select(i => i.Gadget).OfType<Garment>().OrderBy(g => (g.transform.position - place).sqrMagnitude).FirstOrDefault();
 
         /// <summary>Somebody has been spinning it around.</summary>
         public void Sway() => sway = 1;

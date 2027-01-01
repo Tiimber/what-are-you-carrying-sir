@@ -79,6 +79,7 @@ namespace Wayc.EditorTools
 
             ItemDefinition clock = Item(ItemProps.AlarmClock(), "Alarm clock"), blister = Item(ItemProps.BlisterPills(), "Painkillers, one missing");
             ItemDefinition cube = Item(ItemProps.PuzzleCube(), "Puzzle cube"), knickers = Item(ItemProps.Knickers(), "Lace underwear");
+            ItemDefinition cheese = Item(ItemProps.Cheese(), "Cheese, probably");
             // It says book on the outside, so that is what the label says too.
             ItemDefinition hollow = Item(ItemProps.HollowBook(), "Book", V(1.4f, .34f, 2.05f), Threat.Drugs);
 
@@ -93,7 +94,7 @@ namespace Wayc.EditorTools
             {
                 (laptop, .22f, 1), (panes, .2f, 1), (bapplephone, .22f, 1), (slamsmug, .18f, 1), (powerBank, .22f, 1), (headphones, .18f, 1), (pills, .2f, 1), (clippers, .2f, 1), (banana, .18f, 1),
                 (soda, .1f, 1), (water, .18f, 1), (shampoo, .12f, 1), (globe, .04f, 1), (lipstick, .14f, 1), (teddy, .06f, 1), (camera, .08f, 1), (dryer, .1f, 1), (umbrella, .12f, 1),
-                (blister, .2f, 1), (clock, .1f, 1), (cube, .08f, 1)
+                (blister, .2f, 1), (clock, .1f, 1), (cube, .08f, 1), (cheese, .08f, 1)
             };
             var usual = normal.Concat(own).Concat(new[] { (book, .35f, 1), (console, .04f, 1), (slight, .04f, 1), (blameBoy, .04f, 1), (dualScream, .04f, 1) }).ToArray();
             var reader = normal.Concat(own).Concat(new[] { (book, 1f, 2) }).ToArray();
@@ -148,7 +149,7 @@ namespace Wayc.EditorTools
             MissionDefinition turnItOn = Mission("Please turn it on", london, "We have received information. It was mostly about the weather, but also about computers.\n\nTap a line to read more about it.",
                 0, false, new[] { commuter, commuter, javier, commuter, commuter, lars, commuter }, .2f, .25f);
 
-            PassengerDefinition backpacker = Passenger("Backpacker", usual.Where(u => u.Item1 != banana && u.Item1 != sandwich).Concat(new[] { (banana, .3f, 1), (sandwich, .22f, 1), (plant, .22f, 1) }).ToArray(), trouble, .25f);
+            PassengerDefinition backpacker = Passenger("Backpacker", usual.Where(u => u.Item1 != banana && u.Item1 != sandwich && u.Item1 != cheese).Concat(new[] { (banana, .3f, 1), (sandwich, .22f, 1), (plant, .22f, 1) }).ToArray(), trouble, .25f);
             MissionDefinition fruit = Mission("No fruit, mate", sydknee, "Everything here can kill you, except fruit. Fruit can kill everything else.\n\nTap a line to read more about it.",
                 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 

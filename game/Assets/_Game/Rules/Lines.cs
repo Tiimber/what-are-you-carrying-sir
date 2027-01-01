@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Wayc.Rules
 {
     /// <summary>What passengers say, and what the airport tells everybody. Mostly from the original phrase list.</summary>
-    public static class Lines
+    public static partial class Lines
     {
         public static readonly string[] Greeting =
         {
@@ -102,6 +102,52 @@ namespace Wayc.Rules
 
         private static readonly Dictionary<string, string[]> InUse = new Dictionary<string, string[]>
         {
+            ["TShirt"] = new[] { "It looks better on.", "Hold it up to yourself. Go on.", "You're not going to iron it afterwards, are you?" },
+            ["Shirt"] = new[] { "It took me an hour to fold that.", "It's non-iron. I've never ironed it.", "Mind the cufflinks. I don't have any, but mind them." },
+            ["Sweater"] = new[] { "One sleeve is longer. So was the winter.", "Don't pull that thread. Don't.", "She's knitting the matching trousers." },
+            ["Jeans"] = new[] { "They're supposed to be that short.", "Nobody has unfolded those since the wedding.", "The knees were an accident. Both times." },
+            ["Towel"] = new[] { "Now it's just lying there, like on holiday.", "It's bigger than the one in the room.", "Please don't wave it. Somebody will reserve a chair." },
+            ["Underpants"] = new[] { "They do stretch. I've tested them.", "Could you not ping those?", "That's the sound of quality." },
+            ["Knickers"] = new[] { "That elastic was expensive!", "They're not a catapult.", "People are watching. I'm one of them." },
+            ["Socks"] = new[] { "They're one size. Nobody knows which.", "Now they'll never match.", "Stop stretching them. They're long enough." },
+            ["Sneakers"] = new[] { "That's from Tenerife. I've been wondering why they were heavy.", "You could make a small beach of that.", "There's more in the other one." },
+            ["Slippers"] = new[] { "It's mostly biscuit.", "That's not sand. I don't know what that is.", "The hotel will want that back as well." },
+            ["Wallet"] = new[] { "I keep the receipts in case I become a company.", "The coffee one is from before the euro.", "Somewhere in there is a card. I've seen it." },
+            ["ToiletBag"] = new[] { "Eleven little soaps. It's not a crime. Is it?", "The top layer is the nice one.", "Don't open the small jar." },
+            ["Toothpaste"] = new[] { "You press from the middle? Who are you?", "That was three days of breakfast!", "Mind the clothes!" },
+            ["Shampoo"] = new[] { "You only need a small amount. That's not a small amount.", "Mind the clothes!", "Rinse and repeat. No, don't repeat." },
+            ["Deodorant"] = new[] { "Thank you. The whole queue says thank you.", "That was a week's worth.", "Mind the clothes!" },
+            ["SodaCan"] = new[] { "I wouldn't do that again.", "It's listening. I can hear it listening.", "It remembers every one of those." },
+            ["WaterBottle"] = new[] { "Shaking won't make it anything else.", "See? Water. It even sounds like water.", "It's getting dizzy." },
+            ["Sandwich"] = new[] { "Is that a part of the check?", "You've found the ham, then.", "I'd counted the bites." },
+            ["Banana"] = new[] { "You peel it from the wrong end!", "That was my phone!", "Is it dangerous? Tell me honestly." },
+            ["Crisps"] = new[] { "There were only thirteen in there!", "You've opened it. Now they're yours.", "That was the big one." },
+            ["Chocolate"] = new[] { "That row was for the landing.", "One more and it isn't a present any longer.", "Sir! That's evidence!" },
+            ["Cheese"] = new[] { "It needs to breathe. So do we.", "You started on the rind. Interesting.", "It's older than my car." },
+            ["Cake"] = new[] { "No, not there! Cut the other side!", "The metallic taste is from the tin.", "It says so on it. Nothing. In here." },
+            ["Umbrella"] = new[] { "Indoors? That's seven years. Or is that mirrors?", "It always does that on the third try.", "Now it will rain in gate 9B." },
+            ["Sunglasses"] = new[] { "They suit you. They don't suit me.", "Now you look like somebody who would search my bag.", "Can you see the queue through them? It's nicer." },
+            ["NeckPillow"] = new[] { "It does that to everybody. Don't fall asleep.", "You look like a very calm boiled egg.", "Don't breathe out. It's my breath in there." },
+            ["Lipstick"] = new[] { "That's going to be hard to explain at home.", "Emergency Exit Red. It's your colour.", "You've kissed the camera." },
+            ["Keys"] = new[] { "That's the sound of somebody else's house.", "One of them opens something. I'm almost sure.", "Do it again. The dog of row 12 liked it." },
+            ["TrouserBelt"] = new[] { "Easy, cowboy.", "Meanwhile, my trousers are on their way down.", "It's a belt, not a circus." },
+            ["Razor"] = new[] { "It's supposed to buzz. I think.", "It has a battery for no reason at all.", "You missed a spot." },
+            ["Toothbrush"] = new[] { "It hums the national anthem if you wait.", "Two minutes. Not one second less.", "It doesn't do that for me." },
+            ["HairBrush"] = new[] { "Now you've got my hair. Or the dog's.", "A hundred strokes, or it doesn't count.", "It won't help. I've tried." },
+            ["Pen"] = new[] { "Everybody clicks it. Nobody writes with it.", "Please stop.", "It's loaded. With ink." },
+            ["NailClippers"] = new[] { "See? They clip. That's all they do.", "Careful, that one's sharp. For a nail clipper.", "Terrifying, isn't it?" },
+            ["Charger"] = new[] { "How did you do that? You only touched it!", "It was straight when I packed it.", "I have a friend who unties those. He's a monk." },
+            ["Tissues"] = new[] { "Keep it. Really. Keep it.", "Bless you. In advance.", "There's always one more. Until there isn't." },
+            ["PotPlant"] = new[] { "He's plastic! I think he's plastic.", "He's a cactus. That's a year's worth.", "He likes you. He doesn't like anybody." },
+            ["Notebook"] = new[] { "I said not the last page!", "That drawing isn't you. It has your hat, but it isn't you.", "Page two is where I lost interest." },
+            ["FilmScript"] = new[] { "Act two is mostly explosions.", "You're reading it in the wrong voice.", "The bag did it. Now it's ruined." },
+            ["DiscBought"] = new[] { "It's all there. Even the menu with the music.", "Don't touch the shiny side!", "It skips at the good part." },
+            ["DiscCopy"] = new[] { "Don't touch the shiny side!", "It has subtitles. Nobody knows in what.", "My cousin coughs in it. Minute 41." },
+            ["Camera"] = new[] { "Smile!", "It always does that." },
+            ["ChefKnife"] = new[] { "Listen to that. That's craftsmanship.", "Mind your fingers. And mine.", "It sings when it's happy." },
+            ["Pistol"] = new[] { "It only clicks. That's what's wrong with it.", "Please point it at the ceiling. It isn't mine.", "See? Nothing. Well, next to nothing." },
+            ["WaterPistol"] = new[] { "You're enjoying this.", "It has a range of four metres. I've measured." },
+            ["NotAPistol"] = new[] { "Don't lift the note!", "You weren't supposed to look under that." },
             ["HairDryer"] = new[] { "Could you do the back as well?", "That's the cold setting. It only has the cold setting.", "It works without a plug. I don't ask questions." },
             ["Headphones"] = new[] { "That's my own band. We've split up.", "It only knows one song.", "Louder. They can't hear it in the queue." },
             ["AlarmClock"] = new[] { "Five more minutes.", "It does that. It's never been right.", "Don't press snooze. It takes it personally." },
@@ -183,6 +229,7 @@ namespace Wayc.Rules
             ["DiscCopy"] = new[] { "It's a home video. Of a film.", "My cousin made that. He's very talented.", "It's blank. Except for the film.", "The handwriting isn't mine." },
             ["DiscBought"] = new[] { "I paid for that. Actual money.", "I've kept the receipt since 2004.", "It's the director's cut. He cut most of it.", "Do you still have something to play it on?" },
             ["FilmScript"] = new[] { "I found it on a photocopier.", "He dies at the end. Sorry.", "It's my nephew's school play. With helicopters.", "I'm only holding it for a friend in the industry." },
+            ["Cheese"] = new[] { "It's not a brick. It's from Gouda. Almost.", "The machine always stops for it. It's very dense.", "You can smell it through the X-ray.", "It's a present for my brother. He's not well. He will be worse." },
             ["Cake"] = new[] { "It's a family recipe.", "Don't cut it! It's... for later.", "It says there's nothing in it.", "My aunt baked it. She's in the metal business." },
             ["NotAPistol"] = new[] { "I've never seen that note before.", "I was supposed to remove the note.", "It's a hole punch. For big holes.", "Step two. Act normal. Hello." },
             ["ChefKnife"] = new[] { "I'm a chef.", "It's only for vegetables.", "Want me to make you a salad?", "It's not really sharp.", "I'm a nice person." },
@@ -268,9 +315,11 @@ namespace Wayc.Rules
                 (Greeting, Tone.Calm), (Waiting, Tone.Annoyed), (Approved, Tone.Cheerful), (Tray, Tone.Annoyed), (Binned, Tone.Upset),
                 (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm),
                 (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset), (Crashed, Tone.Annoyed),
-                (GameLost, Tone.Upset), (Photographed, Tone.Annoyed), (Pocketed, Tone.Calm), (Peeled, Tone.Annoyed), (Dizzy, Tone.Annoyed)
+                (GameLost, Tone.Upset), (Photographed, Tone.Annoyed), (Pocketed, Tone.Calm), (Peeled, Tone.Annoyed), (Dizzy, Tone.Annoyed),
+                (Stained, Tone.Upset), (OldStain, Tone.Annoyed), (Soaked, Tone.Upset), (Squirted, Tone.Upset)
             };
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));
+            foreach (string[] lines in Surprised.Values) groups.Add((lines, Tone.Calm));
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
             foreach (string airport in airports)
                 foreach (string line in Announcements) groups.Add((new[] { string.Format(line, airport) }, Tone.Loudspeaker));

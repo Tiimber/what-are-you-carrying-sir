@@ -153,6 +153,134 @@ namespace Wayc.Game
             return builder.Build();
         }
 
+        /// <summary>
+        /// A flat piece of cloth with soft edges, lying on y = 0. Each row is how far down (Z) and from where to where (X),
+        /// from the top to the bottom. The grid is finer where it will be folded.
+        /// </summary>
+        public static Mesh Cloth(Vector3[] rows, float thick, Func<float, float, float> wrinkle = null, float[] foldsX = null, float[] foldsZ = null, float grid = .14f)
+        {
+            List<float> Lines(float from, float to, float[] folds)
+            {
+                var at = new List<float>();
+                int count = Mathf.Max(1, Mathf.CeilToInt((to - from) / grid));
+                for (int i = 0; i <= count; i++) at.Add(Mathf.Lerp(from, to, (float)i / count));
+                foreach (float fold in folds ?? new float[0]) for (int i = -2; i <= 12; i++) if (Mathf.Abs(fold) + i * .035f is var x) at.Add(Mathf.Sign(fold) * x);
+                return at.Where(x => x >= from && x <= to).OrderBy(x => x).Aggregate(new List<float>(), (list, x) => { if (list.Count == 0 || x - list[list.Count - 1] > .008f) list.Add(x); return list; });
+            }
+            float top = rows.Max(r => r.x), bottom = rows.Min(r => r.x);
+            List<float> across = Lines(rows.Min(r => r.y), rows.Max(r => r.z), foldsX);
+            List<float> down = Lines(bottom, top, foldsZ).Concat(rows.Select(r => r.x)).Distinct().OrderByDescending(z => z).ToList();
+            int wide = across.Count;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            foreach (int side in new[] { 1, -1 })
+                foreach (float z in down)
+                {
+                    int k = 0;
+                    while (k < rows.Length - 2 && rows[k + 1].x > z) k++;
+                    float t = Mathf.InverseLerp(rows[k].x, rows[k + 1].x, z), from = Mathf.Lerp(rows[k].y, rows[k + 1].y, t), to = Mathf.Lerp(rows[k].z, rows[k + 1].z, t);
+                    foreach (float column in across)
+                    {
+                        float x = Mathf.Clamp(column, from, to), edge = Mathf.Min(Mathf.Min(x - from, to - x), Mathf.Min(top - z, z - bottom));
+                        float round = 1 - Mathf.Clamp01(edge / (thick * 1.1f)), height = thick / 2 * Mathf.Sqrt(1 - round * round);
+                        vertices.Add(new Vector3(x, side * height + (wrinkle?.Invoke(x, z) ?? 0), z));
+                    }
+                }
+            for (int side = 0; side < 2; side++)
+                for (int i = 0; i + 1 < down.Count; i++)
+                    for (int j = 0; j + 1 < wide; j++)
+                    {
+                        int a = side * down.Count * wide + i * wide + j, b = a + 1, c = a + wide, d = c + 1;
+                        triangles.AddRange(side == 0 ? new[] { a, b, c, b, d, c } : new[] { a, c, b, b, c, d });
+                    }
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>A bar along X from 0, in enough pieces to be bent.</summary>
+        public static Mesh Strip(float length, float thick, float width, int steps)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            Vector2 half = new Vector2(thick, width) / 2;
+            var corners = new[] { new Vector2(half.x, -half.y), new Vector2(half.x, half.y), new Vector2(-half.x, half.y), new Vector2(-half.x, -half.y) };
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = vertices.Count;
+                vertices.AddRange(new[] { a, b, c, d });
+                triangles.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            Vector3 At(int step, Vector2 corner) => new Vector3(length * step / steps, corner.x, corner.y);
+            for (int side = 0; side < 4; side++)
+            {
+                int start = vertices.Count;
+                for (int i = 0; i <= steps; i++) { vertices.Add(At(i, corners[side])); vertices.Add(At(i, corners[(side + 1) % 4])); }
+                for (int i = 0; i < steps; i++) { int a = start + i * 2; triangles.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 }); }
+            }
+            Quad(At(0, corners[0]), At(0, corners[3]), At(0, corners[2]), At(0, corners[1]));
+            Quad(At(steps, corners[0]), At(steps, corners[1]), At(steps, corners[2]), At(steps, corners[3]));
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>A surface described by a function of two numbers from 0 to 1, with a front and a back.</summary>
+        public static Mesh Shell(int across, int around, float thick, Func<float, float, float, Vector3> place)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            foreach (int side in new[] { 1, -1 })
+                for (int i = 0; i <= around; i++)
+                    for (int j = 0; j <= across; j++)
+                        vertices.Add(place((float)j / across, (float)i / around, side * thick / 2));
+            int half = vertices.Count / 2, wide = across + 1;
+            for (int i = 0; i < around; i++)
+                for (int j = 0; j < across; j++)
+                {
+                    int a = i * wide + j, b = a + 1, c = a + wide, d = c + 1;
+                    triangles.AddRange(new[] { a, b, c, b, d, c, half + a, half + c, half + b, half + b, half + c, half + d });
+                }
+            for (int i = 0; i < around; i++)
+            {
+                int a = i * wide + across, c = a + wide;
+                triangles.AddRange(new[] { a, half + a, c, half + a, half + c, c });
+            }
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>An outline that somebody has taken a bite out of.</summary>
+        public static Vector2[] Bitten(Vector2[] outline, Vector2 at, float radius)
+        {
+            // Close enough together for the marks of teeth.
+            var fine = new List<Vector2>();
+            for (int i = 0; i < outline.Length; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % outline.Length];
+                int steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / .035f));
+                for (int k = 0; k < steps; k++) fine.Add(Vector2.Lerp(a, b, (float)k / steps));
+            }
+            Vector2 centre = fine.Aggregate(Vector2.zero, (sum, p) => sum + p) / fine.Count, inwards = (centre - at).normalized, along = new Vector2(-inwards.y, inwards.x);
+            return fine.Select(p =>
+            {
+                Vector2 off = p - at;
+                if (off.magnitude >= radius) return p;
+                float side = Mathf.Clamp(Vector2.Dot(off, along) / radius, -1, 1), teeth = 1 - .09f * Mathf.Abs(Mathf.Sin(side * 7));
+                return at + (along * side + inwards * Mathf.Sqrt(1 - side * side) * teeth) * radius;
+            }).ToArray();
+        }
+
         private static Vector3 Spin(Vector2 p, float angle) => new Vector3(p.x * Mathf.Cos(angle), p.y, p.x * Mathf.Sin(angle));
 
         public static Mesh Cylinder(float radius, float height, int segments = 28)

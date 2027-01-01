@@ -167,38 +167,36 @@ namespace Wayc.EditorTools
         {
             var b = new PropBuilder("DiscCopy");
             b.Add(RoundedBox(1.3f, .05f, 1.3f, .015f, 1), V(0, .025f, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.5f);
-            b.Add(Extrude(.006f, Ellipse(.95f, .95f)), V(0, .052f, 0), Palette.Steel, smoothness: .95f, metallic: .7f);
-            b.Add(Extrude(.007f, Ellipse(.16f, .16f)), V(0, .054f, 0), Palette.Paper, smoothness: .1f);
+            // A flap to close it with, which never stays closed.
+            b.Add(RoundedBox(1.28f, .012f, .22f, .005f, 1), V(0, .056f, .55f), Palette.Passenger, smoothness: .05f);
+            Transform disc = b.Pivot("Disc", V(0, .052f, 0));
+            b.Add(Extrude(.006f, Ellipse(.95f, .95f)), Vector3.zero, Palette.Steel, smoothness: .95f, metallic: .7f, parent: disc);
+            b.Add(Extrude(.007f, Ellipse(.16f, .16f)), V(0, .002f, 0), Palette.Paper, smoothness: .1f, parent: disc);
             Disc(b, .025f);
-            b.Text("DIE VERY HARD", V(0, .06f, .27f), new Vector2(.75f, .2f), 1.6f, Palette.SodaRed, V(90, 4, 0));
-            b.Text("copy of the copy", V(0, .06f, -.25f), new Vector2(.7f, .18f), 1.4f, Palette.MetalLamp, V(90, -5, 0));
-            return b;
+            b.Text("DIE VERY HARD", V(0, .008f, .27f), new Vector2(.75f, .2f), 1.6f, Palette.SodaRed, V(90, 4, 0), disc);
+            b.Text("copy of the copy", V(0, .008f, -.25f), new Vector2(.7f, .18f), 1.4f, Palette.MetalLamp, V(90, -5, 0), disc);
+            return Trick(b, TrinketKind.Twist, disc);
         }
 
         /// <summary>Bought in a shop, once upon a time. Looks just like a copy in the X-ray.</summary>
         public static PropBuilder DiscBought()
         {
             var b = new PropBuilder("DiscBought");
-            b.Add(RoundedBox(1.36f, .15f, 1.9f, .03f), V(0, .075f, 0), Palette.Shadow, smoothness: .6f).XRay(Other, 1);
-            b.Add(RoundedBox(1.26f, .01f, 1.84f, .004f, 1), V(.02f, .152f, 0), Palette.TvPicture, smoothness: .7f);
-            b.Add(Extrude(.01f, Ellipse(.8f, .8f)), V(.02f, .156f, -.1f), Palette.ToyOrange, smoothness: .5f);
+            b.Add(RoundedBox(1.36f, .09f, 1.9f, .03f), V(0, .045f, 0), Palette.Shadow, smoothness: .6f).XRay(Other, 1);
+            b.Add(Extrude(.01f, Ellipse(1.2f, 1.2f)), V(0, .096f, 0), Palette.Steel, smoothness: .95f, metallic: .7f);
+            b.Add(Extrude(.012f, Ellipse(.36f, .36f)), V(0, .098f, 0), Palette.ToyOrange, smoothness: .5f);
+            b.Text("DISC 1 OF 1", V(0, .106f, .36f), P(.7f, .2f), 1, Palette.Shadow, FaceUp);
             Disc(b, .075f);
-            b.Text("DIE VERY HARD 5", V(.02f, .165f, .62f), new Vector2(1.1f, .3f), 2.4f, Palette.Paper, FaceUp);
-            b.Text("STILL QUITE HARD", V(.02f, .165f, -.1f), new Vector2(.7f, .3f), 1.5f, Palette.Shadow, FaceUp);
-            b.Add(RoundedBox(.72f, .012f, .26f, .005f, 1), V(.2f, .16f, -.72f), Palette.Banana, V(0, -8, 0), .3f);
-            b.Text("PAID IN FULL", V(.2f, .168f, -.72f), new Vector2(.66f, .2f), 1.2f, Palette.Shadow, V(90, -8, 0));
-            return b;
-        }
-
-        public static PropBuilder FilmScript()
-        {
-            var b = new PropBuilder("FilmScript");
-            for (int i = 0; i < 3; i++) b.Add(RoundedBox(1.5f, .06f, 2.1f, .008f, 1), V(i * .015f, .03f + i * .06f, i * -.01f), Palette.Paper, V(0, i * 1.5f, 0), .05f).XRay(Organic, 1.7f);
-            foreach (float z in new[] { -.75f, 0, .75f }) b.Add(Cylinder(.05f, .2f, 14), V(-.62f, .1f, z), Palette.ConsoleYellow, smoothness: .8f, metallic: .6f).XRay(Metal, 9);
-            b.Text("IT'S IN THE BAG", V(.08f, .186f, .45f), new Vector2(1.15f, .4f), 2.4f, Palette.Shadow, V(90, 3, 0));
-            b.Text("Draft 9. Do not copy.\n(copy 14)", V(.08f, .186f, 0), new Vector2(1.1f, .4f), 1.6f, Palette.Shadow, V(90, 3, 0));
-            b.Text("TOP SECRET", V(.1f, .186f, -.55f), new Vector2(1.2f, .4f), 2.6f, Palette.SodaRed, V(90, -12, 0));
-            return b;
+            Transform lid = b.Pivot("Lid", V(-.68f, .11f, 0));
+            b.Add(RoundedBox(1.36f, .05f, 1.9f, .02f), V(.68f, .02f, 0), Palette.Shadow, smoothness: .6f, parent: lid).XRay(Other, 1);
+            b.Add(RoundedBox(1.26f, .01f, 1.84f, .004f, 1), V(.7f, .046f, 0), Palette.TvPicture, smoothness: .7f, parent: lid);
+            b.Add(Extrude(.01f, Ellipse(.8f, .8f)), V(.7f, .05f, -.1f), Palette.ToyOrange, smoothness: .5f, parent: lid);
+            b.Text("DIE VERY HARD 5", V(.7f, .059f, .62f), new Vector2(1.1f, .3f), 2.4f, Palette.Paper, FaceUp, lid);
+            b.Text("STILL QUITE HARD", V(.7f, .059f, -.1f), new Vector2(.7f, .3f), 1.5f, Palette.Shadow, FaceUp, lid);
+            b.Add(RoundedBox(.72f, .012f, .26f, .005f, 1), V(.88f, .054f, -.72f), Palette.Banana, V(0, -8, 0), .3f, parent: lid);
+            b.Text("PAID IN FULL", V(.88f, .062f, -.72f), new Vector2(.66f, .2f), 1.2f, Palette.Shadow, V(90, -8, 0), lid);
+            b.Text("Copying this film is wrong.\nSo is watching it.", V(.68f, -.007f, .2f), P(1.1f, .6f), 1.2f, Palette.Paper, Underneath, lid);
+            return Trick(b, TrinketKind.Cover, lid);
         }
 
         /// <summary>Gerald.</summary>
@@ -223,7 +221,13 @@ namespace Wayc.EditorTools
                 b.Add(Cylinder(.007f, .09f, 5), V(Mathf.Cos(a) * .24f, y, Mathf.Sin(a) * .24f), Palette.Paper, Quaternion.FromToRotation(Vector3.up, V(Mathf.Cos(a), 0, Mathf.Sin(a))).eulerAngles, .1f, parent: plant);
             }
             b.Text("GERALD", V(0, .34f, -.355f), new Vector2(.5f, .2f), 1.6f, Palette.Paper, V(8, 0, 0), plant);
-            return b;
+            Transform gerald = Together(b);
+            return Trick(b, TrinketKind.Water, gerald, loose: Loose(b, V(.3f, 1.3f, 1.1f), Capsule(.028f, .1f, 8), new[] { Palette.Water }, 16, 14, V(-.5f, -.6f, -.4f), 1.4f, .25f, .7f, 5, .5f))
+                .Hiding("Sneeze", Surprise.Way.Pop, V(0, .9f, .5f), V(-.5f, 1.1f, .7f), place =>
+                {
+                    for (int i = 0; i < 7; i++) b.Add(Capsule(.08f + i % 3 * .03f, .17f + i % 3 * .06f, 12), V(-.11f * i, .05f * (i % 2), .07f * (i % 3 - 1)), Palette.Cloud, smoothness: .1f, parent: place);
+                    return null;
+                }, Noise.Sneeze);
         }
 
         /// <summary>Stands up straight when the item is turned towards you.</summary>
