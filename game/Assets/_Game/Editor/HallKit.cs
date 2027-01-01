@@ -73,7 +73,7 @@ namespace Wayc.EditorTools
             Cover(s, look);
             s.Box(null, 3, -4, WallFront, 70, .5f, .4f, Palette.MachineTrim);
             Hang(s, airport, look, sign);
-            b.Text(look.Way, V(way.x, way.y, 12.5f), P(way.z, 1.5f), 10, look.Ink);
+            b.Text(look.Way, V(way.x, way.y, 12.5f), P(way.z, 1.5f), 10, Readable(look.Ink, look.Wall == Wall.Planks ? look.Frame : look.Second));
             if (look.Notice != "")
             {
                 bool narrow = notice.z < 4;
@@ -88,6 +88,9 @@ namespace Wayc.EditorTools
             ContentBuilder.Set(b.Root.AddComponent<Hall>(), ("tv", tv), ("officer", officer));
             return b.Save("Assets/_Game/Prefabs/Halls");
         }
+
+        /// <summary>The ink, or something that can be seen on that colour.</summary>
+        private static Color Readable(Color ink, Color on) => Mathf.Abs(ink.grayscale - on.grayscale) > .22f ? ink : on.grayscale > .5f ? Palette.Shadow : Palette.Paper;
 
         /// <summary>What is on the wall, apart from where the window is.</summary>
         private static void Cover(Scenery s, Look look)

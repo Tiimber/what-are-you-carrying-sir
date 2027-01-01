@@ -101,6 +101,7 @@ namespace Wayc.Game
                 hud.ShowTools(machine.SmallPicture, machine.Can(MachineFeature.Print) ? machine.PaperLeft : (int?)null);
                 hud.ShowPrints(machine.Prints);
             };
+            arch.Show(false);
             machine.PeeledAway += () => Say(Lines.Peeled);
             machine.Dizzy += () => { bag.Sway(); Say(Lines.Dizzy); };
             hud.PromptRead += () => guide?.Acknowledge();
