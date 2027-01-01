@@ -486,7 +486,7 @@ namespace Wayc.EditorTools
             {
                 Transform house = s.At(part, z, name: name);
                 s.Box(house, 0, 1.4f, .6f, 4.6f, 2.8f, 2.6f, wall);
-                s.Box(house, 0, 2.9f, .6f, 3.35f, 3.35f, 2.7f, Palette.Gunmetal, V(0, 0, 45)).transform.localScale = V(3.3f, 3.3f, 2.7f);
+                s.Roof(house, 0, 2.8f, .6f, 5.1f, 2.4f, 2.8f, Palette.Gunmetal);
                 s.Box(house, 0, 2.5f, -.75f, 2.6f, 1.5f, .1f, wall);
                 s.Box(house, 0, 1.2f, -.8f, 1.3f, 1.3f, .15f, Palette.BananaFlesh, glow: .9f);
                 s.Box(house, 0, 1.97f, -1.2f, 2, .14f, 1, light, V(18, 0, 0));

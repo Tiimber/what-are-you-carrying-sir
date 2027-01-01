@@ -170,7 +170,7 @@ namespace Wayc.EditorTools
             s.Hill(.8f, 86, 60, 7, Palette.Jade);
             Transform church = s.At(.12f, 54, name: "Cathedral");
             s.Box(church, 0, 2, 0, 7, 4, 4, Palette.Paper);
-            s.Box(church, 0, 4, 0, 5, 5, 4.1f, Palette.Terracotta, V(0, 0, 45)).transform.localScale = V(4.9f, 4.9f, 4.1f);
+            s.Roof(church, 0, 4, 0, 7.5f, 2.6f, 4.2f, Palette.Terracotta);
             s.Dome(church, 3, 4, 2, V(4, 3, 4), Palette.Terracotta);
             for (int i = 0; i < 5; i++) s.Box(church, -2.6f + i * 1.3f, 1.3f, -2.02f, .8f, 1.8f, .1f, Palette.Koala, round: 2);
             const float z = 35, loop = 13;

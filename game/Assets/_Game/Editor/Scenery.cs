@@ -101,6 +101,9 @@ namespace Wayc.EditorTools
         public GameObject Pole(Transform parent, Vector3 from, Vector3 to, float across, Color colour, float shine = .1f) =>
             Rod(parent, (from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2, across, (to - from).magnitude, colour, Quaternion.FromToRotation(Vector3.up, to - from).eulerAngles, shine);
 
+        /// <summary>A gable roof. It rests on y.</summary>
+        public GameObject Roof(Transform parent, float x, float y, float z, float w, float h, float d, Color colour) => Cutout(parent, x, y, z, d, colour, P(-w / 2, 0), P(w / 2, 0), P(0, h));
+
         /// <summary>A flat shape standing up, facing whoever looks out. Only for what nothing else can be.</summary>
         public GameObject Cutout(Transform parent, float x, float y, float z, float thick, Color colour, params Vector2[] outline) =>
             B.Add(Extrude(thick, outline), V(x, y, z), colour, V(-90, 0, 0), .1f, parent: parent);

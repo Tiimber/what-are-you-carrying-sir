@@ -22,7 +22,7 @@ namespace Wayc.EditorTools
             {
                 Transform house = s.At(.04f + i * .1f, 52, name: "House");
                 s.Box(house, 0, 1, 0, 2.6f, 2, 2.4f, new[] { Palette.Paper, Palette.SodaRed, Palette.Mustard, Palette.DeepSea }[i]);
-                s.Box(house, 0, 2.15f, 0, 2, 2, 2.6f, new[] { Palette.SodaRed, Palette.Gunmetal, Palette.ClubGreen, Palette.Terracotta }[i], V(0, 0, 45));
+                s.Roof(house, 0, 2.15f, 0, 3, 1.5f, 2.6f, new[] { Palette.SodaRed, Palette.Gunmetal, Palette.ClubGreen, Palette.Terracotta }[i]);
                 foreach (int side in new[] { -1, 1 }) s.Box(house, side * .6f, 1.1f, -1.22f, .5f, .6f, .1f, Palette.TvPicture, shine: .7f);
             }
             const float z = 27, loop = 13;
@@ -216,7 +216,7 @@ namespace Wayc.EditorTools
                 float part = -.06f + i * .14f, w = 2.7f, h = 2.6f + i * 7 % 4 * .5f;
                 Transform house = s.At(part, z + 3.4f, name: "House");
                 s.Box(house, 0, h / 2, 0, w, h, 2, walls[i % walls.Length]);
-                s.Box(house, 0, h, 0, w * .72f, w * .72f, 2.1f, Palette.Gunmetal, V(0, 0, 45));
+                s.Roof(house, 0, h, 0, w * 1.1f, w * .52f, 2.2f, Palette.Gunmetal);
                 for (int k = 0; k < 4; k++) s.Box(house, (k % 2 - .5f) * 1.3f, .9f + k / 2 * 1.1f, -1.02f, .5f, .62f, .08f, Palette.TvPicture, shine: .7f);
                 // Jumps when it rolls by, and comes down again a little embarrassed.
                 float when = 1 + (s.X(part, z + 3.4f) - from) / way * 6.4f, again = 10 + (to - s.X(part, z + 3.4f)) / way * 6.4f;

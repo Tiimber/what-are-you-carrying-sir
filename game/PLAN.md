@@ -1,6 +1,6 @@
 # Plan
 
-Agreed 2027-01-01. Airports and X-ray machines are in `AIRPORTS.md`, items and medicine in `ITEMS.md`.
+Agreed 2027-01-01, and all five steps were built the same night. Airports and X-ray machines are in `AIRPORTS.md`, items and medicine in `ITEMS.md`.
 
 ## Order
 
@@ -11,6 +11,12 @@ Agreed 2027-01-01. Airports and X-ray machines are in `AIRPORTS.md`, items and m
 5. A kit for halls, then the 46 new airports in groups of five
 
 Not in this round: sending missions, recorded voices, the Steam build.
+
+## Left to look at
+
+- Nobody has played the whole story. How hard it is, and how long a day feels with 8 passengers, is a guess.
+- Not tried by hand: the mirrored picture, enlarging a print, and the newest items with the body scanner.
+- Not tried at all: other screen shapes, a standalone build, phones.
 
 ## Decisions
 
