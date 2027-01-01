@@ -20,6 +20,8 @@ Shader "Hidden/Wayc/XRayThickness"
             float4 _XRayMaterial;
             float3 _XRayOrigin;
             float3 _XRayDirection;
+            // Whatever is closer than this has been peeled off.
+            float _XRayPeel;
 
             struct Varyings { float4 position : SV_POSITION; float depth : TEXCOORD0; };
 
@@ -34,7 +36,9 @@ Shader "Hidden/Wayc/XRayThickness"
 
             float4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
-                return _XRayMaterial * (front ? -i.depth : i.depth);
+                // Moving surfaces down to the cut keeps every mesh closed, so there is nothing to patch.
+                float depth = max(i.depth, _XRayPeel);
+                return _XRayMaterial * (front ? -depth : depth);
             }
             ENDHLSL
         }

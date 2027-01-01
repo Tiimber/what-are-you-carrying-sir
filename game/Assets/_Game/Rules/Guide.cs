@@ -5,7 +5,7 @@ using System.Linq;
 namespace Wayc.Rules
 {
     /// <summary>Something the player did, or that happened to them.</summary>
-    public enum Signal { Acknowledged, Arrived, Scanned, Filtered, Zoomed, AtDesk, Opened, Picked, LookedAt, Approved, Binned, SentToTray, TrayAtDesk, Police, Left }
+    public enum Signal { Acknowledged, Arrived, Scanned, Filtered, Zoomed, AtDesk, Opened, Picked, LookedAt, Approved, Binned, SentToTray, TrayAtDesk, Police, Left, BodyScanned }
 
     /// <summary>What a prompt points at.</summary>
     public enum Spot { Nothing, BeltForward, Lamps, Monitor, Bag, Open, Ok, Tray, Bin, Police, Item }

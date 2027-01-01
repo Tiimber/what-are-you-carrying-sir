@@ -14,7 +14,9 @@ namespace Wayc.Game
         private readonly Queue<string> messages = new Queue<string>();
         private VisualElement root, controls, hint, verdicts, bubble, announcement, report, forward, backward, passport, reportLines;
         private Label points, passengers, itemName, bubbleText, announcementText, promptText, reportTitle, reportPoints;
-        private Button open, understood;
+        private Button open, understood, printButton, sideView;
+        private VisualElement prints, bodyScan;
+        private BodyPicture body;
         private PointerArrow arrow;
         private float bubbleUntil, messageUntil, shownPoints;
         private int targetPoints;
@@ -23,7 +25,9 @@ namespace Wayc.Game
         /// <summary>1 while forward is held, -1 for backward.</summary>
         public float BeltButtons { get; private set; }
 
-        public event Action OpenPressed, TrayPressed, NextPressed, BreakPressed, PromptRead;
+        public event Action OpenPressed, TrayPressed, NextPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed;
+        /// <summary>A spot in the picture of the body scanner.</summary>
+        public event Action<BodyPlace> BodyPressed;
         public event Action<Verdict> VerdictPressed;
         /// <summary>A loudspeaker message has started.</summary>
         public event Action<string> Announcing;
@@ -39,6 +43,15 @@ namespace Wayc.Game
             arrow = root.Q<PointerArrow>("arrow");
             understood.clicked += () => PromptRead?.Invoke();
             root.Q<Button>("break").clicked += () => BreakPressed?.Invoke();
+            printButton = root.Q<Button>("print");
+            sideView = root.Q<Button>("sideView");
+            prints = root.Q("prints");
+            bodyScan = root.Q("bodyScan");
+            body = root.Q<BodyPicture>("body");
+            printButton.clicked += () => PrintPressed?.Invoke();
+            sideView.clicked += () => SideViewPressed?.Invoke();
+            root.Q<Button>("stepBack").clicked += () => StepBackPressed?.Invoke();
+            body.Tapped += place => BodyPressed?.Invoke(place);
             reportTitle = root.Q<Label>("reportTitle"); reportPoints = root.Q<Label>("reportPoints");
             open = root.Q<Button>("open");
             open.clicked += () => OpenPressed?.Invoke();
@@ -135,6 +148,52 @@ namespace Wayc.Game
         public void PointAt(Vector3 place, Camera view) =>
             arrow.PointAt(root.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, place, view)));
 
+        /// <summary>What the machine can do, for when the officer is close to it.</summary>
+        /// <param name="small">What is on its second screen. Null when it has none.</param>
+        /// <param name="sheets">How many prints there are left. Null when it has no printer.</param>
+        public void ShowTools(Texture small, int? sheets)
+        {
+            sideView.EnableInClassList(Hidden, small == null);
+            if (small != null) sideView.style.backgroundImage = Background.FromRenderTexture((RenderTexture)small);
+            printButton.EnableInClassList(Hidden, sheets == null);
+            SetPrintText(sheets > 0 ? $"Print ({sheets})" : "Out of paper");
+            root.EnableInClassList("tooled", small != null || sheets != null);
+        }
+
+        // The key sits on the button as a child, so the text cannot be in the way of it.
+        private void SetPrintText(string text) { if (printButton.text != text) printButton.text = text; }
+
+        public void AllowPrinting(bool allow) => printButton.SetEnabled(allow);
+
+        /// <summary>What came out of the printer, to look at while the bag is open. Tap one to make it larger.</summary>
+        public void ShowPrints(IReadOnlyList<RenderTexture> sheets)
+        {
+            prints.Clear();
+            foreach (RenderTexture sheet in sheets)
+            {
+                var paper = new Button { focusable = false };
+                paper.AddToClassList("print");
+                paper.style.backgroundImage = Background.FromRenderTexture(sheet);
+                paper.clicked += () =>
+                {
+                    bool large = !paper.ClassListContains("large");
+                    foreach (VisualElement other in prints.Children()) other.RemoveFromClassList("large");
+                    paper.EnableInClassList("large", large);
+                    if (large) paper.BringToFront();
+                };
+                prints.Add(paper);
+            }
+        }
+
+        /// <summary>Null hides it.</summary>
+        public void ShowBody(IEnumerable<BodyPicture.Spot> spots, string posture)
+        {
+            bodyScan.EnableInClassList(Hidden, spots == null);
+            if (spots == null) return;
+            body.Show(spots);
+            root.Q<Label>("posture").text = posture;
+        }
+
         /// <summary>Clears the view of the X-ray picture.</summary>
         public void MakeRoomForMonitor(bool close) => root.EnableInClassList("reading", close);
 
@@ -149,6 +208,8 @@ namespace Wayc.Game
             shownPoints = 0;
             ShowProgress(0, 0);
             ShowPassport(null, null);
+            ShowPrints(Array.Empty<RenderTexture>());
+            ShowBody(null, null);
             ShowItem(null);
             ShowReport(null, null, 0, null);
             ShowPrompt(null);
@@ -168,6 +229,7 @@ namespace Wayc.Game
         public void MakeRoomForBag(bool close)
         {
             passport.EnableInClassList("aside", close);
+            root.EnableInClassList("at-bag", close);
             hint.EnableInClassList("beside-passport", !close);
             hint.EnableInClassList("beside-bag", close);
         }

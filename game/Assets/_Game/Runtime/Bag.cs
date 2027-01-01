@@ -8,7 +8,7 @@ namespace Wayc.Game
     /// <summary>A bag in the world. Knows its lid, the space inside it and what is in there.</summary>
     public sealed class Bag : MonoBehaviour
     {
-        private const int LidColumns = 5;
+        private const int LidColumns = 5, MostInPockets = 3;
 
         [Tooltip("The origin is the middle of the floor inside the bag.")]
         [SerializeField] private Transform interior;
@@ -28,13 +28,20 @@ namespace Wayc.Game
         private readonly List<BagItem> inLid = new List<BagItem>();
         private float angle;
 
+        private float sway;
+
         public bool IsOpen { get; private set; }
+        /// <summary>What its owner carries on their body instead. Hidden until it is handed over.</summary>
+        public IReadOnlyList<(BagItem item, BodyPlace place)> Pocketed => pocketed;
+        private readonly List<(BagItem, BodyPlace)> pocketed = new List<(BagItem, BodyPlace)>();
 
         public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books)
         {
-            PackedBag packed = BagPacker.Pack(passenger.CreatePackingList().Roll(random),
+            List<ItemSpec> belongings = passenger.CreatePackingList().Roll(random).ToList();
+            var pockets = Machine.Can(mission.Airport.MachineLevel, MachineFeature.BodyScanner) ? Pockets.Fill(belongings, MostInPockets, random) : new List<(ItemSpec item, BodyPlace place)>();
+            PackedBag packed = BagPacker.Pack(belongings,
                 interiorSize.x, interiorSize.y, interiorSize.z, random);
-            var inspection = new Inspection(packed.Placements.Select(p => p.Item), mission.Protocol);
+            var inspection = new Inspection(packed.Placements.Select(p => p.Item).Concat(pockets.Select(p => p.item)), mission.Protocol);
             Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
             for (int i = 0; i < packed.Placements.Count; i++)
             {
@@ -50,6 +57,16 @@ namespace Wayc.Game
                 if (item.Device == null || !item.Device.HasDisk) continue;
                 inspection.Store(inspection.Items[i], Disk.Create(random, random.Chance(mission.Piracy)));
                 item.Device.Fill(inspection.Items[i].Disk, random.Chance(mission.EmptyBatteries));
+            }
+            for (int i = 0; i < pockets.Count; i++)
+            {
+                ItemDefinition definition = definitions[pockets[i].item];
+                GameObject thing = Instantiate(definition.Prefab, transform);
+                if (thing.TryGetComponent(out BookCover cover)) cover.Print(books.Take());
+                var item = thing.AddComponent<BagItem>();
+                item.Initialise(inspection.Items[packed.Placements.Count + i], definition);
+                thing.SetActive(false);
+                pocketed.Add((item, pockets[i].place));
             }
             return inspection;
         }
@@ -95,11 +112,15 @@ namespace Wayc.Game
             item.MoveTo(lidNet, place, Quaternion.LookRotation(Vector3.up, Vector3.forward), scale);
         }
 
+        /// <summary>Somebody has been spinning it around.</summary>
+        public void Sway() => sway = 1;
+
         private void Update()
         {
+            sway = Mathf.MoveTowards(sway, 0, Time.deltaTime / 2.6f);
             angle = Mathf.Lerp(angle, IsOpen ? openAngle : 0, 1 - Mathf.Exp(-9 * Time.deltaTime));
             lid.localRotation = Quaternion.Euler(angle, 0, 0);
-            Quaternion lean = Quaternion.Euler(-tilt * angle / openAngle, 0, 0);
+            Quaternion lean = Quaternion.Euler(-tilt * angle / openAngle, Mathf.Sin(sway * 21) * sway * 5, Mathf.Sin(sway * 26) * sway * 2.5f);
             transform.SetLocalPositionAndRotation(frontEdge - lean * frontEdge, lean);
         }
     }

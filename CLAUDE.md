@@ -76,6 +76,11 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   count extra. After the last airport it all goes round again.
 - Airports are chosen on the `WorldMap` on the TV. Its land is dots in `Editor/WorldMap.txt`, made
   from Natural Earth (public domain). Only airports that the career has reached are open.
+- The X-ray machine belongs to the airport and has a level from 1 to 10 (`MachineFeature`, table in
+  `game/AIRPORTS.md`). `XRayScanner` draws the picture, `XRayMachine` does what better machines can:
+  prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
+  passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
+  `MachineFault` lasts a whole mission and is told about in its briefing.
 - The TV has room for six rules, so a mission may not have more. `ContentBuilder` checks it.
 - Things that do something in your hand are a `Device` (with a screen) or a `Gadget` (without).
 - Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to

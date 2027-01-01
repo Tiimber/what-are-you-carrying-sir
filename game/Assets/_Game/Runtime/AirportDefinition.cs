@@ -10,6 +10,8 @@ namespace Wayc.Game
         [SerializeField] private string displayName;
         [SerializeField] private string code;
         [SerializeField] private string machineName;
+        [Tooltip("What the machine can do, from 1 to 10.")]
+        [SerializeField, Range(1, Machine.Levels)] private int machineLevel = 1;
         [Tooltip("Degrees north and east.")]
         [SerializeField] private float latitude, longitude;
         [Tooltip("What to look out for. Whatever is not mentioned is allowed.")]
@@ -25,6 +27,7 @@ namespace Wayc.Game
         public string DisplayName => displayName;
         public string Code => code;
         public string MachineName => machineName;
+        public int MachineLevel => machineLevel;
         public float Latitude => latitude;
         public float Longitude => longitude;
         public Hall Hall => hall;

@@ -78,5 +78,26 @@ namespace Wayc.Rules
             new Lesson(Signal.Picked, null, "Lipstick", "lipstick", new Prompt("It looks like a bullet in the X-ray. That is why we open bags before we shout.")),
             new Lesson(Signal.Picked, null, "Toothpaste", "small liquid", new Prompt("75 millilitres. Under 100 is allowed. Read the label, they never lie."))
         };
+
+        /// <summary>What a better machine can do, the first time there is a bag in one.</summary>
+        public static IEnumerable<Lesson> About(int machine)
+        {
+            foreach ((MachineFeature feature, string text) in Machines)
+                if (Machine.Can(machine, feature))
+                    yield return new Lesson(feature == MachineFeature.BodyScanner ? Signal.BodyScanned : Signal.Scanned, null, null, "machine " + feature, new Prompt(text));
+        }
+
+        private static readonly (MachineFeature, string)[] Machines =
+        {
+            (MachineFeature.Print, "This machine prints. Go close to the picture and press Print, and you can look at it with the bag open. Three sheets per bag. Paper is not free."),
+            (MachineFeature.SideView, "There is a second camera, from the side. Close to the picture, tap the small one to swap them. Ignore the sandwich. It is yours."),
+            (MachineFeature.DensityAlarm, "Red stripes mark whatever the rays cannot get through. It can be lead. It is usually cheese."),
+            (MachineFeature.SharpPicture, "Sharper than before. Go close, and then tap the picture to get even closer. You can read people's diaries. Please do it quietly."),
+            (MachineFeature.Peel, "Close to the picture, drag down to peel it layer by layer. Drag up to put the layers back. The owner should not feel anything."),
+            (MachineFeature.BodyScanner, "The passengers are scanned as well, on the left. Tap a spot to ask for whatever it is. It only shows a drawing. We had complaints, from the officers."),
+            (MachineFeature.Turn, "Close to the picture, drag sideways to turn the whole bag around. Not too fast. It has been eating."),
+            (MachineFeature.Assistant, "We have bought an assistant. It tells you what is in the bag, and it is never in doubt. It is wrong one time in five."),
+            (MachineFeature.Updates, "This machine can do everything. It also installs updates, for every third passenger. We have asked it not to.")
+        };
     }
 }

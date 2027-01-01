@@ -11,7 +11,7 @@ namespace Wayc.Game
         private Vector3 homePosition, position;
         private Quaternion homeRotation, rotation;
         private float scale = 1;
-        private bool settled = true, vanish;
+        private bool settled = true, vanish, hide;
         private Collider touch;
 
         public InspectedItem Inspected { get; private set; }
@@ -47,7 +47,14 @@ namespace Wayc.Game
             position = localPosition;
             rotation = localRotation;
             scale = localScale;
-            settled = false;
+            settled = hide = false;
+        }
+
+        /// <summary>Back into a pocket, out of sight.</summary>
+        public void HideIn(Transform place, Vector3 at)
+        {
+            MoveTo(place, at, Quaternion.identity, .1f);
+            hide = true;
         }
 
         public void GoHome() => MoveTo(home, homePosition, homeRotation);
@@ -71,6 +78,7 @@ namespace Wayc.Game
             transform.localScale = Vector3.one * scale;
             settled = true;
             if (vanish) Destroy(gameObject);
+            else if (hide) gameObject.SetActive(false);
         }
     }
 }

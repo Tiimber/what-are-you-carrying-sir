@@ -20,7 +20,7 @@ namespace Wayc.Game
         public event Action<Vector2> Tapped;
         /// <summary>Movement as a part of the screen's height.</summary>
         public event Action<Vector2> Dragged;
-        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed, TrayPressed;
+        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed, TrayPressed, PrintPressed, SideViewPressed;
         public event Action<Verdict> VerdictPressed;
         public event Action<XRayMaterial> FilterPressed;
 
@@ -39,6 +39,8 @@ namespace Wayc.Game
             map.FindAction("Continue", true).performed += _ => ContinuePressed?.Invoke();
             map.FindAction("Show all", true).performed += _ => ShowAllPressed?.Invoke();
             map.FindAction("Zoom", true).performed += _ => ZoomPressed?.Invoke();
+            map.FindAction("Print", true).performed += _ => PrintPressed?.Invoke();
+            map.FindAction("Side view", true).performed += _ => SideViewPressed?.Invoke();
             map.FindAction("Tray", true).performed += _ => TrayPressed?.Invoke();
             foreach (Verdict verdict in new[] { Verdict.Ok, Verdict.Bin, Verdict.Police })
                 map.FindAction(verdict.ToString(), true).performed += _ => VerdictPressed?.Invoke(verdict);
@@ -53,6 +55,9 @@ namespace Wayc.Game
             foreach (string name in new[] { "Ok", "Tray", "Bin", "Police", "Open" })
                 hud.ShowKey(name.ToLowerInvariant(), actions.FindAction(name).GetBindingDisplayString());
             hud.ShowKey("forward", "Space");
+            hud.ShowKey("print", actions.FindAction("Print").GetBindingDisplayString());
+            hud.ShowKey("sideView", actions.FindAction("Side view").GetBindingDisplayString());
+            hud.ShowKey("stepBack", actions.FindAction("Zoom").GetBindingDisplayString());
         }
 
         private void OnEnable() => actions.FindActionMap("Checkpoint").Enable();

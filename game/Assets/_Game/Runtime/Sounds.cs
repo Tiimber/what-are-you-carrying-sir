@@ -39,6 +39,8 @@ namespace Wayc.Game
             noises[(int)Game.Noise.Rattle] = Make(.4f, t => Noise() * Fade(t % .067f, .05f) * .35f);
             noises[(int)Game.Noise.Clunk] = Make(.09f, t => (Wave(240, t) + Noise() * .4f) * Fade(t, .09f) * .4f);
             noises[(int)Game.Noise.Beep] = Make(.09f, t => Mathf.Sign(Wave(880, t)) * Fade(t, .09f) * .12f);
+            noises[(int)Game.Noise.Printer] = Make(.7f, t => (Mathf.Sign(Wave(t % .12f < .06f ? 410 : 460, t)) * .05f + Noise() * .1f) * Mathf.Clamp01((.7f - t) * 12) * Mathf.Clamp01(t * 40));
+            noises[(int)Game.Noise.Warning] = Make(.5f, t => t % .18f < .1f ? Wave(1320, t) * .16f * Fade(t % .18f, .2f) : 0);
             noises[(int)Game.Noise.Blow] = Make(1, t => (Noise() * .22f + Wave(210, t) * .1f + Wave(420, t) * .05f) * .8f);
             // Heard from outside the headphones, where it is always the same song.
             var song = new[] { 523, 0, 523, 659, 784, 659, 523, 392 };

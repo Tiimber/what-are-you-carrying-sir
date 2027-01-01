@@ -24,6 +24,8 @@ namespace Wayc.Game
         [SerializeField, Range(0, 1)] private float piracy;
         [Tooltip("How many of the laptops show an empty battery instead of starting.")]
         [SerializeField, Range(0, 1)] private float emptyBatteries;
+        [Tooltip("What is wrong with the machine all day. Tell about it in the briefing.")]
+        [SerializeField] private MachineFault fault;
         [Tooltip("Who comes, in order.")]
         [SerializeField] private PassengerDefinition[] cast;
         [Tooltip("The same seed gives the same people and bags. 0 is different every time.")]
@@ -39,6 +41,7 @@ namespace Wayc.Game
         public Protocol Protocol => protocol ??= airport.Protocol.With(extraRules, droppedRules, laptops == LaptopRule.AsUsual ? (bool?)null : laptops == LaptopRule.Alone);
         public float Piracy => piracy;
         public float EmptyBatteries => emptyBatteries;
+        public MachineFault Fault => fault;
         public IReadOnlyList<PassengerDefinition> Cast => cast;
         public int Seed => seed;
         public bool IsTutorial => tutorial;

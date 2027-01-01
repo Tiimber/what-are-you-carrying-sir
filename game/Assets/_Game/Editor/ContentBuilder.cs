@@ -255,6 +255,8 @@ namespace Wayc.EditorTools
                 stop.FindPropertyRelative("airport").objectReferenceValue = journey[i].airport;
                 stop.FindPropertyRelative("letter").stringValue = journey[i].letter;
                 stop.FindPropertyRelative("rank").intValue = i / StopsPerRank;
+                // A better machine with every rank.
+                Set(journey[i].airport, ("machineLevel", 1 + i / StopsPerRank));
                 // From 3 in the beginning to 8 in the end.
                 stop.FindPropertyRelative("passengers").intValue = Mathf.RoundToInt(Mathf.Lerp(3, 8, i / 49f));
                 stop.FindPropertyRelative("free").objectReferenceValue = journey[i].free;
@@ -264,7 +266,7 @@ namespace Wayc.EditorTools
         }
 
         private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, int seed, bool tutorial, PassengerDefinition[] cast,
-            float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual)
+            float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual, MachineFault fault = MachineFault.None)
         {
             string file = new string(displayName.Where(char.IsLetterOrDigit).ToArray());
             var mission = LoadOrCreate<MissionDefinition>($"{Root}/Content/Missions/{file}.asset");
@@ -277,6 +279,7 @@ namespace Wayc.EditorTools
             gone.arraySize = dropped?.Length ?? 0;
             for (int i = 0; i < gone.arraySize; i++) gone.GetArrayElementAtIndex(i).intValue = (int)dropped[i];
             data.FindProperty("laptops").intValue = (int)laptops;
+            data.FindProperty("fault").intValue = (int)fault;
             data.ApplyModifiedPropertiesWithoutUndo();
             int lines = airport.Protocol.With(extra ?? new Rule[0], dropped ?? new Threat[0], laptops == LaptopRule.AsUsual ? (bool?)null : laptops == LaptopRule.Alone).Briefing.Count();
             if (lines > TvRows) throw new System.InvalidOperationException($"{displayName} has {lines} rules, but the TV only has room for {TvRows}.");
@@ -417,6 +420,48 @@ namespace Wayc.EditorTools
             b.Text("0 ALL", V(0, 0, -.15f), new Vector2(.8f, .3f), 2.4f, Palette.Shadow, parent: cap);
             b.Add(Cylinder(.28f, .24f, 24), V(3.6f, height + .5f, 0), Palette.MachineTrim, smoothness: .5f);
             b.Add(Capsule(.22f, .7f), V(3.6f, height + .8f, 0), Palette.ToyOrange, smoothness: .8f, glow: .5f);
+
+            Transform lunch = b.Pivot("Lunch", V(2.55f, -.72f, -3.55f));
+            // Two slices, something between them, an apple and a flask. Only the side camera has ever seen it.
+            b.Hidden(RoundedBox(1, .13f, .9f, .05f), V(0, .1f, 0), parent: lunch).XRay(XRayMaterial.Organic, .5f);
+            b.Hidden(RoundedBox(1.05f, .07f, .95f, .03f), V(0, .22f, 0), parent: lunch).XRay(XRayMaterial.Organic, 1.1f);
+            b.Hidden(RoundedBox(1, .13f, .9f, .05f), V(0, .34f, 0), parent: lunch).XRay(XRayMaterial.Organic, .5f);
+            b.Hidden(Capsule(.28f, .62f), V(-.9f, .34f, 0), parent: lunch).XRay(XRayMaterial.Organic, .8f);
+            b.Hidden(Cylinder(.02f, .22f, 8), V(-.88f, .78f, 0), parent: lunch).XRay(XRayMaterial.Other, 5);
+            return b.Save(PrefabFolder);
+        }
+
+        /// <summary>What lies on top of the picture: texts, and the frame around whatever the assistant is talking about.</summary>
+        private static GameObject ScreenTexts(Vector2 size)
+        {
+            var b = new PropBuilder("Screen texts");
+            TMP_Text caption = b.Text("", V(0, size.y / 2 - .2f, 0), new Vector2(size.x - .3f, .26f), 2, Palette.Sign);
+            caption.name = "Caption";
+            caption.alignment = TextAlignmentOptions.Left;
+            TMP_Text message = b.Text("", Vector3.zero, new Vector2(size.x - .8f, 1.6f), 5, Palette.Paper);
+            message.name = "Message";
+            for (int i = 0; i < 4; i++)
+            {
+                GameObject side = b.Add(RoundedBox(1, 1, .01f, .001f, 1), Vector3.zero, Palette.Sign, smoothness: .1f, glow: .8f);
+                side.name = "Side " + i;
+            }
+            TMP_Text guess = b.Text("", Vector3.zero, new Vector2(2.6f, .28f), 2.2f, Palette.Sign);
+            guess.name = "Guess";
+            return b.Save(PrefabFolder);
+        }
+
+        /// <summary>The body scanner. Passengers walk through it on their way to the desk.</summary>
+        private static GameObject BodyScanner()
+        {
+            const float height = 8.6f, width = 1.5f, half = 2.1f;
+            var b = new PropBuilder("Body scanner");
+            foreach (int side in new[] { -1, 1 })
+                b.Add(RoundedBox(width, height, .34f, .12f), V(0, height / 2, side * half), Palette.Machine, smoothness: .45f);
+            b.Add(RoundedBox(width, .8f, half * 2 + .34f, .14f), V(0, height - .1f, 0), Palette.Sign, smoothness: .45f);
+            b.Text("BODY\nSCANNER", V(0, height - .1f, -half - .2f), new Vector2(width - .2f, .66f), 3, Palette.Paper);
+            b.Text("Please do\nnot pose", V(0, 5.9f, -half - .2f), new Vector2(width - .3f, .8f), 2.4f, Palette.Shadow);
+            GameObject lamp = b.Add(Capsule(.2f, .35f), V(0, height + .45f, -half + .3f), Palette.MachineTrim, smoothness: .7f, glow: .5f);
+            Set(b.Root.AddComponent<Arch>(), ("lamp", lamp.GetComponent<Renderer>()));
             return b.Save(PrefabFolder);
         }
 
@@ -563,7 +608,9 @@ namespace Wayc.EditorTools
             scannerObject.transform.localRotation = Quaternion.Euler(90, 0, 0);
             var scanner = scannerObject.AddComponent<XRayScanner>();
             Set(scanner, ("thicknessShader", Shader.Find("Hidden/Wayc/XRayThickness")), ("monitor", monitor.GetComponent<Renderer>()),
-                ("contents", belt.transform.Find("Load")), ("area", monitorSize));
+                ("contents", belt.transform.Find("Load")), ("lunch", machine.transform.Find("Lunch")), ("area", monitorSize));
+            GameObject texts = Place(ScreenTexts(monitorSize), machine.transform.position + monitorPosition + V(0, 0, -.04f));
+            var gate = Place(BodyScanner(), V(5.2f, -4.2f, 5.2f)).GetComponent<Arch>();
 
             Transform showAll = machine.transform.Find("Show all");
             showAll.gameObject.AddComponent<BoxCollider>().size = V(1.2f, .8f, .6f);
@@ -616,12 +663,18 @@ namespace Wayc.EditorTools
             var handling = game.AddComponent<Handling>();
             var sounds = game.AddComponent<Sounds>();
             Set(handling, ("rig", rig), ("sounds", sounds));
+            var xray = game.AddComponent<XRayMachine>();
+            Set(xray, ("scanner", scanner), ("belt", belt), ("sounds", sounds), ("caption", texts.transform.Find("Caption").GetComponent<TMP_Text>()),
+                ("message", texts.transform.Find("Message").GetComponent<TMP_Text>()), ("guess", texts.transform.Find("Guess").GetComponent<TMP_Text>()));
+            var sides = new SerializedObject(xray);
+            Fill(sides.FindProperty("frame"), Enumerable.Range(0, 4).Select(i => texts.transform.Find("Side " + i)).ToArray());
+            sides.ApplyModifiedPropertiesWithoutUndo();
             var checkpoint = game.AddComponent<Checkpoint>();
             var surroundings = game.AddComponent<Surroundings>();
             Set(surroundings, ("first", airport), ("tv", tv), ("rig", rig));
             Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("snapshot", snapshot), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
-                ("sounds", sounds), ("scanner", scanner), ("bin", mouth),
+                ("sounds", sounds), ("scanner", scanner), ("machine", xray), ("arch", gate), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
             var menu = game.AddComponent<TvMenu>();
             Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),

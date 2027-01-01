@@ -14,6 +14,9 @@ namespace Wayc.Game
         private static readonly Vector3 Door = new Vector3(-19, Floor, 5.2f), DropOff = new Vector3(Belt.Start, Floor, 5.2f),
             Desk = new Vector3(Belt.Desk, Floor, 5.2f), BesideBag = new Vector3(Belt.Desk + 4.7f, Floor, 5.2f), Gate = new Vector3(19, Floor, 5.2f);
 
+        /// <summary>About where they have their pockets.</summary>
+        private static readonly Vector3 Pocket = new Vector3(0, 3, -1);
+
         private const string KnownTopics = "Known topics";
 
         [SerializeField] private Book[] kioskBooks;
@@ -30,6 +33,8 @@ namespace Wayc.Game
         [SerializeField] private PassportPhoto photo;
         [SerializeField] private Sounds sounds;
         [SerializeField] private XRayScanner scanner;
+        [SerializeField] private XRayMachine machine;
+        [SerializeField] private Arch arch;
         [Tooltip("Draws whatever is on the screen of the device in your hand.")]
         [SerializeField] private DeviceScreen screen;
         [SerializeField] private Transform bin;
@@ -51,6 +56,8 @@ namespace Wayc.Game
         private Inspection inspection;
         private InspectionResult result;
         private Tray heldFrom;
+        private bool fromPocket, bodyScanned;
+        private string posture;
         private Camera view;
         private int seed, count, length;
         private float turned;
@@ -81,6 +88,19 @@ namespace Wayc.Game
             pointer.ShowAllPressed += () => { if (!Paused) { scanner.ShowAll(); sounds.Click(); } };
             pointer.ZoomPressed += Zoom;
             scanner.VisibilityChanged += (_, _) => Tell(Signal.Filtered);
+            pointer.PrintPressed += Print;
+            pointer.SideViewPressed += SwapView;
+            hud.PrintPressed += Print;
+            hud.SideViewPressed += SwapView;
+            hud.StepBackPressed += Zoom;
+            hud.BodyPressed += AskFor;
+            machine.Changed += () =>
+            {
+                hud.ShowTools(machine.SmallPicture, machine.Can(MachineFeature.Print) ? machine.PaperLeft : (int?)null);
+                hud.ShowPrints(machine.Prints);
+            };
+            machine.PeeledAway += () => Say(Lines.Peeled);
+            machine.Dizzy += () => { bag.Sway(); Say(Lines.Dizzy); };
             hud.PromptRead += () => guide?.Acknowledge();
             pointer.ContinuePressed += () => { if (Paused) return; if (phase == Phase.Report) Next(); else guide?.Acknowledge(); };
             belt.Emptied += Leave;
@@ -109,13 +129,16 @@ namespace Wayc.Game
             Log = new ShiftLog();
             Log.Happened += Tell;
             string known = PlayerPrefs.GetString(KnownTopics);
-            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol), known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
+            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol).Concat(Lessons.About(what.Airport.MachineLevel)), known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
             guide.Learned += topic =>
             {
                 string before = PlayerPrefs.GetString(KnownTopics);
                 PlayerPrefs.SetString(KnownTopics, before.Length == 0 ? topic : before + "," + topic);
             };
             belt.StopsInMachine = what.IsTutorial;
+            machine.Load(what.Airport.MachineLevel, what.Fault);
+            arch.Show(machine.Can(MachineFeature.BodyScanner));
+            arch.Report(null);
             scanner.ShowAll();
             nextNotice = Time.time + 45;
             hud.Announce(string.Format(Lines.Announcements[0], what.Airport.DisplayName));
@@ -133,6 +156,7 @@ namespace Wayc.Game
         {
             if (Paused || mission == null || rig.LookIntoBag) return;
             rig.AtMonitor = !rig.AtMonitor;
+            machine.StepBack();
             sounds.Click();
             if (rig.AtMonitor) Tell(Signal.Zoomed);
         }
@@ -146,7 +170,12 @@ namespace Wayc.Game
 
         private void Turn(Vector2 drag)
         {
-            if (Paused || handling.Held == null) return;
+            if (Paused) return;
+            if (handling.Held == null)
+            {
+                if (rig.AtMonitor) machine.Drag(drag);
+                return;
+            }
             handling.Turn(drag);
             float before = turned;
             turned += drag.magnitude;
@@ -179,6 +208,11 @@ namespace Wayc.Game
             belt.Restart();
             bag = Instantiate(bagPrefab, belt.Load);
             inspection = bag.Pack(definition, mission, random, new BookPile(person.Books, kioskBooks, random));
+            machine.Expect(count - 1, bag.GetComponentsInChildren<BagItem>(), mission.AllItems.Select(i => i.DisplayName).Distinct().ToList(), random);
+            bodyScanned = false;
+            posture = Machine.Postures[random.Index(Machine.Postures.Length)];
+            hud.ShowBody(null, null);
+            arch.Report(null);
             figure = Instantiate(figurePrefab, Door, Quaternion.identity);
             figure.Build(person.Appearance);
             figure.Mood = mood.Value;
@@ -233,7 +267,7 @@ namespace Wayc.Game
             if (!Physics.Raycast(view.ScreenPointToRay(screenPosition), out RaycastHit hit, 100)) { PutBack(); return; }
             if (hit.collider.GetComponentInParent<LampButton>() is { } lamp) { lamp.Toggle(); sounds.Click(); return; }
             if (hit.collider.GetComponentInParent<ShowAllButton>() is { } all) { all.Press(); sounds.Click(); return; }
-            if (handling.Held == null && !rig.LookIntoBag && hit.transform == monitor) { Zoom(); return; }
+            if (handling.Held == null && !rig.LookIntoBag && hit.transform == monitor) { if (!rig.AtMonitor || !machine.Touch(hit.point)) Zoom(); return; }
             if (handling.Held == null && hit.collider.GetComponentInParent<Tv>() != null) { BreakWanted?.Invoke(); return; }
             if (phase != Phase.Checking) return;
             if (handling.Held != null && handling.Held.Device != null && hit.collider.GetComponentInParent<Device>() == handling.Held.Device)
@@ -257,16 +291,69 @@ namespace Wayc.Game
         public void PickUp(BagItem item)
         {
             if (phase != Phase.Checking || handling.Held != null) return;
+            fromPocket = false;
             heldFrom = trays.Find(t => t.Item == item);
             if (heldFrom != null) heldFrom.Release();
             else bag.TakeOut(item);
             handling.PickUp(item);
+            TakeInHand(item);
+            Say(Lines.About(item.Inspected.Spec));
+            Tell(Signal.Picked, item.Inspected.Spec);
+        }
+
+        private void TakeInHand(BagItem item)
+        {
             turned = 0;
             sounds.Click();
             mood.Picked(inspection.IsForbidden(item.Inspected));
             hud.ShowItem(item.Cover != null ? $"\"{item.Cover.Book.title}\" by {item.Cover.Book.author}" : item.Definition.DisplayName);
-            Say(Lines.About(item.Inspected.Spec));
+        }
+
+        private void Print()
+        {
+            if (!Paused && phase == Phase.Checking && rig.AtMonitor) machine.Print();
+        }
+
+        private void SwapView()
+        {
+            if (!Paused && rig.AtMonitor) machine.Swap();
+        }
+
+        /// <summary>Asks for what the body scanner found.</summary>
+        private void AskFor(BodyPlace place)
+        {
+            if (Paused || phase != Phase.Checking || handling.Held != null || bag.IsOpen) return;
+            BagItem item = bag.Pocketed.FirstOrDefault(p => p.place == place).item;
+            if (item == null || item.Inspected.ScannedAlone) return;
+            heldFrom = null;
+            fromPocket = true;
+            item.transform.SetPositionAndRotation(figure.transform.position + Pocket, Quaternion.identity);
+            item.gameObject.SetActive(true);
+            handling.PickUp(item);
+            TakeInHand(item);
+            Say(Lines.Pocketed);
             Tell(Signal.Picked, item.Inspected.Spec);
+        }
+
+        private void ShowBody()
+        {
+            hud.ShowBody(bag.Pocketed.Where(p => p.item != null && !p.item.Inspected.ScannedAlone && p.item.Inspected.Verdict != Verdict.Bin && p.item.Inspected.Verdict != Verdict.Police)
+                .Select(p => new BodyPicture.Spot(p.place, ColourOf(p.item), p.item.Inspected.Verdict == Verdict.Ok)), posture);
+            arch.Report(bag.Pocketed.Count > 0);
+        }
+
+        private static Color ColourOf(BagItem item) => (item.GetComponentInChildren<XRayPart>(true) is { } part ? part.Material : XRayMaterial.Other) switch
+        {
+            XRayMaterial.Metal => Palette.MetalLamp, XRayMaterial.Organic => Palette.OrganicLamp, XRayMaterial.Liquid => Palette.LiquidLamp, _ => Palette.MachineTrim
+        };
+
+        /// <summary>To where it came from, which may be the bag, a tray or a pocket.</summary>
+        private void Return(BagItem item, bool toLid)
+        {
+            if (fromPocket) item.HideIn(figure.transform, Pocket);
+            else if (heldFrom != null) heldFrom.Hold(item);
+            else if (toLid) bag.PutInLid(item);
+            else bag.PutBack(item);
         }
 
         /// <summary>Puts the held item back where it was, without deciding anything.</summary>
@@ -274,8 +361,7 @@ namespace Wayc.Game
         {
             if (handling.Held == null) return;
             BagItem item = handling.Release();
-            if (heldFrom != null) heldFrom.Hold(item);
-            else bag.PutBack(item);
+            Return(item, false);
             hud.ShowItem(null);
             sounds.Click();
         }
@@ -291,8 +377,7 @@ namespace Wayc.Game
             switch (verdict)
             {
                 case Verdict.Ok:
-                    if (heldFrom != null) heldFrom.Hold(item);
-                    else bag.PutInLid(item);
+                    Return(item, true);
                     sounds.Good();
                     Say(Lines.Approved);
                     break;
@@ -306,6 +391,7 @@ namespace Wayc.Game
                     CallPolice();
                     break;
             }
+            if (bodyScanned && phase == Phase.Checking) ShowBody();
             Tell(verdict == Verdict.Ok ? Signal.Approved : verdict == Verdict.Bin ? Signal.Binned : Signal.Police, item.Inspected.Spec);
         }
 
@@ -327,6 +413,7 @@ namespace Wayc.Game
             }
             tray.Hold(item);
             sounds.Click();
+            if (bodyScanned) ShowBody();
             Say(Lines.Tray);
             Tell(Signal.SentToTray, item.Inspected.Spec);
         }
@@ -367,6 +454,8 @@ namespace Wayc.Game
             Tell(Signal.Left);
             again = mission.IsTutorial && result.Mistakes.Count > 0;
             hud.ShowPassport(null, null);
+            hud.ShowBody(null, null);
+            arch.Report(null);
             phase = Phase.Report;
             if (result.Mistakes.Count == 0) sounds.Good(); else sounds.Bad();
             if (result.WeaponMissed) consequences.Add("No points for this bag. Whatever else you did right, nobody will remember it.");
@@ -419,6 +508,14 @@ namespace Wayc.Game
             if (checking)
             {
                 mood.Wait(Time.deltaTime);
+                hud.AllowPrinting(machine.CanPrint);
+                if (!bodyScanned && machine.Can(MachineFeature.BodyScanner) && figure.transform.position.x > arch.transform.position.x)
+                {
+                    bodyScanned = true;
+                    ShowBody();
+                    sounds.Play(bag.Pocketed.Count > 0 ? Noise.Warning : Noise.Beep);
+                    Tell(Signal.BodyScanned);
+                }
                 if (!atDesk && belt.Position > Belt.Start + 2) { atDesk = true; figure.WalkTo(Desk); }
                 // The lid would hide their face, and that is half the fun.
                 if (atDesk && aside != rig.LookIntoBag) { aside = rig.LookIntoBag; figure.WalkTo(aside ? BesideBag : Desk); }

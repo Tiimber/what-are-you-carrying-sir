@@ -42,6 +42,17 @@
         <ui:Button name="understood" class="understood heavy" text="Understood" />
       </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement name="tools" class="tools" picking-mode="Ignore">
+      <ui:Button name="sideView" class="small-screen" />
+      <ui:Button name="print" class="button tool heavy" />
+      <ui:Button name="stepBack" class="button tool heavy" text="Step back" />
+    </ui:VisualElement>
+    <ui:VisualElement name="prints" class="prints" picking-mode="Ignore" />
+    <ui:VisualElement name="bodyScan" class="card body-scan hidden">
+      <ui:Label class="prompt-from heavy" text="BODY SCAN" picking-mode="Ignore" />
+      <game:BodyPicture name="body" />
+      <ui:Label name="posture" class="posture" picking-mode="Ignore" />
+    </ui:VisualElement>
     <ui:VisualElement name="verdicts" class="verdicts hidden" picking-mode="Ignore">
       <ui:Label name="itemName" class="card item-name heavy" picking-mode="Ignore" />
       <ui:VisualElement class="verdict-row" picking-mode="Ignore">

@@ -71,6 +71,24 @@ namespace Wayc.Rules
             "No! Not that one!", "Nine years of progress!", "My mother was in that app!", "You can undo that, right?", "I paid for that one! No, I didn't. But still!"
         };
 
+        /// <summary>When something from a pocket has to be handed over.</summary>
+        public static readonly string[] Pocketed =
+        {
+            "Oh, that. That's been there since the wedding.", "I forgot I had pockets.", "How did you know?", "That's not mine. These aren't my trousers.", "Can I keep the fluff?"
+        };
+
+        /// <summary>When the machine has peeled everything off the picture.</summary>
+        public static readonly string[] Peeled =
+        {
+            "I felt that.", "There's nothing left. Are you happy now?", "Could you put it back in the same order?", "My mother peels oranges slower than that."
+        };
+
+        /// <summary>When the picture of the bag has been spun around.</summary>
+        public static readonly string[] Dizzy =
+        {
+            "Is my bag all right? It looks pale.", "It gets sick on carousels as well.", "You've spun it. Now it won't know which way up is."
+        };
+
         /// <summary>When you lose at their game.</summary>
         public static readonly string[] GameLost =
         {
@@ -250,7 +268,7 @@ namespace Wayc.Rules
                 (Greeting, Tone.Calm), (Waiting, Tone.Annoyed), (Approved, Tone.Cheerful), (Tray, Tone.Annoyed), (Binned, Tone.Upset),
                 (Police, Tone.Upset), (GoodbyeHappy, Tone.Cheerful), (GoodbyeSour, Tone.Annoyed), (AnyItem, Tone.Calm),
                 (Snooping, Tone.Upset), (Caught, Tone.Annoyed), (AppDeleted, Tone.Upset), (Crashed, Tone.Annoyed),
-                (GameLost, Tone.Upset), (Photographed, Tone.Annoyed)
+                (GameLost, Tone.Upset), (Photographed, Tone.Annoyed), (Pocketed, Tone.Calm), (Peeled, Tone.Annoyed), (Dizzy, Tone.Annoyed)
             };
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
