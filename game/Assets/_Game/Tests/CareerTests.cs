@@ -1,4 +1,4 @@
-using System.Linq;
+using System;
 using NUnit.Framework;
 
 namespace Wayc.Rules.Tests
@@ -17,53 +17,57 @@ namespace Wayc.Rules.Tests
 
         private static ShiftLog Perfect => Shift(Threat.None, Threat.None);
         private static ShiftLog Terrible => Shift(Threat.Weapon);
+        /// <summary>Two airports for the trainee, the first for two days, and two for the officer.</summary>
+        private static Career New => new Career(new[] { (2, 0), (1, 0), (1, 1), (1, 1) });
 
         [Test]
-        public void TheLastDayOfARankIsAPromotion()
+        public void GoesFromAirportToAirport()
         {
-            var career = new Career(new[] { 2, 1 });
+            Career career = New;
             Assert.AreEqual(DayResult.Passed, career.Finish(Perfect));
+            Assert.AreEqual(DayResult.Moved, career.Finish(Perfect));
             Assert.AreEqual(DayResult.Promoted, career.Finish(Perfect));
-            Assert.AreEqual((1, 0), (career.Rank, career.Day));
+            Assert.AreEqual((2, 1, 2), (career.Stop, career.Rank, career.Farthest));
         }
 
         [Test]
-        public void TheLastRankGoesOnForEver()
+        public void GoesRoundAgainAtTheHighestRank()
         {
-            var career = new Career(new[] { 2 });
-            for (int i = 0; i < 5; i++) Assert.AreEqual(DayResult.Passed, career.Finish(Perfect));
-            Assert.AreEqual((0, 1, 5), (career.Rank, career.Day, career.Worked));
+            Career career = New;
+            for (int i = 0; i < 4; i++) career.Finish(Perfect);
+            Assert.AreEqual(DayResult.Finished, career.Finish(Perfect));
+            Assert.AreEqual((0, 1, 1), (career.Stop, career.Rank, career.Laps));
+            Assert.IsTrue(career.IsOpen(3));
         }
 
         [Test]
-        public void OneMistakePerPassengerIsTolerated()
-        {
-            Assert.AreEqual(DayResult.Passed, new Career(new[] { 2 }).Finish(Shift(Threat.Liquid, Threat.Liquid)));
-        }
+        public void OneMistakePerPassengerIsTolerated() => Assert.AreEqual(DayResult.Passed, New.Finish(Shift(Threat.Liquid, Threat.Liquid)));
 
         [Test]
         public void AWeaponIsWorseThanADrink()
         {
-            var career = new Career(new[] { 2 });
+            Career career = New;
             Assert.AreEqual(DayResult.Repeat, career.Finish(Shift(Threat.Weapon, Threat.None)));
             Assert.AreEqual((0, 1), (career.Day, career.Warnings));
         }
 
         [Test]
-        public void ThreeBadDaysAndYouAreOut()
+        public void ThreeBadDaysLeadBackToWhereTheRankBegan()
         {
-            var career = new Career(new[] { 1, 5 });
-            career.Finish(Perfect);
+            Career career = New;
+            for (int i = 0; i < 4; i++) career.Finish(Perfect);
+            Assert.AreEqual(3, career.Stop);
             career.Finish(Terrible);
             career.Finish(Terrible);
-            Assert.AreEqual(DayResult.Fired, career.Finish(Terrible));
-            Assert.AreEqual((0, 0, 0), (career.Rank, career.Warnings, career.Points));
+            Assert.AreEqual(DayResult.Demoted, career.Finish(Terrible));
+            Assert.AreEqual((2, 1, 0), (career.Stop, career.Rank, career.Warnings));
+            Assert.IsTrue(career.IsOpen(3), "what has been reached stays open");
         }
 
         [Test]
         public void APerfectDayRemovesAWarning()
         {
-            var career = new Career(new[] { 5 });
+            var career = new Career(new[] { (5, 0) });
             career.Finish(Terrible);
             career.Finish(Perfect);
             Assert.AreEqual(0, career.Warnings);
@@ -72,20 +76,22 @@ namespace Wayc.Rules.Tests
         [Test]
         public void IsTheSameAfterSaving()
         {
-            var career = new Career(new[] { 1, 3 });
+            Career career = New, loaded = New;
             foreach (ShiftLog log in new[] { Perfect, Perfect, Terrible }) career.Finish(log);
-            var loaded = new Career(new[] { 1, 3 });
             loaded.Load(career.Save());
             Assert.AreEqual(career.Save(), loaded.Save());
-            Assert.AreEqual((1, 1, 1), (loaded.Rank, loaded.Day, loaded.Warnings));
+            Assert.AreEqual((1, 1, 1), (loaded.Stop, loaded.Warnings, loaded.Farthest));
         }
 
-        [TestCase(null), TestCase(""), TestCase("nonsense"), TestCase("9;0;0;0;0"), TestCase("0;7;0;0;0"), TestCase("0;0;-1;0;0")]
+        [TestCase(null), TestCase(""), TestCase("nonsense"), TestCase("9;0;0;0;0;0;0"), TestCase("0;7;0;0;0;0;0"), TestCase("0;0;-1;0;0;0;0"), TestCase("1;0;0;4;9000")]
         public void ABrokenSaveMeansStartingOver(string saved)
         {
-            var career = new Career(new[] { 2 });
+            Career career = New;
             career.Load(saved);
-            Assert.AreEqual("0;0;0;0;0", career.Save());
+            Assert.AreEqual("0;0;0;0;0;0;0", career.Save());
         }
+
+        [Test]
+        public void RanksNeverGoDown() => Assert.Throws<ArgumentException>(() => new Career(new[] { (1, 1), (1, 0) }));
     }
 }

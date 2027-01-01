@@ -13,6 +13,7 @@ namespace Wayc.Game
     public sealed class TvMenu : MonoBehaviour
     {
         private const float CheckingIn = .9f;
+        private const float FlightTime = 3.2f;
         private const string SavedCareer = "career";
 
         [SerializeField] private Tv tv;
@@ -21,13 +22,13 @@ namespace Wayc.Game
         [SerializeField] private PointerInput pointer;
         [SerializeField] private Hud hud;
         [SerializeField] private Sounds sounds;
-        [SerializeField] private MissionDefinition[] shifts;
         [SerializeField] private MissionDefinition tutorial;
         [SerializeField] private StoryDefinition story;
         private Career career;
         private MissionDefinition current;
         private Camera view;
         private bool onBreak, loading, atWork;
+        private int visiting;
 
         private void Start()
         {
@@ -67,24 +68,43 @@ namespace Wayc.Game
         {
             onBreak = atWork = false;
             current = null;
-            (string, string, Color, bool, Action) job = ("Your career", $"DAY {career.Worked + 1}", Palette.ToyOrange, false, ShowCareer);
-            var list = new[] { job }.Concat(shifts.Select(s => (s.DisplayName, s.Airport.Code, Palette.Sign, false, (Action)(() => Brief(s, -1))))).Append(("Tutorial", "NEW", Palette.LiquidLamp, false, () => Play(tutorial)));
-            tv.ShowList("What are you carrying, sir?", "We are hiring at several airports. No questions asked, which is ironic.", list.ToArray(), ("Quit", Application.Quit));
+            tv.ShowMenu("What are you carrying, sir?", "We are hiring at several airports. No questions asked, which is ironic.",
+                ("Your career", ShowCareer), ("Visit an airport", () => ShowWorld(visiting)), ("Tutorial", () => Play(tutorial)), ("Quit", Application.Quit));
         }
 
-        private StoryDefinition.Rank Rank => story.Ranks[career.Rank];
+        private StoryDefinition.Stop Stop => story.Stops[career.Stop];
+        private string RankTitle => story.Ranks[career.Rank].title;
 
-        /// <summary>Where you are in the job, and where it has got you.</summary>
+        /// <summary>Where you are in the job, and the way there.</summary>
         private void ShowCareer()
         {
             onBreak = false;
             atWork = true;
             current = null;
-            MissionDefinition today = Rank.days[career.Day];
-            string text = $"{today.Airport.DisplayName}\nDay {career.Day + 1} of {Rank.days.Length}: {today.DisplayName}\n\nWarnings: {career.Warnings} of {Career.MaxWarnings}\nDays worked: {career.Worked}\nPoints: {career.Points:N0}";
-            if (career.Worked == 0) tv.ShowMenu(Rank.title, text, ("Go to work", () => Brief(today, -1)), ("Main menu", ShowMain));
-            else tv.ShowMenu(Rank.title, text, ("Go to work", () => Brief(today, -1)), ("Main menu", ShowMain), ("Resign", AskToResign));
+            MissionDefinition today = Stop.days[career.Day];
+            string day = Stop.days.Length > 1 ? $"Day {career.Day + 1} of {Stop.days.Length}: " : "";
+            string text = $"{RankTitle}. {day}{today.DisplayName}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Points: {career.Points:N0}. Days worked: {career.Worked}.";
+            ShowJourney(career.Stop);
+            if (career.Worked == 0) tv.ShowMap(Stop.airport.DisplayName, text, null, ("Menu", ShowMain), ("Go to work", () => Brief(today, -1)));
+            else tv.ShowMap(Stop.airport.DisplayName, text, null, ("Resign", AskToResign), ("Menu", ShowMain), ("Go to work", () => Brief(today, -1)));
         }
+
+        /// <summary>Any airport that the career has reached, without the career.</summary>
+        private void ShowWorld(int stop)
+        {
+            onBreak = atWork = false;
+            current = null;
+            visiting = Mathf.Clamp(stop, 0, career.Farthest);
+            StoryDefinition.Stop there = story.Stops[visiting];
+            int locked = story.Stops.Count - career.Farthest - 1;
+            ShowJourney(visiting);
+            tv.ShowMap(there.airport.DisplayName, $"{there.free.DisplayName}. As long as you like, and nobody is counting." + (locked > 0 ? $"\nAirports your career has yet to reach: {locked}." : ""),
+                career.Farthest > 0 ? step => ShowWorld((visiting + step + career.Farthest + 1) % (career.Farthest + 1)) : null,
+                ("Menu", ShowMain), ("Start", () => Brief(there.free, -1)));
+        }
+
+        private void ShowJourney(int chosen) =>
+            tv.Map.Show(story.Stops.Select(s => s.airport).ToList(), career.IsOpen, atWork ? career.Stop : career.Farthest, chosen);
 
         private void AskToResign() => tv.ShowMenu("Resign?", "You will lose your rank, your points and your parking space.\n\nYou can apply again at once. We are always hiring.",
             ("Stay", ShowCareer), ("Resign", () => { career.Restart(); SaveCareer(); ShowMain(); }));
@@ -98,20 +118,31 @@ namespace Wayc.Game
         /// <summary>The boss has an opinion about today.</summary>
         private void ShowDay()
         {
-            string rank = Rank.title, summary = Summary();
+            string summary = Summary(), rank = RankTitle;
             int trouble = Career.Trouble(checkpoint.Log), tolerated = Career.Tolerated(checkpoint.Log), warnings = career.Warnings;
             DayResult result = career.Finish(checkpoint.Log);
             SaveCareer();
             GoToTv();
+            checkpoint.Clear();
+            string place = Stop.airport.DisplayName;
             (string heading, string text) = result switch
             {
-                DayResult.Promoted => ("Promoted: " + Rank.title, Rank.letter),
-                DayResult.Fired => ("Let go", $"That was warning number {Career.MaxWarnings}. Please leave your badge, your chair and the good pen.\n\nYou are no longer our {rank.ToLowerInvariant()}. The position as {Rank.title.ToLowerInvariant()} is open."),
+                DayResult.Moved => ("Transferred", $"{Stop.letter}\n\nYour next airport is {place}. We have booked the cheapest flight."),
+                DayResult.Promoted => ("Promoted: " + RankTitle, $"{story.Ranks[career.Rank].letter}\n\nYour next airport is {place}."),
+                DayResult.Finished => ("You have seen everything", $"There are no more airports. We have counted.\n\nYou are now {RankTitle.ToLowerInvariant()}, and may go round again, for ever. Congratulations, and we are sorry."),
+                DayResult.Demoted => ("Demoted", $"That was warning number {Career.MaxWarnings}. Please leave your chair and the good pen.\n\nYou are still {rank.ToLowerInvariant()}, but you will start it again at {place}."),
                 DayResult.Repeat => ("Warning", $"{summary}\n\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow."),
                 _ => ("Shift over", summary + (career.Warnings < warnings ? "\n\nNot one mistake. We have lost one of your warnings." : "\n\nThat will do."))
             };
-            void Home(Action page) { checkpoint.Clear(); page(); }
-            tv.ShowMenu(heading, text, (result == DayResult.Fired ? "Apply again" : "Next day", () => Home(ShowCareer)), ("Main menu", () => Home(ShowMain)));
+            bool flies = result is DayResult.Moved or DayResult.Promoted && career.Stop > 0;
+            tv.ShowMenu(heading, text, flies ? ("To the gate", Travel) : ("Next day", ShowCareer), ("Main menu", ShowMain));
+        }
+
+        /// <summary>The flight to the next airport. The buttons work all the time, for those who have flown before.</summary>
+        private void Travel()
+        {
+            ShowCareer();
+            tv.Map.TakeOff(FlightTime, sounds.Good);
         }
 
         /// <summary>What to look out for, before a mission and in the middle of it. Tap a line to read more about it.</summary>
@@ -121,7 +152,7 @@ namespace Wayc.Game
             var list = notices.Select((n, i) => (n.Title, n.Stamp.ToString().ToUpperInvariant(), ColourOf(n.Stamp), i == chosen, (Action)(() => Brief(mission, i)))).ToArray();
             string text = mission.Briefing != "" && chosen < 0 ? mission.Briefing : notices[Mathf.Max(0, chosen)].Details;
             if (onBreak) tv.ShowList("Look out for", text, list, ("Back to work", Resume), ("Back", ShowBreak));
-            else tv.ShowList($"{mission.DisplayName}: look out for", text, list, ("Start shift", () => Play(mission)), ("Back", atWork ? ShowCareer : ShowMain));
+            else tv.ShowList($"{mission.DisplayName}: look out for", text, list, ("Start shift", () => Play(mission)), ("Back", atWork ? ShowCareer : () => ShowWorld(visiting)));
         }
 
         private static Color ColourOf(Stamp stamp) => stamp switch
@@ -183,7 +214,7 @@ namespace Wayc.Game
             onBreak = false;
             current = mission;
             tv.ShowSign(mission.Airport.DisplayName, "Checking in...");
-            checkpoint.Load(mission, atWork ? Rank.passengers : 0);
+            checkpoint.Load(mission, atWork ? Stop.passengers : 0);
             yield return new WaitForSecondsRealtime(CheckingIn);
             ShowScore();
             LeaveTv();
@@ -204,13 +235,21 @@ namespace Wayc.Game
             GoToTv();
             tv.ShowMenu(mission.IsTutorial ? "Fully trained" : "Shift over",
                 mission.IsTutorial ? "You have now seen everything that can happen at an airport.\n\nThe pay is the same." : summary,
-                ("Next shift", () => { MissionDefinition next = shifts[(Array.IndexOf(shifts, mission) + 1) % shifts.Length]; Leave(); Brief(next, -1); }), ("Once more", () => Play(mission)), ("Main menu", Leave));
+                ("Your career", () => { checkpoint.Clear(); ShowCareer(); }), ("Once more", () => Play(mission)), ("Main menu", Leave));
         }
 
         private void Tap(Vector2 screenPosition)
         {
             if (!rig.AtTv || !rig.Settled || loading) return;
             if (!Physics.Raycast(view.ScreenPointToRay(screenPosition), out RaycastHit hit, 100)) return;
+            if (hit.collider.GetComponentInParent<WorldMap>() != null && !atWork)
+            {
+                int stop = tv.Map.Nearest(hit.point);
+                if (stop < 0 || stop == visiting) return;
+                sounds.Click();
+                ShowWorld(stop);
+                return;
+            }
             if (hit.collider.GetComponentInParent<TvButton>() is not { } button) return;
             sounds.Click();
             button.Press();

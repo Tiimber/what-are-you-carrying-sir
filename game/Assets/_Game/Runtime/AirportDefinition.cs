@@ -10,6 +10,8 @@ namespace Wayc.Game
         [SerializeField] private string displayName;
         [SerializeField] private string code;
         [SerializeField] private string machineName;
+        [Tooltip("Degrees north and east.")]
+        [SerializeField] private float latitude, longitude;
         [Tooltip("What to look out for. Whatever is not mentioned is allowed.")]
         [SerializeField] private Rule[] rules = System.Array.Empty<Rule>();
         [SerializeField] private bool laptopsAlone = true;
@@ -23,6 +25,8 @@ namespace Wayc.Game
         public string DisplayName => displayName;
         public string Code => code;
         public string MachineName => machineName;
+        public float Latitude => latitude;
+        public float Longitude => longitude;
         public Hall Hall => hall;
         public Color Accent => accent;
         public Color MachineColour => machineColour;

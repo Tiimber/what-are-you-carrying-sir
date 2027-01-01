@@ -70,9 +70,12 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   airport's, with the mission's own changes. The tutorial has three fixed passengers: one
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
-- The story is a `Career` (rules) through a `StoryDefinition` (ranks, with one mission per day).
-  A day with more than one mistake per passenger is a warning and is done again, three warnings
-  and you start over. Weapons and false arrests count extra. The last rank never ends.
+- The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every
+  airport with one mission per day). A day with more than one mistake per passenger is a warning
+  and is done again. Three warnings lead back to where the rank began. Weapons and false arrests
+  count extra. After the last airport it all goes round again.
+- Airports are chosen on the `WorldMap` on the TV. Its land is dots in `Editor/WorldMap.txt`, made
+  from Natural Earth (public domain). Only airports that the career has reached are open.
 - The TV has room for six rules, so a mission may not have more. `ContentBuilder` checks it.
 - Things that do something in your hand are a `Device` (with a screen) or a `Gadget` (without).
 - Instructions are written in `Lessons.cs` and queued by `Guide`. Add a `Lesson` to

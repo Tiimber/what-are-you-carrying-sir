@@ -14,16 +14,27 @@ namespace Wayc.Game
         [SerializeField] private TMP_Text aside;
         [SerializeField] private TvButton[] buttons;
         [SerializeField] private TvRow[] rows;
+        [Tooltip("Behind the heading.")]
+        [SerializeField] private GameObject band;
+        [Tooltip("The world and what belongs to it, instead of everything else.")]
+        [SerializeField] private GameObject mapPage;
+        [SerializeField] private WorldMap map;
+        [SerializeField] private TMP_Text mapTitle, mapText;
+        [Tooltip("Up to three choices, and then one step back and one step forward.")]
+        [SerializeField] private TvButton[] mapButtons;
         [Tooltip("The middle of the picture. Z points into the screen.")]
         [SerializeField] private Transform screen;
         [SerializeField] private Vector2 size;
 
         public Transform Screen => screen;
         public Vector2 Size => size;
+        public WorldMap Map => map;
 
         /// <summary>A page with choices.</summary>
         public void ShowMenu(string heading, string text, params (string label, Action action)[] choices)
         {
+            band.SetActive(true);
+            mapPage.SetActive(false);
             title.text = heading;
             body.text = text;
             caption.text = aside.text = null;
@@ -42,6 +53,24 @@ namespace Wayc.Game
             aside.text = text;
             for (int i = 0; i < list.Length && i < rows.Length; i++) rows[i].Show(list[i].title, list[i].stamp, list[i].colour, list[i].chosen, list[i].action);
             for (int i = 0; i < choices.Length; i++) buttons[buttons.Length - choices.Length + i].Show(choices[i].label, choices[i].action);
+        }
+
+        /// <summary>The world, with something to say about the chosen airport. Without steps there is only that one.</summary>
+        public void ShowMap(string heading, string text, Action<int> step, params (string label, Action action)[] choices)
+        {
+            ShowMenu(null, null);
+            band.SetActive(false);
+            mapPage.SetActive(true);
+            mapTitle.text = heading;
+            mapText.text = text;
+            // From the right, where the thumb is.
+            for (int i = 0; i < 3; i++)
+            {
+                int choice = i - (3 - choices.Length);
+                mapButtons[i].Show(choice < 0 ? null : choices[choice].label, choice < 0 ? null : choices[choice].action);
+            }
+            mapButtons[3].Show(step == null ? null : "\u00ab", () => step(-1));
+            mapButtons[4].Show(step == null ? null : "\u00bb", () => step(1));
         }
 
         /// <summary>Something large enough to be read from the desk.</summary>

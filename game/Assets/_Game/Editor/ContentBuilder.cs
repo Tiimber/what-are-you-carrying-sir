@@ -19,7 +19,7 @@ namespace Wayc.EditorTools
     /// Builds all placeholder content from code: props, item definitions and the checkpoint scene. Running it again
     /// replaces what it made before, so change the code, not the result, until real art takes over.
     /// </summary>
-    public static class ContentBuilder
+    public static partial class ContentBuilder
     {
         private const string Root = "Assets/_Game";
         private const string ItemFolder = Root + "/Content/Items";
@@ -122,10 +122,10 @@ namespace Wayc.EditorTools
             var props = new Rule(Threat.Replica, Verdict.Ok, "Toy weapons", "Those are props. Leave them alone. Last time, forty people had to wait for a rubber duck.");
             var fakes = new Rule(Threat.Dummy, Verdict.Police, "Computers that are not", "If it does not turn on, and the X-ray shows things that no computer needs, call the police. An empty battery is only sad: it still shows a sign.");
             var fruits = new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Chocolate and crisps are fine, as nothing in them has ever been alive.");
-            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo, weapons, powders, toys, drinks, downloads);
-            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure), films, weapons, powders, props, drinks);
-            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London, fakes, weapons, powders, toys, drinks);
-            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, weapons, powders, toys, drinks);
+            AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", 55.5f, 13.4f, "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo, weapons, powders, toys, drinks, downloads);
+            AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", 33.9f, -118.4f, "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure), films, weapons, powders, props, drinks);
+            AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", 51.5f, -.5f, "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London, fakes, weapons, powders, toys, drinks);
+            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", -33.9f, 151.2f, "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, weapons, powders, toys, drinks);
 
             (ItemDefinition, float, int)[] Exactly(params ItemDefinition[] items) => items.Select(i => (i, 1f, 1)).ToArray();
             var nothing = new ItemDefinition[0];
@@ -168,28 +168,16 @@ namespace Wayc.EditorTools
                 new[] { backpacker, cam, backpacker, extra, backpacker, rob }, .45f, .1f, new[] { films }, new[] { Threat.Replica });
 
             var story = LoadOrCreate<StoryDefinition>($"{Root}/Content/Story.asset");
-            var ranks = new (string title, string letter, int passengers, MissionDefinition[] days)[]
+            var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition[] days)[]
             {
-                ("Trainee", "", 3, new[] { first, queue, thirsty }),
-                ("Security officer", "You have been noticed. Mostly by the cleaner, but he spoke to somebody.\n\nWe are sending you to Los Angeless. The sun is included in your salary.", 4, new[] { hollywood, awards }),
-                ("Senior officer", "Los Angeless says you were adequate. Over there that is an insult, so we are moving you to London.\n\nYou get a chair. It does not go up or down.", 5, new[] { turnItOn, tea }),
-                ("Supervisor", "You are now in charge of yourself.\n\nSydknee needs somebody who can tell a banana from a snake. We said that you could.", 6, new[] { fruit, festival }),
-                ("Head of security", "There is nothing above this. We have looked.\n\nYou will go round all the airports, for ever. Congratulations, and we are sorry.", 6, new[] { ordinary, hollywood, turnItOn, fruit, queue, awards, tea, festival })
+                (malmo, "You start where everybody starts.", ordinary, new[] { first, queue, thirsty }),
+                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, new[] { hollywood, awards }),
+                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, new[] { turnItOn, tea }),
+                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, new[] { fruit, festival })
             };
-            var data = new SerializedObject(story);
-            SerializedProperty list = data.FindProperty("ranks");
-            list.arraySize = ranks.Length;
-            for (int i = 0; i < ranks.Length; i++)
-            {
-                SerializedProperty rank = list.GetArrayElementAtIndex(i);
-                rank.FindPropertyRelative("title").stringValue = ranks[i].title;
-                rank.FindPropertyRelative("letter").stringValue = ranks[i].letter;
-                rank.FindPropertyRelative("passengers").intValue = ranks[i].passengers;
-                Fill(rank.FindPropertyRelative("days"), ranks[i].days);
-            }
-            data.ApplyModifiedPropertiesWithoutUndo();
+            WriteStory(story, journey);
 
-            BuildScene(malmo, figure, story, tutorial, ordinary, hollywood, turnItOn, fruit);
+            BuildScene(malmo, figure, story, tutorial);
             AssetDatabase.SaveAssets();
         }
 
@@ -223,10 +211,10 @@ namespace Wayc.EditorTools
             return size;
         }
 
-        private static AirportDefinition Airport(string file, string displayName, string code, string machineName, Color accent, Color machine, System.Func<AirportDefinition, GameObject> hall, params Rule[] rules)
+        private static AirportDefinition Airport(string file, string displayName, string code, float latitude, float longitude, string machineName, Color accent, Color machine, System.Func<AirportDefinition, GameObject> hall, params Rule[] rules)
         {
             var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/{file}.asset");
-            Set(airport, ("displayName", displayName), ("code", code), ("machineName", machineName), ("accent", accent), ("machineColour", machine));
+            Set(airport, ("displayName", displayName), ("code", code), ("latitude", latitude), ("longitude", longitude), ("machineName", machineName), ("accent", accent), ("machineColour", machine));
             Set(airport, ("hall", hall(airport).GetComponent<Hall>()));
             var data = new SerializedObject(airport);
             Fill(data.FindProperty("rules"), rules);
@@ -234,7 +222,46 @@ namespace Wayc.EditorTools
             return airport;
         }
 
-        private const int TvRows = 6;
+        private const int TvRows = 6, StopsPerRank = 5;
+
+        private static void WriteStory(StoryDefinition story, (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition[] days)[] journey)
+        {
+            var ranks = new[]
+            {
+                ("Trainee", ""),
+                ("Security officer", "You get a badge of your own. It still says Kevin, but now it has a photo of Kevin."),
+                ("Senior officer", "You get a chair. It does not go up or down."),
+                ("Supervisor", "You are now in charge of yourself. We expect you to be strict, but fair."),
+                ("Deputy manager", "You may now use the word \"synergy\". Please do not."),
+                ("Assistant to the deputy manager", "This is a step up. It only sounds like a step down. We have checked with the deputy manager, who is no longer here."),
+                ("Manager of managers", "There are more managers than officers now. Somebody has to manage that. It is you, and you still check the bags."),
+                ("Head of a region", "We have not decided which region. Keep travelling, and we will let you know when you are in it."),
+                ("Global head of bags", "Every bag in the world is now your responsibility. Statistically, one of them is open right now."),
+                ("Head of security for everything", "There is nothing above this. We have looked.")
+            };
+            var data = new SerializedObject(story);
+            SerializedProperty list = data.FindProperty("ranks");
+            list.arraySize = ranks.Length;
+            for (int i = 0; i < ranks.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).FindPropertyRelative("title").stringValue = ranks[i].Item1;
+                list.GetArrayElementAtIndex(i).FindPropertyRelative("letter").stringValue = ranks[i].Item2;
+            }
+            list = data.FindProperty("stops");
+            list.arraySize = journey.Length;
+            for (int i = 0; i < journey.Length; i++)
+            {
+                SerializedProperty stop = list.GetArrayElementAtIndex(i);
+                stop.FindPropertyRelative("airport").objectReferenceValue = journey[i].airport;
+                stop.FindPropertyRelative("letter").stringValue = journey[i].letter;
+                stop.FindPropertyRelative("rank").intValue = i / StopsPerRank;
+                // From 3 in the beginning to 8 in the end.
+                stop.FindPropertyRelative("passengers").intValue = Mathf.RoundToInt(Mathf.Lerp(3, 8, i / 49f));
+                stop.FindPropertyRelative("free").objectReferenceValue = journey[i].free;
+                Fill(stop.FindPropertyRelative("days"), journey[i].days);
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, int seed, bool tutorial, PassengerDefinition[] cast,
             float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual)
@@ -448,7 +475,8 @@ namespace Wayc.EditorTools
             var b = new PropBuilder("Tv");
             b.Add(RoundedBox(width + .5f, height + .5f, .5f, .2f), Vector3.zero, Palette.Shadow, smoothness: .6f);
             b.Add(RoundedBox(width, height, .04f, .02f, 1), V(0, 0, front + .01f), Palette.TvPicture, smoothness: .1f, glow: .8f);
-            Paint(b.Add(RoundedBox(width, .72f, .02f, .01f, 1), V(0, 1.6f, front - .01f), Palette.Sign, smoothness: .1f, glow: .8f), false, .8f);
+            GameObject band = b.Add(RoundedBox(width, .72f, .02f, .01f, 1), V(0, 1.6f, front - .01f), Palette.Sign, smoothness: .1f, glow: .8f);
+            Paint(band, false, .8f);
             foreach (int side in new[] { -1, 1 }) b.Add(Cylinder(.07f, 8, 10), V(side * 2.6f, height / 2 + 4.2f, 0), Palette.Steel);
             TMP_Text title = b.Text("", V(0, 1.6f, front - .04f), new Vector2(width - .6f, .62f), 4.6f, Palette.Paper);
             TMP_Text body = b.Text("", V(-1.75f, -.4f, front - .04f), new Vector2(3.1f, 2.8f), 2.3f, Palette.Paper);
@@ -480,19 +508,38 @@ namespace Wayc.EditorTools
                 Set(button, ("label", label));
                 Set(rows[i] = row.gameObject.AddComponent<TvRow>(), ("button", button), ("stamp", stamp), ("chip", chip.GetComponent<Renderer>()), ("back", back.GetComponent<Renderer>()));
             }
+            Transform page = b.Pivot("Map page", V(0, 0, front));
+            WorldMap map = Map(b, page, new Vector2(7, 7 * 65 / 144f), V(0, .42f, -.02f));
+            TMP_Text mapTitle = b.Text("", V(-1.85f, -1.34f, -.04f), new Vector2(3.3f, .36f), 2.6f, Palette.Paper, parent: page);
+            TMP_Text mapText = b.Text("", V(-1.85f, -1.74f, -.04f), new Vector2(3.3f, .44f), 1.25f, Palette.Sky, parent: page);
+            mapTitle.alignment = TextAlignmentOptions.Left;
+            mapText.alignment = TextAlignmentOptions.TopLeft;
+            var mapButtons = new TvButton[5];
+            for (int i = 0; i < mapButtons.Length; i++)
+            {
+                bool step = i > 2;
+                Vector2 area = step ? new Vector2(.42f, .5f) : new Vector2(1.08f, .6f);
+                Transform button = b.Pivot("Map button " + (i + 1), step ? V(i == 3 ? -3.33f : 3.33f, -.82f, front - .06f) : V(.63f + i * 1.16f, -1.58f, front - .02f));
+                button.SetParent(page, true);
+                b.Add(RoundedBox(area.x, area.y, .06f, .03f), Vector3.zero, Palette.Paper, smoothness: .1f, glow: .3f, parent: button);
+                TMP_Text label = b.Text("", V(0, 0, -.05f), area * .86f, 2.1f, Palette.Sign, parent: button);
+                button.gameObject.AddComponent<BoxCollider>().size = V(area.x + .08f, area.y + .1f, .3f);
+                Set(mapButtons[i] = button.gameObject.AddComponent<TvButton>(), ("label", label));
+            }
             b.Root.AddComponent<BoxCollider>().size = V(width + .5f, height + .5f, .4f);
             Transform screen = b.Pivot("Screen", V(0, 0, front));
             var tv = b.Root.AddComponent<Tv>();
-            Set(tv, ("title", title), ("body", body), ("caption", caption), ("aside", aside), ("screen", screen), ("size", new Vector2(width, height)));
+            Set(tv, ("title", title), ("body", body), ("caption", caption), ("aside", aside), ("band", band), ("mapPage", page.gameObject), ("map", map), ("mapTitle", mapTitle), ("mapText", mapText), ("screen", screen), ("size", new Vector2(width, height)));
             var data = new SerializedObject(tv);
             Fill(data.FindProperty("buttons"), buttons);
             Fill(data.FindProperty("rows"), rows);
+            Fill(data.FindProperty("mapButtons"), mapButtons);
             data.ApplyModifiedPropertiesWithoutUndo();
             Sign(b.Text("", V(0, -height / 2 - .13f, front), new Vector2(3, .14f), 1, Palette.Steel), "PROPERTY OF {1}. DO NOT CHANGE THE CHANNEL.", airport);
             return b.Save(PrefabFolder);
         }
 
-        private static void BuildScene(AirportDefinition airport, Figure figure, StoryDefinition story, MissionDefinition tutorial, params MissionDefinition[] shifts)
+        private static void BuildScene(AirportDefinition airport, Figure figure, StoryDefinition story, MissionDefinition tutorial)
         {
             GameObject machine = Place(Machine(airport, out Vector3 monitorPosition, out Vector2 monitorSize), V(Belt.Machine, 0, 0));
             Belt belt = Place(Conveyor(), Vector3.zero).GetComponent<Belt>();
@@ -579,10 +626,7 @@ namespace Wayc.EditorTools
             var menu = game.AddComponent<TvMenu>();
             Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),
                 ("tutorial", tutorial), ("story", story));
-            var data = new SerializedObject(menu);
-            Fill(data.FindProperty("shifts"), shifts);
-            data.ApplyModifiedPropertiesWithoutUndo();
-            data = new SerializedObject(checkpoint);
+            var data = new SerializedObject(checkpoint);
             Fill(data.FindProperty("kioskBooks"), new[]
             {
                 new Book("Hur jag lärde mig att andas", "Kristina Hysterisk"), new Book("Vem fan är Donald J Duck?", "Kristina Lögn"),
