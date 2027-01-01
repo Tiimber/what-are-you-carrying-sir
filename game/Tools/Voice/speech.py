@@ -187,10 +187,24 @@ def loudspeaker(a: np.ndarray) -> np.ndarray:
 
 # --- speaking and listening ---
 
+def allow_short_lines() -> None:
+    """The model looks for repeated words in all but the last five tokens of the text, and fails when there are no others,
+    as in "What?". The check is skipped then. Done here and not in the package, which setup.sh may install again."""
+    import inspect
+    import textwrap
+    from chatterbox.models.t3.inference import alignment_stream_analyzer as module
+    source = textwrap.dedent(inspect.getsource(module.AlignmentStreamAnalyzer.step))
+    check = "alignment_repetition = self.complete and ("
+    if check in source:             # otherwise it is another version of the package
+        exec(source.replace(check, "alignment_repetition = self.complete and S > 5 and ("), module.__dict__)
+        module.AlignmentStreamAnalyzer.step = module.__dict__.pop("step")
+
+
 def model():
     global _model
     if _model is None:
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        allow_short_lines()
         _model = ChatterboxMultilingualTTS.from_pretrained(device="mps")
         inner = _model.t3.inference
 
