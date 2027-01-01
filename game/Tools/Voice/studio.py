@@ -46,6 +46,7 @@ EFFECTS = 4         # raise it when an effect in speech.py changes: all clips ar
 # The officer's noises: whom they are converted to, and semitones of pitch and head for those that are only shifted.
 OFFICERS = [{"id": "officer", "speaker": "p334", "tune": 0, "pitch": -4, "headSize": 3},
             {"id": "officer-2", "speaker": "p232", "tune": 0, "pitch": -4, "headSize": 3}]
+ENDINGS = 1         # raise it when speech.py gets better at hearing what does not belong: all lines are then listened to again
 NOISES = 1          # raise it when the noises are made in another way
 LONGEST = 4         # seconds that a noise may last
 ANNOUNCER = {"id": "loudspeaker", "speaker": "p374", "tune": -1}
@@ -137,9 +138,14 @@ def finished(line: dict, d: dict, voices: list[dict]) -> bool:
         and all(clip(v["id"], line["id"]).exists() for v in voices_of(line, voices))
 
 
+def listened(line: dict, d: dict) -> bool:
+    """Whether somebody has checked that nothing is said after the line. What you say yourself is not checked."""
+    return take(line["id"]).exists() or (d["check"].get(line["id"]) or {}).get("endings") == ENDINGS
+
+
 def accent_recipe(accent: dict, line: dict, d: dict) -> str:
     key = f"{accent['id']}/{line['id']}"
-    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS)
+    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS, ENDINGS)
 
 
 def accent_done(accent: dict, line: dict, d: dict) -> bool:
@@ -194,8 +200,23 @@ def make(line: dict, voices: list[dict]) -> None:
     """Speaks the line if anything it is made from has changed, and then makes its clips."""
     key, d = line["id"], load()
     wanted = recipe(line, d)
-    if not wanted or finished(line, d, voices):
+    if not wanted or finished(line, d, voices) and listened(line, d):
         return
+    if d["made"].get(key) == wanted and spoken(key).exists() and not listened(line, d):
+        now["step"] = "listening for what does not belong"
+        r = speaker.ask(check=str(spoken(key)), text=line["text"], say=d["say"].get(key) or line["text"], sample=str(sample(line["tone"])))
+        result = r.pop("result")
+
+        def checked(d: dict) -> None:
+            d["check"][key] = {**r, "endings": ENDINGS}
+            if result != "clean":
+                d["clips"].pop(key, None)       # they have to be converted again
+            if result == "spoiled":
+                d["made"].pop(key, None)        # and this one spoken again
+        change(checked)
+        d = load()
+        if finished(line, d, voices):
+            return
     if d["made"].get(key) != wanted or not spoken(key).exists():
         check = None
         if take(key).exists():
@@ -210,7 +231,7 @@ def make(line: dict, voices: list[dict]) -> None:
             d["made"][key] = wanted
             d["check"].pop(key, None)
             if check:
-                d["check"][key] = check
+                d["check"][key] = {**check, "endings": ENDINGS}
         change(done)
     target = clip_recipe(line, d, voices)
     said, all_of = {}, len({v["speaker"] for v in voices_of(line, voices)})
@@ -360,6 +381,9 @@ def go_on() -> None:
     for g in s["grunts"]:                       # they are quickly made, also when the way they are made has changed
         if noise(g["id"]).exists() and d["clips"].get(g["id"]) != noise_recipe(g["id"], s["voices"], d):
             add_line(g["id"], NOW)
+    for l in s["lines"]:
+        if finished(l, d, s["voices"]) and not listened(l, d):
+            add_line(l["id"], SOON)
     if pending:
         print(f"Going on with the {len(pending)} lines that were left.", flush=True)
 

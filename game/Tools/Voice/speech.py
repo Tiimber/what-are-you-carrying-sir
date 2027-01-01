@@ -18,6 +18,8 @@ from scipy.signal import butter, fftconvolve, istft, sosfilt, stft
 RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
 GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
+SPOILED = 0.6                # the most a line can get when something is said after it
+LINGER = .45                 # seconds: sound that goes on for longer after the last word is something else. Usually it is .15
 _model = _converter = None
 _target = None                # whose voice the converter has now
 _tones: dict = {}            # what the model has learned from each recorded tone
@@ -205,16 +207,58 @@ def words(s: str) -> str:
     return re.sub(r"[^a-z0-9åäöéü]", "", s.lower())
 
 
-def heard(a: np.ndarray) -> tuple[str, float]:
-    """What a listener hears, and when the last word ends."""
+def heard(a: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
+    """What a listener hears, and each word with its start and end."""
     import librosa
     import mlx.core as mx
     import mlx_whisper
     r = mlx_whisper.transcribe(librosa.resample(a, orig_sr=RATE, target_sr=16000), path_or_hf_repo=WHISPER, language="en",
                                word_timestamps=True, condition_on_previous_text=False)
     mx.clear_cache()
-    last = [w["end"] for s in r["segments"] for w in s.get("words", [])]
-    return r["text"].strip(), float(last[-1]) if last else 0.0
+    return r["text"].strip(), [(w["word"], float(w["start"]), float(w["end"])) for s in r["segments"] for w in s.get("words", [])]
+
+
+def belonging(text: str, got: list[str]) -> int:
+    """How many of the words that were heard belong to the text. The model likes to go on with something of its own. A last
+    word that was only misheard still belongs."""
+    wanted, best, many, so = words(text), 0.0, len(got), ""
+    for n, word in enumerate(got, 1):
+        so += words(word)
+        if difflib.SequenceMatcher(None, wanted[-6:], so[-6:], autojunk=False).ratio() < .5:
+            continue
+        same = difflib.SequenceMatcher(None, wanted, so, autojunk=False).ratio()
+        if same > best + 1e-6:
+            best, many = same, n
+    return many
+
+
+def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str]:
+    """Cuts off what is said after the line → (sound, what was heard, "clean", "cut" or "spoiled" when it could not be cut)."""
+    result = "clean"
+    for _ in range(3):
+        got, each = heard(a)
+        if not each:
+            return a, got, result
+        many = max(belonging(t, [w for w, *_ in each]) for t in (text, say))
+        end, parts = each[many - 1][2], speech(a, .06)
+        if many == len(each) and (not parts or parts[-1][1] / RATE - end < LINGER):
+            return a, got, result
+        # In the quietest place after the last word, if it is quiet there.
+        hop = RATE // 100
+        level = np.sqrt(np.mean(a[:len(a) // hop * hop].reshape(-1, hop) ** 2, axis=1) + 1e-12)
+        level = np.convolve(np.pad(level, 1, mode="edge"), np.ones(3) / 3, "valid")
+        first = max(0, int((end - .06) * 100))
+        last = min(len(level), int((max(each[many][1], end) + .08 if many < len(each) else end + .4) * 100))
+        if last - first < 2:
+            break
+        at = first + int(level[first:last].argmin())
+        if level[at] > level.max() * .1 or at * hop < .15 * RATE:
+            break
+        a, result = a[:at * hop].copy(), "cut"
+        soft = min(len(a), RATE // 25)
+        a[-soft:] *= np.linspace(1, 0, soft, dtype=np.float32)
+        a = np.concatenate([a, np.zeros(int(.1 * RATE), np.float32)])
+    return a, got, "spoiled"
 
 
 def score(text: str, got: str, seconds: float) -> float:
@@ -241,7 +285,9 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
     m.conds = _tones[tone]
     _longest = int(25 * (3 + .5 * syllables(say)))      # 25 steps are a second
     best = None
-    for i in range(TRIES):
+    for i in range(TRIES * 2):
+        if i >= TRIES and best and best[1] > SPOILED:
+            break
         torch.manual_seed(seed * 100 + i + 1)
         out = m.generate(say, language_id=reading, exaggeration=lively).squeeze().detach().cpu().numpy().astype(np.float32)
         gc.collect()
@@ -250,14 +296,10 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
         a = trim(out)
         if a is None:
             continue
-        got, end = heard(a)
-        parts = speech(a, .06)                           # a grunt after the last word and a pause is not part of the line
-        for (_, e), (s, _) in zip(parts, parts[1:]):
-            if end and s - e > .25 * RATE and s > (end + .2) * RATE:
-                a = a[:e + int(.14 * RATE)]
-                break
-        a = without_ghost(a, say)
+        a, got, result = ending(without_ghost(a, say), text, say)
         points = max(score(text, got, len(a) / RATE), score(say, got, len(a) / RATE))
+        if result == "spoiled":
+            points = min(points, SPOILED)
         if best is None or points > best[1]:
             best = (a, points, got)
         if points >= GOOD:
@@ -295,7 +337,7 @@ def memory() -> float:
 
 
 def serve() -> None:
-    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out} or {source, sample, out}."""
+    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out}, {check, text, say} for a line that was made before, or {source, sample, out}."""
     answers = os.fdopen(os.dup(1), "w")
     os.dup2(2, 1)               # the libraries print whatever they like
     for question in sys.stdin:
@@ -304,6 +346,15 @@ def serve() -> None:
             if "source" in q:
                 write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"])))
                 answer = {}
+            elif "check" in q:
+                file = Path(q["check"])
+                a, got, result = ending(read(file), q["text"], q["say"])
+                points = max(score(t, got, len(a) / RATE) for t in (q["text"], q["say"]))
+                if result == "cut" and points < .75:        # there was not much of the line itself
+                    result = "spoiled"
+                elif result == "cut":
+                    write(file, a)
+                answer = {"result": result, "score": round(points, 2), "heard": got}
             else:
                 a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"], q.get("reading", "en"))
                 write(Path(q["out"]), a)
