@@ -34,7 +34,7 @@ namespace Wayc.Rules
             new Accent("german", "german-man", "german-woman", "de", "DEU", "AUT", "CHE"),
             new Accent("italian", "italian-man", "italian-woman", "it", "ITA"),
             new Accent("japanese", "japanese-man", "japanese-woman", "ja", "JPN"),
-            new Accent("russian", "russian-man", "russian-woman", "ru", "RUS"),
+            new Accent("eastern", "eastern-man", "eastern-woman", "ru", "UKR", "BGR", "SRB"),
             new Accent("spanish", "spanish-man", "spanish-woman", "es", "ESP", "MEX", "CUB", "COL", "PER", "ARG", "CHL"),
             new Accent("polish", "polish-man", "polish-woman", "en", "POL"),
             new Accent("swedish", "swedish-man", "swedish-woman", "en", "SWE")
