@@ -13,18 +13,20 @@ namespace Wayc.Rules
         /// <summary>Speakers in the VCTK corpus (see CREDITS.md).</summary>
         public string Man { get; }
         public string Woman { get; }
+        /// <summary>English is read as if it were this language, which is what brings the accent out. Plain English for those who grew up with it.</summary>
+        public string Reading { get; }
         private readonly string[] countries;
 
-        private Accent(string id, string man, string woman, params string[] countries) { Id = id; Man = man; Woman = woman; this.countries = countries; }
+        private Accent(string id, string man, string woman, string reading, params string[] countries) { Id = id; Reading = reading; Man = man; Woman = woman; this.countries = countries; }
 
         public static readonly IReadOnlyList<Accent> All = new[]
         {
-            new Accent("indian", "p251", "p248", "IND", "PAK", "BGD", "LKA", "NPL"),
-            new Accent("british", "p232", "p228", "GBR"),
-            new Accent("irish", "p245", "p335", "IRL"),
-            new Accent("american", "p334", "p294", "USA", "CAN"),
-            new Accent("australian", "p374", "p335", "AUS", "NZL"),
-            new Accent("southafrican", "p347", "p336", "ZAF")
+            new Accent("indian", "p251", "p248", "hi", "IND", "PAK", "BGD", "LKA", "NPL"),
+            new Accent("british", "p232", "p228", "en", "GBR"),
+            new Accent("irish", "p245", "p335", "en", "IRL"),
+            new Accent("american", "p334", "p294", "en", "USA", "CAN"),
+            new Accent("australian", "p374", "p335", "en", "AUS", "NZL"),
+            new Accent("southafrican", "p347", "p336", "en", "ZAF")
         };
 
         /// <summary>Null when people from there simply have one of the usual voices.</summary>

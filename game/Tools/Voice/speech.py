@@ -227,8 +227,8 @@ def syllables(text: str) -> int:
     return max(1, len(re.findall(r"[aeiouyåäö]+|\d", text.lower())))
 
 
-def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[np.ndarray, float, str]:
-    """Says `say` in the voice and tone of the sample. Tries again when it can't be understood → (sound, score, what was heard)."""
+def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: str = "en") -> tuple[np.ndarray, float, str]:
+    """Says `say` in the voice and tone of the sample. English that is read as if it were another language gets its accent. Tries again when it can't be understood → (sound, score, what was heard)."""
     global _longest
     import torch
     m = model()
@@ -243,7 +243,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
     best = None
     for i in range(TRIES):
         torch.manual_seed(seed * 100 + i + 1)
-        out = m.generate(say, language_id="en", exaggeration=lively).squeeze().detach().cpu().numpy().astype(np.float32)
+        out = m.generate(say, language_id=reading, exaggeration=lively).squeeze().detach().cpu().numpy().astype(np.float32)
         gc.collect()
         torch.mps.synchronize()
         torch.mps.empty_cache()                          # it keeps its work memory otherwise, and grows by gigabytes
@@ -295,7 +295,7 @@ def memory() -> float:
 
 
 def serve() -> None:
-    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, out} or {source, sample, out}."""
+    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out} or {source, sample, out}."""
     answers = os.fdopen(os.dup(1), "w")
     os.dup2(2, 1)               # the libraries print whatever they like
     for question in sys.stdin:
@@ -305,7 +305,7 @@ def serve() -> None:
                 write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"])))
                 answer = {}
             else:
-                a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"])
+                a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"], q.get("reading", "en"))
                 write(Path(q["out"]), a)
                 answer = {"score": round(points, 2), "heard": got}
         except Exception as e:

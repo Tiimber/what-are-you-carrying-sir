@@ -3,7 +3,7 @@
 Everything happens on this computer. The page only answers this computer, and nothing is uploaded.
 
     recording of a tone -> line spoken in that tone -> converted to each passenger voice, or to the loudspeaker
-    a speaker with an accent -> line spoken in that accent, by a man -> converted to a woman
+    a speaker with an accent -> line spoken in that accent, by a man -> converted to a woman, or by both
     recording of a noise -> cut up in attempts -> disguised for each passenger voice and the officer
 
 Nobody in the game sounds like the person who recorded it. Work files are in private/ (not in git): samples/<tone>.wav,
@@ -97,7 +97,7 @@ def take(line: str) -> Path: return PRIVATE / "takes" / f"{line}.wav"
 def spoken(line: str) -> Path: return PRIVATE / "lines" / f"{line}.wav"
 def speaker_sample(who: str) -> Path: return PRIVATE / "speakers" / f"{who}.wav"
 def noise(key: str) -> Path: return PRIVATE / "noises" / f"{key}.wav"
-def accented(accent: str, line: str) -> Path: return PRIVATE / "accents" / accent / f"{line}.wav"
+def accented(voice: str, line: str) -> Path: return PRIVATE / "accents" / voice / f"{line}.wav"
 def clip(voice: str, line: str) -> Path: return CLIPS / voice / f"{line}.ogg"
 
 
@@ -219,13 +219,17 @@ def make_accent(accent: dict, line: dict) -> None:
     key, d = f"{accent['id']}/{line['id']}", load()
     if accent_done(accent, line, d):
         return
-    target, file = accent_recipe(accent, line, d), accented(accent["id"], line["id"])
-    if d["made"].get(key) != target or not file.exists():
-        check = speaker.ask(text=line["text"], say=d["say"].get(line["id"]) or line["text"], sample=str(speaker_sample(accent["man"])),
-                            lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), out=str(file))
-        change(lambda d: (d["made"].__setitem__(key, target), d["check"].__setitem__(key, check)))
-    sp.write(clip(f"{accent['id']}-man", line["id"]), sp.clean(sp.read(file)))
-    sp.write(clip(f"{accent['id']}-woman", line["id"]), converted(file, accent["woman"]))
+    target, checks = accent_recipe(accent, line, d), []
+    for who in ("man", "woman"):
+        voice, file = f"{accent['id']}-{who}", accented(f"{accent['id']}-man", line["id"])
+        if who == "woman" and accent["reading"] == "en":        # he has the accent, and keeps it when he is turned into her
+            sp.write(clip(voice, line["id"]), converted(file, accent["woman"]))
+            continue
+        file = accented(voice, line["id"])
+        checks.append(speaker.ask(text=line["text"], say=d["say"].get(line["id"]) or line["text"], sample=str(speaker_sample(accent[who])),
+                                  lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), reading=accent["reading"], out=str(file)))
+        sp.write(clip(voice, line["id"]), sp.clean(sp.read(file)))
+    change(lambda d: d["check"].__setitem__(key, min(checks, key=lambda c: c["score"])))
     change(lambda d: d["clips"].__setitem__(key, target))
     list_accents()
 

@@ -14,7 +14,9 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
 3. **Noises**: mhm, gulp, burp and so on, three or four attempts in one recording with a second of silence in between. They
    are cut apart and disguised with another pitch and another size of head, for the officer and for every passenger.
 4. **Accents**: conversion keeps the accent of whoever spoke, so these lines are read from the text by a speaker from there,
-   and converted to a woman. An accent is used in the game when nine tenths of its lines are made (`accents.txt`).
+   and converted to a woman. The model smooths accents out, unless English is read as if it were the speaker's own
+   language (`Reading` in `Accent.cs`). Man and woman then speak for themselves. It takes both: a British speaker who
+   reads as if it were French still sounds British. An accent is used in the game when nine tenths of its lines are made (`accents.txt`).
 5. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
 
 The voices belong to speakers in the CSTR VCTK Corpus, recorded for this kind of use and free to use with credit: see
