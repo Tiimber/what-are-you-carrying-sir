@@ -4,14 +4,14 @@ namespace Wayc.Rules
 {
     /// <summary>
     /// A passenger voice. Every line is acted by one person and converted to somebody else's voice, so the timing and the
-    /// temper are kept but nobody hears who it was. Noises, which are not words, are disguised with another pitch and
-    /// another size of head instead, both in semitones.
+    /// temper are kept but nobody hears who it was. Noises without any voice in them are disguised with
+    /// another pitch and another size of head instead, both in semitones.
     /// Women speak in alto or soprano, and men in the ones below.
     /// </summary>
     public readonly struct Voice
     {
-        /// <summary>The officer never says a word, but makes noises.</summary>
-        public const string Officer = "officer";
+        /// <summary>The officer never says a word, but makes noises. There are two to choose from, and it is the same one for a whole shift.</summary>
+        public static readonly IReadOnlyList<string> Officers = new[] { "officer", "officer-2" };
 
         public string Id { get; }
         /// <summary>Whose voice it is converted to: a speaker in the VCTK corpus (see CREDITS.md).</summary>

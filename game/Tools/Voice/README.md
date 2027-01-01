@@ -12,7 +12,8 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
    times. It is then converted to seven other voices, from huge to tiny; alto and soprano are the women. The timing and the
    temper stay, the person does not. Announcements are converted too, and get the loudspeaker effect.
 3. **Noises**: mhm, gulp, burp and so on, three or four attempts in one recording with a second of silence in between. They
-   are cut apart and disguised with another pitch and another size of head, for the officer and for every passenger.
+   are cut apart, and much weaker attempts are left out. Those made with the voice are converted like the lines, the others
+   get another pitch and another size of head. The page can change which. The officer has two voices, one for each shift.
 4. **Accents**: conversion keeps the accent of whoever spoke, so these lines are read from the text by a speaker from there,
    and converted to a woman. The model smooths accents out, unless English is read as if it were the speaker's own
    language (`Reading` in `Accent.cs`). Man and woman then speak for themselves. It takes both: a British speaker who

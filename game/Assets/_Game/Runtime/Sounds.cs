@@ -119,10 +119,16 @@ namespace Wayc.Game
         /// <summary>An accent is used when nearly all of its lines are made, or people would change voices halfway through.</summary>
         private bool IsMade(Accent accent) => (madeAccents ??= Resources.Load<TextAsset>(Voices + "accents") is { } list && list != null ? list.text.Split('\n') : Array.Empty<string>()).Contains(accent.Id);
 
+        /// <summary>One of <see cref="Voice.Officers"/>.</summary>
+        public string Officer { get; set; } = Voice.Officers[0];
+
         /// <summary>The officer makes a noise. Nothing is heard, and false returned, when it has not been recorded.</summary>
         public bool Mutter(Grunt grunt)
         {
-            if (officer.isPlaying || Any(Voice.Officer, grunt) is not { } clip) return false;
+            if (officer.isPlaying) return false;
+            AudioClip clip = Any(Officer, grunt);
+            if (clip == null) clip = Any(Voice.Officers[0], grunt);      // the other one has not been made yet
+            if (clip == null) return false;
             officer.pitch = UnityEngine.Random.Range(.96f, 1.04f);
             officer.volume = .6f;
             officer.clip = clip;

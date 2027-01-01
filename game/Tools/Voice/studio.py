@@ -40,7 +40,11 @@ PORT = 8770
 MOST_MEMORY = 15    # gigabytes: when the process that speaks has grown past it, a new one takes over
 EFFECTS = 4         # raise it when an effect in speech.py changes: all clips are then shifted again
 
-OFFICER = (-4, 3)   # semitones of pitch and head: how the officer's noises are disguised
+# The officer's noises: whom they are converted to, and semitones of pitch and head for those that are only shifted.
+OFFICERS = [{"id": "officer", "speaker": "p334", "tune": 0, "pitch": -4, "headSize": 3},
+            {"id": "officer-2", "speaker": "p232", "tune": 0, "pitch": -4, "headSize": 3}]
+NOISES = 1          # raise it when the noises are made in another way
+LONGEST = 4         # seconds that a noise may last
 ANNOUNCER = {"id": "loudspeaker", "speaker": "p374", "tune": -1}
 ATTEMPTS = 4        # of each noise, so that it is not the same one every time
 
@@ -71,7 +75,7 @@ def script() -> dict:
 
 def load() -> dict:
     d = json.loads(STATE.read_text()) if STATE.exists() else {}
-    return {k: d.get(k, {}) for k in ("made", "clips", "tries", "say", "check")}
+    return {k: d.get(k, {}) for k in ("made", "clips", "tries", "say", "check", "convert")}
 
 
 def change(fn) -> None:
@@ -245,22 +249,52 @@ def list_accents() -> None:
         file.write_text("\n".join(ready))
 
 
-def noise_recipe(key: str, voices: list[dict]) -> str:
-    return stamp("noise", noise(key), EFFECTS, OFFICER, json.dumps(voices)) if noise(key).exists() else ""
+def converts(key: str, d: dict) -> bool:
+    """Whether a noise is turned into somebody else, or only shifted. Decided by the game, unless it was changed on the page."""
+    return d["convert"].get(key, next(g["voiced"] for g in script()["grunts"] if g["id"] == key))
+
+
+def noise_recipe(key: str, voices: list[dict], d: dict) -> str:
+    return stamp("noise", noise(key), NOISES, OFFICERS, converts(key, d), json.dumps(voices)) if noise(key).exists() else ""
+
+
+def attempts(a: np.ndarray) -> list[np.ndarray]:
+    """Cuts the recording where it is quiet for a while. What is much weaker than the rest is hardly a noise, but a chair or a breath."""
+    parts = sp.speech(a, .6)
+    level = [float(np.sqrt(np.mean(a[start:end] ** 2))) for start, end in parts]
+    strong = [p for p, l in zip(parts, level) if l > max(level) / 4]
+    found = []
+    for start, end in sorted(sorted(strong, key=lambda p: p[0] - p[1])[:ATTEMPTS]):
+        one = a[max(0, start - int(.04 * sp.RATE)):end + int(.08 * sp.RATE)][:LONGEST * sp.RATE].copy()
+        if end - start > LONGEST * sp.RATE:
+            one[-sp.RATE // 3:] *= np.linspace(1, 0, sp.RATE // 3, dtype=np.float32)
+        found.append(one)
+    return found
 
 
 def make_noise(key: str, voices: list[dict]) -> None:
-    """Cuts the recording where it is quiet for a while, and disguises every attempt for everybody."""
-    target = noise_recipe(key, voices)
-    if not target or load()["clips"].get(key) == target:
+    """Disguises every attempt for everybody."""
+    d = load()
+    target = noise_recipe(key, voices, d)
+    if not target or d["clips"].get(key) == target:
         return
-    a = sp.clean(sp.read(noise(key)))
-    parts = sorted(sorted(sp.speech(a, .6), key=lambda p: p[0] - p[1])[:ATTEMPTS])
-    for v in [{"id": "officer", "pitch": OFFICER[0], "headSize": OFFICER[1]}, *voices]:
-        for n, (start, end) in enumerate(parts, 1):
-            one = a[max(0, start - int(.04 * sp.RATE)):end + int(.08 * sp.RATE)]
-            sp.write(clip(v["id"], f"{key}-{n}"), sp.shift(one, v["pitch"], v["headSize"]), -23)
-        for n in range(len(parts) + 1, ATTEMPTS + 1):
+    ones = attempts(sp.clean(sp.read(noise(key))))
+    gap, work, said = np.zeros(sp.RATE // 2, np.float32), PRIVATE / "work", {}
+    for v in [*OFFICERS, *voices]:
+        if converts(key, d):
+            if v["speaker"] not in said:        # all at once: the model wants more to go on than an "oh"
+                sp.write(work / "noise.wav", np.concatenate([x for one in ones for x in (gap, one)] + [gap]))
+                whole, at, said[v["speaker"]] = converted(work / "noise.wav", v["speaker"]), 0, []
+                for one in ones:
+                    at += len(gap)
+                    said[v["speaker"]].append(whole[max(0, at - sp.RATE // 20):at + len(one) + sp.RATE // 10])
+                    at += len(one)
+            clips = [sp.shift(one, v["tune"], v["tune"] * .6) for one in said[v["speaker"]]]
+        else:
+            clips = [sp.shift(one, v["pitch"], v["headSize"]) for one in ones]
+        for n, one in enumerate(clips, 1):
+            sp.write(clip(v["id"], f"{key}-{n}"), one, -23)
+        for n in range(len(clips) + 1, ATTEMPTS + 1):
             clip(v["id"], f"{key}-{n}").unlink(missing_ok=True)
             clip(v["id"], f"{key}-{n}").with_name(f"{key}-{n}.ogg.meta").unlink(missing_ok=True)
     change(lambda d: d["clips"].__setitem__(key, target))
@@ -309,6 +343,10 @@ def go_on() -> None:
     for key in json.loads(QUEUE.read_text()) if QUEUE.exists() else []:
         if key in known:
             add_line(key)
+    d = load()
+    for g in s["grunts"]:                       # they are quickly made, also when the way they are made has changed
+        if noise(g["id"]).exists() and d["clips"].get(g["id"]) != noise_recipe(g["id"], s["voices"], d):
+            add_line(g["id"], NOW)
     if pending:
         print(f"Going on with the {len(pending)} lines that were left.", flush=True)
 
@@ -366,7 +404,7 @@ def view() -> dict:
     return {
         "busy": busy, "errors": wrong, "voices": s["voices"],
         "tones": [{"id": t, "how": how, "text": text, "sample": stamp(sample(t)) if sample(t).exists() else ""} for t, (_, how, text) in TONES.items()],
-        "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""),
+        "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""), "converts": converts(g["id"], d),
                     "parts": sum(clip("officer", f"{g['id']}-{n}").exists() for n in range(1, ATTEMPTS + 1))} for g in s["grunts"]],
         "accents": [{"id": a["id"], "made": {i: d["clips"][f"{a['id']}/{i}"] for i in made[a["id"]]},        # the newest last
                      "checks": {i: d["check"].get(f"{a['id']}/{i}") for i in made[a["id"]]}} for a in s["accents"]],
@@ -422,7 +460,7 @@ class Page(BaseHTTPRequestHandler):
         sounds, accents = {g["id"] for g in s["grunts"]}, {a["id"] for a in s["accents"]}
         known = {"tone": TONES, "noise": sounds, "accent": accents,
                  "line": {l["id"] for l in s["lines"]} | {f"{g}-{n}" for g in sounds for n in range(1, ATTEMPTS + 1)},
-                 "voice": {"loudspeaker", "officer", *(v["id"] for v in s["voices"]), *(f"{a}-{w}" for a in accents for w in ("man", "woman"))}}
+                 "voice": {"loudspeaker", *(o["id"] for o in OFFICERS), *(v["id"] for v in s["voices"]), *(f"{a}-{w}" for a in accents for w in ("man", "woman"))}}
         if any(q[k] not in names for k, names in known.items() if k in q):
             return self.reply(400, {"error": "unknown tone, noise, accent, line or voice"})
         try:
@@ -489,6 +527,9 @@ class Page(BaseHTTPRequestHandler):
             left = [k for l in passengers(s) if not accent_done(accent, l, d) and (k := f"{accent['id']}/{l['id']}") not in waiting]
             for key in spread(left, int(q.get("limit", len(left)))):
                 add_line(key, portion(q.get("limit")))
+        elif path == "/convert":                    # a noise: turned into somebody else, or only shifted
+            change(lambda d: d["convert"].__setitem__(q["noise"], q["on"] == "1"))
+            add_line(q["noise"], NOW)
         elif path == "/one":                        # before everything else, also when it was already waiting
             add_line(f"{q['accent']}/{q['line']}" if "accent" in q else q["line"], NOW)
         elif path == "/make":

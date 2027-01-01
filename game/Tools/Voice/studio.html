@@ -21,7 +21,7 @@ progress{width:100%;height:12px;accent-color:var(--brand)}
 <section><h2>Microphone</h2><p id="micInfo">Use the built-in microphone, 20 to 30 cm away, in a quiet room. The steady noise of a fan is removed, but less of it is still better. Bluetooth earbuds sound like a phone call.</p>
 <div class="row"><button id="micOn" class="main">Turn on the microphone</button><select id="mic" hidden aria-label="Microphone"></select><div class="meter" aria-hidden="true"><i id="level"></i></div></div></section>
 <section><h2>1. Record the tones</h2><p>Act a bit more than feels natural. The way you say it is copied too, not only the voice.</p><div id="tones"></div></section>
-<section><h2>2. Make your noises</h2><p>The officer never talks, but mumbles, chews and burps. Do each one three or four times in a row, a little differently, with a second of silence in between. They are disguised, and passengers borrow them too.</p><div id="noises"></div></section>
+<section><h2>2. Make your noises</h2><p>The officer never talks, but mumbles, chews and burps. Do each one three or four times in a row, a little differently, with a second of silence in between. They are disguised, and passengers borrow them too. "Another person" turns the noise into somebody else, which needs a noise with voice in it. Without it, only the pitch is changed. "Play" goes through both of the officer's voices.</p><div id="noises"></div></section>
 <section><h2>3. Make the lines</h2><p>Only lines that are missing or have changed are made, never the finished ones. Small portions go before what is already in the queue.</p><p id="progressText"></p><progress id="progress" value="0" max="1"></progress>
 <div class="row" style="margin-top:12px"><button id="few">Try 2 lines per tone</button><button id="one">Make 1</button><button id="chunk">Make 100</button><button id="all" class="main">Make all missing</button><button id="stop">Stop</button></div></section>
 <section><h2>4. Accents</h2><p>People from some places speak English the way it is spoken there. These lines are not acted by you, but read by somebody from there. An accent is used in the game when nearly all of its lines are made. "Play" starts with the newest. To go through them one by one, choose the accent as the voice in part 5.</p><div id="accents"></div></section>
@@ -35,7 +35,7 @@ const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').classList.toggle('bad',!!bad)};
 const post=async(path,q={},body='')=>{const r=await fetch(path+'?'+new URLSearchParams(q),{method:'POST',body}),j=await r.json();if(!r.ok)throw Error(j.error);return j};
 const act=async(...a)=>{try{await post(...a);await load()}catch(e){say(e.message,true)}};
-function play(url){player.pause();player=new Audio(url);player.play().catch(()=>say('That could not be played.',true))}
+function play(url){player.pause();player=new Audio(url);player.play().catch(e=>{if(e.name!=='AbortError')say('That could not be played.',true)})}
 
 const TAP=`registerProcessor('tap',class extends AudioWorkletProcessor{process(i){if(i[0][0])this.port.postMessage(i[0][0].slice());return true}})`;
 async function mic(id){try{
@@ -73,7 +73,8 @@ function draw(force){
   $('tones').replaceChildren(...S.tones.map(t=>el('div',{className:'tone'},el('h3',{textContent:t.id}),el('p',{textContent:t.how}),el('div',{className:'read',textContent:t.text}),
     el('div',{className:'row'},recButton(t.sample?'Record again':'Record','/sample',{tone:t.id}),el('button',{textContent:'Play',disabled:!t.sample,onclick:()=>play('/sample?'+new URLSearchParams({tone:t.id,v:t.sample}))}),t.sample?'Recorded':'Not recorded yet'))));
   $('noises').replaceChildren(...S.noises.map(g=>el('div',{className:'line'},el('div',{},g.how+' ',el('small',{className:S.errors[g.id]?'bad':'',textContent:S.errors[g.id]||(S.busy.includes(g.id)?'in the queue':g.parts?g.parts+(g.parts>1?' versions':' version'):'')})),
-    el('div',{className:'row'},recButton(g.sample?'Record again':'Record','/noise',{noise:g.id}),el('button',{textContent:'Play',disabled:!g.parts,onclick:()=>{turn[g.id]=(turn[g.id]||0)%g.parts+1;play('/clip?'+new URLSearchParams({voice:'officer',line:g.id+'-'+turn[g.id],v:g.made}))}})))));
+    el('div',{className:'row'},recButton(g.sample?'Record again':'Record','/noise',{noise:g.id}),el('button',{textContent:'Play',disabled:!g.parts,onclick:()=>{const k=turn[g.id]=((turn[g.id]??-1)+1)%(g.parts*2),second=k>=g.parts;say(`The officer's ${second?'second':'first'} voice, version ${k%g.parts+1}`);play('/clip?'+new URLSearchParams({voice:second?'officer-2':'officer',line:g.id+'-'+(k%g.parts+1),v:g.made}))}}),
+      el('label',{className:'row'},el('input',{type:'checkbox',checked:g.converts,disabled:!g.sample||S.busy.includes(g.id),style:'width:auto;min-height:0',onchange:e=>act('/convert',{noise:g.id,on:e.target.checked?1:0})}),'Another person')))));
   const all=S.lines.filter(l=>l.tone!=='loudspeaker').length;
   $('accents').replaceChildren(...S.accents.map(a=>{const n=Object.keys(a.made).length,wait=S.busy.filter(b=>b.startsWith(a.id+'/')).length;return el('div',{className:'line'},
     el('div',{},el('b',{textContent:nameOf(a)+' '}),el('small',{textContent:`${n} of ${all} lines${wait?`, ${wait} in the queue`:''}`})),

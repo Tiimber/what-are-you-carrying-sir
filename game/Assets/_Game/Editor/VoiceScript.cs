@@ -19,7 +19,7 @@ namespace Wayc.EditorTools
         [Serializable] private struct Line { public string id, tone, text; }
         [Serializable] private struct Shift { public string id, speaker; public float tune, pitch, headSize; }
         [Serializable] private struct Way { public string id, man, woman, reading; }
-        [Serializable] private struct Sound { public string id, how; }
+        [Serializable] private struct Sound { public string id, how; public bool voiced; }
         [Serializable] private struct Script { public Shift[] voices; public Way[] accents; public Sound[] grunts; public Line[] lines; }
 
         [InitializeOnLoadMethod]
@@ -36,7 +36,7 @@ namespace Wayc.EditorTools
             {
                 voices = Voice.All.Select(v => new Shift { id = v.Id, speaker = v.Speaker, tune = v.Tune, pitch = v.Pitch, headSize = v.HeadSize }).ToArray(),
                 accents = Accent.All.Select(a => new Way { id = a.Id, man = a.Man, woman = a.Woman, reading = a.Reading }).ToArray(),
-                grunts = ((Grunt[])Enum.GetValues(typeof(Grunt))).Select(g => new Sound { id = SpokenLine.IdOf(g), how = Manners.HowTo(g) }).ToArray(),
+                grunts = ((Grunt[])Enum.GetValues(typeof(Grunt))).Select(g => new Sound { id = SpokenLine.IdOf(g), how = Manners.HowTo(g), voiced = Manners.IsVoiced(g) }).ToArray(),
                 lines = Lines.Spoken(airports).Select(l => new Line { id = l.Id, tone = l.Tone.ToString().ToLowerInvariant(), text = l.Text }).ToArray()
             }, true) + "\n";
             if (!File.Exists(ScriptPath) || File.ReadAllText(ScriptPath) != json) File.WriteAllText(ScriptPath, json);

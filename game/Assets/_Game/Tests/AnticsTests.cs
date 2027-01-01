@@ -45,6 +45,8 @@ namespace Wayc.Rules.Tests
             Grunt[] all = (Grunt[])Enum.GetValues(typeof(Grunt));
             Assert.AreEqual(all.Length, all.Select(Manners.HowTo).Distinct().Count());
             Assert.AreEqual("grunt-mhm", SpokenLine.IdOf(Grunt.Mhm));
+            Assert.IsTrue(Manners.IsVoiced(Grunt.Mhm));
+            Assert.IsFalse(Manners.IsVoiced(Grunt.Chew));
         }
     }
 }

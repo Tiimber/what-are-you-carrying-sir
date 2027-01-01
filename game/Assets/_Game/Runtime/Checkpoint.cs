@@ -138,6 +138,7 @@ namespace Wayc.Game
             hud.ShowAirport(what.Airport);
             surroundings.Show(what.Airport);
             seed = what.Seed != 0 ? what.Seed : Random.Range(1, int.MaxValue);
+            sounds.Officer = Voice.Officers[seed % Voice.Officers.Count];
             Log = new ShiftLog();
             hud.ShowProgress(length > 0 ? 0 : (float?)null);
             string known = PlayerPrefs.GetString(KnownTopics);

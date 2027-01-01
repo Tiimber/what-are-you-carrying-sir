@@ -44,6 +44,9 @@ namespace Wayc.Rules
             Gesture.Lean => Grunt.Hmm, Gesture.Dance => Grunt.Hum, Gesture.Relief => Grunt.Phew, Gesture.Laugh => Grunt.Laugh, _ => (Grunt?)null
         };
 
+        /// <summary>Noises made with the voice, where you could hear who it is. They are converted to somebody else, like the lines. The rest have only breath or food in them.</summary>
+        public static bool IsVoiced(Grunt grunt) => grunt is Grunt.Mhm or Grunt.Hmm or Grunt.Aha or Grunt.Oh or Grunt.Ooh or Grunt.Oops or Grunt.Ugh or Grunt.Hum or Grunt.Sigh;
+
         /// <summary>What to do in front of the microphone.</summary>
         public static string HowTo(Grunt grunt) => grunt switch
         {
@@ -55,10 +58,10 @@ namespace Wayc.Rules
             Grunt.Oops => "Oops. Nobody saw that.",
             Grunt.Ugh => "Ugh. It smells, or it is sticky.",
             Grunt.Gasp => "Gasp: a quick, frightened breath in.",
-            Grunt.Laugh => "A short laugh that you are trying to hold back.",
+            Grunt.Laugh => "Ha-ha-ha! Short, and with a lot of voice, almost like words. Not only breath.",
             Grunt.Sigh => "Sigh: a long and tired one.",
             Grunt.Tsk => "Tsk, tsk. With the tongue.",
-            Grunt.Yawn => "Yawn. It is only ten past eight.",
+            Grunt.Yawn => "Yawn with your voice on: aaah-oooh-ah. Not only breath.",
             Grunt.Chew => "Chew on something crunchy, close to the microphone.",
             Grunt.Gulp => "Gulp: drink three big mouthfuls of water.",
             Grunt.Sip => "Sip something hot, loudly, and then: aah.",
@@ -66,7 +69,7 @@ namespace Wayc.Rules
             Grunt.Cough => "Cough, as if somebody had sprayed you with perfume.",
             Grunt.Sniff => "Sniff at something, twice.",
             Grunt.Hum => "Hum a tune that nobody has written, for a few seconds.",
-            _ => "Phew! That went well."
+            _ => "Pheeew! Say it like a word, with your voice falling. Do not whistle or blow."
         };
     }
 }
