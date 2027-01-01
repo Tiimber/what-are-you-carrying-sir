@@ -61,7 +61,7 @@ TONES = {
 lock = threading.RLock()        # held while the state is read, changed and written
 jobs: queue.PriorityQueue = queue.PriorityQueue()
 order = itertools.count()
-pending: dict[str, int] = {}    # queued and running jobs; the number tells a stopped job from a new one
+pending: dict[str, tuple[int, int]] = {}    # queued and running jobs, in order; the number tells a stopped job from a new one
 errors: dict[str, str] = {}
 
 
@@ -230,7 +230,7 @@ def make_accent(accent: dict, line: dict) -> None:
                                   lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), reading=accent["reading"], out=str(file)))
         sp.write(clip(voice, line["id"]), sp.clean(sp.read(file)))
     change(lambda d: d["check"].__setitem__(key, min(checks, key=lambda c: c["score"])))
-    change(lambda d: d["clips"].__setitem__(key, target))
+    change(lambda d: (d["clips"].pop(key, None), d["clips"].__setitem__(key, target)))       # last, as the newest
     list_accents()
 
 
@@ -284,12 +284,15 @@ def tidy() -> int:
 
 # --- the queue: one thing at a time, since the models fill the graphics processor ---
 
-def add(name: str, fn, first: bool = False) -> None:
+NOW, SOON, LATER = range(3)        # a few lines, a portion of them, and everything that is missing
+
+
+def add(name: str, fn, hurry: int) -> None:
     with lock:
         errors.pop(name, None)
-        number = next(order)
+        number = hurry, next(order)
         pending[name] = number
-    jobs.put((0 if first else 1, number, name, fn))
+    jobs.put((number, name, fn))
 
 
 def remember() -> None:
@@ -314,7 +317,7 @@ def worker() -> None:
     while True:
         if jobs.empty():
             speaker.close()         # the models take several gigabytes, also when they have nothing to say
-        _, number, name, fn = jobs.get()
+        number, name, fn = jobs.get()
         with lock:
             if pending.get(name) != number:     # stopped, or asked for again later
                 continue
@@ -331,7 +334,7 @@ def worker() -> None:
                 remember()
 
 
-def add_line(key: str, first: bool = False) -> None:
+def add_line(key: str, hurry: int = LATER) -> None:
     def run() -> None:
         s = script()                            # the text may have changed while it waited
         accent, _, name = key.rpartition("/")
@@ -342,19 +345,31 @@ def add_line(key: str, first: bool = False) -> None:
                 make_accent(next(a for a in s["accents"] if a["id"] == accent), line)
             elif line["id"] == name:
                 make(line, s["voices"])
-    add(key, run, first)
+    add(key, run, hurry)
+
+
+def portion(few: str | None) -> int:
+    return LATER if few is None else NOW if int(few) < 10 else SOON
+
+
+def spread(keys: list[str], few: int) -> list[str]:
+    """Some of them, taken from here and there, to hear more than one temper."""
+    return keys[::max(1, len(keys) // max(1, few))][:few]
 
 
 def view() -> dict:
     s = script()
     with lock:
         d, busy, wrong = load(), sorted(pending, key=pending.get), dict(errors)
+    when = {key: n for n, key in enumerate(d["clips"])}
+    made = {a["id"]: sorted((l["id"] for l in passengers(s) if accent_done(a, l, d)), key=lambda i: when[f"{a['id']}/{i}"]) for a in s["accents"]}
     return {
         "busy": busy, "errors": wrong, "voices": s["voices"],
         "tones": [{"id": t, "how": how, "text": text, "sample": stamp(sample(t)) if sample(t).exists() else ""} for t, (_, how, text) in TONES.items()],
         "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""),
                     "parts": sum(clip("officer", f"{g['id']}-{n}").exists() for n in range(1, ATTEMPTS + 1))} for g in s["grunts"]],
-        "accents": [{"id": a["id"], "made": {l["id"]: d["clips"][f"{a['id']}/{l['id']}"] for l in passengers(s) if accent_done(a, l, d)}} for a in s["accents"]],
+        "accents": [{"id": a["id"], "made": {i: d["clips"][f"{a['id']}/{i}"] for i in made[a["id"]]},        # the newest last
+                     "checks": {i: d["check"].get(f"{a['id']}/{i}") for i in made[a["id"]]}} for a in s["accents"]],
         "lines": [{**l, "say": d["say"].get(l["id"], ""), "check": d["check"].get(l["id"]), "take": take(l["id"]).exists(), "ready": bool(recipe(l, d)),
                    "done": finished(l, d, s["voices"]), "made": d["clips"].get(l["id"], "")} for l in s["lines"]],
     }
@@ -445,26 +460,26 @@ class Page(BaseHTTPRequestHandler):
         if path == "/noise":
             r = save_recording(body, int(q["rate"]), noise(q["noise"]), .2)
             if r["ok"]:
-                add_line(q["noise"], True)
+                add_line(q["noise"], NOW)
                 remember()
             return self.reply(200, r)
         if path == "/take":
             r = save_recording(body, int(q["rate"]), take(q["line"]), .3)
             if r["ok"]:
-                add_line(q["line"], True)
+                add_line(q["line"], NOW)
                 remember()
             return self.reply(200, r)
         if path == "/untake":
             take(q["line"]).unlink(missing_ok=True)
-            add_line(q["line"], True)
+            add_line(q["line"], NOW)
         elif path == "/again":
             key = f"{q['accent']}/{q['line']}" if "accent" in q else q["line"]
             change(lambda d: d["tries"].__setitem__(key, d["tries"].get(key, 0) + 1))
-            add_line(key, True)
+            add_line(key, NOW)
         elif path == "/say":
             text = " ".join(body.decode().split())[:400]
             change(lambda d: d["say"].__setitem__(q["line"], text) if text else d["say"].pop(q["line"], None))
-            add_line(q["line"], True)
+            add_line(q["line"], NOW)
         elif path == "/accent":
             tidy()
             s, d = script(), load()
@@ -472,18 +487,23 @@ class Page(BaseHTTPRequestHandler):
             with lock:
                 waiting = set(pending)
             left = [k for l in passengers(s) if not accent_done(accent, l, d) and (k := f"{accent['id']}/{l['id']}") not in waiting]
-            # A few are taken from here and there, to hear more than one temper.
-            few = int(q.get("limit", len(left)))
-            for key in left[::max(1, len(left) // max(1, few))][:few]:
-                add_line(key, "limit" in q)
+            for key in spread(left, int(q.get("limit", len(left)))):
+                add_line(key, portion(q.get("limit")))
+        elif path == "/one":                        # before everything else, also when it was already waiting
+            add_line(f"{q['accent']}/{q['line']}" if "accent" in q else q["line"], NOW)
         elif path == "/make":
             tidy()
             s, d = script(), load()
             with lock:
                 waiting = set(pending)
+            left = [l for l in s["lines"] if l["id"] not in waiting and recipe(l, d) and not finished(l, d, s["voices"])]
+            if "next" in q:
+                for key in spread([l["id"] for l in left], int(q["next"])):
+                    add_line(key, portion(q["next"]))
+                left = []
             seen: dict[str, int] = {}
-            for line in s["lines"]:
-                if q.get("tone", line["tone"]) != line["tone"] or line["id"] in waiting or finished(line, d, s["voices"]) or not recipe(line, d):
+            for line in left:
+                if q.get("tone", line["tone"]) != line["tone"]:
                     continue
                 seen[line["tone"]] = seen.get(line["tone"], 0) + 1
                 if seen[line["tone"]] <= int(q.get("limit", 1000)):
