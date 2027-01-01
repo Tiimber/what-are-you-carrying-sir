@@ -21,31 +21,43 @@ namespace Wayc.Rules
         public Appearance Appearance { get; }
         public IReadOnlyList<Book> Books { get; }
 
-        public Person(string name, string nationality, string dateOfBirth, string idPhrase, Appearance appearance, IReadOnlyList<Book> books)
+        /// <summary>Null for those whose papers say something else than a country.</summary>
+        public Country Country { get; }
+        public bool Woman { get; }
+
+        public Person(string name, string nationality, string dateOfBirth, string idPhrase, Appearance appearance, IReadOnlyList<Book> books, Country country = null, bool woman = false)
         {
+            Country = country; Woman = woman;
             Name = name; Nationality = nationality; DateOfBirth = dateOfBirth; IdPhrase = idPhrase;
             Appearance = appearance; Books = books;
         }
 
+        /// <summary>Somebody from somewhere. Most are called what people are called there; some have parents with a sense of humour.</summary>
         public static Person Random(SeededRandom random)
         {
             string Pick(string[] from) => from[random.Index(from.Length)];
-            return new Person(Pick(Names), Pick(Nationalities),
-                $"{random.Index(60) + 1945}-{random.Index(12) + 1:00}-{random.Index(28) + 1:00}",
-                Pick(Phrases), Appearance.Random(random), Array.Empty<Book>());
+            Country country = Country.Random(random);
+            bool woman = random.Chance(.5f);
+            string name = random.Chance(JokeNames) ? Pick(woman ? HerJokes : HisJokes) : country.NameFor(random, woman);
+            int born = random.Index(63) + 1945;
+            return new Person(name, country.Nationality, $"{born}-{random.Index(12) + 1:00}-{random.Index(28) + 1:00}",
+                Pick(Phrases), Appearance.Random(random, country, woman, 2027 - born), Array.Empty<Book>(), country, woman);
         }
 
-        private static readonly string[] Names =
+        private const float JokeNames = .12f;
+
+        private static readonly string[] HerJokes =
         {
-            "Terry Minal", "Gate Ehtien", "Carrie Onn", "Paige Turner", "Bill Ding", "Otto Pilot", "Anna Conda", "Miles Away",
-            "Justin Thyme", "Barry Cade", "Rhoda Runway", "Al Titude", "Lou Gage", "Sue Tkess", "Di Layed", "Ella Vator",
-            "Jett Lagg", "Connie Vayer", "Phil Aisle", "Winnie Dowseat", "Wade Inline", "Stan Dby", "Holly Day", "Cole Umbro"
+            "Carrie Onn", "Paige Turner", "Anna Conda", "Rhoda Runway", "Sue Tkess", "Di Layed", "Ella Vator", "Connie Vayer", "Winnie Dowseat", "Holly Day",
+            "Tess Ting", "Anita Visa", "Sandy Shoes", "Bea Longings", "Meg A. Byte", "Claire Ance", "Dee Parture", "Ivana Goholm", "May Day", "Terri Mynal",
+            "Penny Less", "Gail Force", "Sunny Spells", "Ida Claire", "Wanda Roff", "Mona Lott", "Faye Lure", "Joy Ryder", "Marsha Mellow", "Eileen Overr"
         };
 
-        private static readonly string[] Nationalities =
+        private static readonly string[] HisJokes =
         {
-            "Skåning", "Stockholmer, sadly", "Mostly Danish", "European-ish", "Business class", "Transit zone",
-            "Undecided", "Ask my mother", "Pending", "Citizen of row 34", "Duty free", "Swedish, but cheerful"
+            "Terry Minal", "Gate Ehtien", "Bill Ding", "Otto Pilot", "Miles Away", "Justin Thyme", "Barry Cade", "Al Titude", "Lou Gage", "Jett Lagg",
+            "Phil Aisle", "Wade Inline", "Stan Dby", "Cole Umbro", "Ray Scanner", "Hugh Jested", "Rob Ottic", "Walter Bottle", "Ben Delayed", "Art Gallery",
+            "Chuck Inn", "Rollo Case", "Mark Down", "Skip Thequeue", "Woody Ply", "Pete Zahutt", "Russell Papers", "Noah Visa", "Dusty Rhodes", "Earl E. Bird"
         };
 
         private static readonly string[] Phrases =
@@ -53,7 +65,12 @@ namespace Wayc.Rules
             "I packed it myself. Mostly.", "My other passport is a library card.", "I was told there would be snacks.",
             "This photo was taken before coffee.", "Window seat or nothing.", "I have been here since Tuesday.",
             "It is always my bag, isn't it?", "I once met a pilot.", "I am not a morning person. Or an evening person.",
-            "I clap when the plane lands.", "Ask me about my cousin.", "It was like that when I got it."
+            "I clap when the plane lands.", "Ask me about my cousin.", "It was like that when I got it.",
+            "I read the safety card. Twice.", "My knees arrive before I do.", "I have a system for belts.", "I only brought the essentials, all of them.",
+            "I have never won anything.", "The seat was like that.", "I am here for the sandwiches.", "I boarded group 9 and lived.",
+            "Somebody is meeting me. I hope.", "I still have the receipt.", "I collect small soaps.", "I know a shortcut. It isn't.",
+            "My bag has seen more than I have.", "I would like to speak to the sky.", "I was young when I joined this queue.", "Please don't wake me for the meal.",
+            "I said aisle.", "I took the stairs once.", "The dog is staying with my sister.", "I water my neighbour's plants. Usually."
         };
     }
 

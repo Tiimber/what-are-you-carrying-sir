@@ -59,6 +59,7 @@ namespace Wayc.Game
         public static Color ToyGreen => Hex(0x64D34E);
         public static Color ToyOrange => Hex(0xFF8A2B);
         public static Color Water => Hex(0x5CC8F0);
+        public static Color Glass => new Color(Aqua.r, Aqua.g, Aqua.b, .22f);
         public static Color PillAmber => Hex(0xF29A38);
         public static Color SodaRed => Hex(0xC9262E);
         public static Color Paper => Hex(0xFBFAF5);
@@ -131,6 +132,11 @@ namespace Wayc.Game
 
         // People. The positions are what Appearance refers to, so add new ones last.
         public static readonly Color[] SkinTones = { Hex(0xF2CDB2), Hex(0xEDBE9B), Hex(0xE5AE86), Hex(0xCF9266), Hex(0xB0754B), Hex(0x8C5735), Hex(0x6A3F27), Hex(0x4B2C1D) };
+        private static readonly Color[] Undertones = { Color.white, new Color(1.03f, .99f, .88f), new Color(1.04f, .94f, .95f), new Color(.95f, .98f, .87f) };
+        public static Color Skin(Wayc.Rules.Appearance look) { Color skin = SkinTones[look.skin] * Undertones[look.undertone]; skin.a = 1; return skin; }
+        /// <summary>What flags and passports are made of: one for each of <see cref="Wayc.Rules.Country.Dyes"/>.</summary>
+        private static readonly Color[] Dyes = { Hex(0xFBFAF5), Hex(0x20242E), Hex(0xC8303A), Hex(0x7A2430), Hex(0x2A5DAE), Hex(0x22315F), Hex(0x79B8E4), Hex(0x21704A), Hex(0xF2C33C), Hex(0xE88B35), Hex(0x1B7F80), Hex(0x6E4630) };
+        public static Color Dye(char colour) => Dyes[Wayc.Rules.Country.Dyes.IndexOf(colour)];
         public static readonly Color[] HairColours = { Hex(0x241D1B), Hex(0x4A3224), Hex(0x6F4A2F), Hex(0x96683E), Hex(0xD3AA62), Hex(0xB5522B), Hex(0x8D8C8C), Hex(0xE4E1DB), Hex(0x7B4FA3) };
         public static readonly Color[] EyeColours = { Hex(0x4C3020), Hex(0x7A5A30), Hex(0x5E7F5F), Hex(0x5B8FBF), Hex(0x7C8B97) };
         public static readonly Color[] Clothes = { Hex(0x4F76A8), Hex(0xC8534A), Hex(0x33A433), Hex(0xF5BC42), Hex(0xE9E4D8), Hex(0x3C4252), Hex(0x8B6BB1), Hex(0xE58A3C), Hex(0x4FA39B), Hex(0x8A7763), Hex(0x3F5F94) };

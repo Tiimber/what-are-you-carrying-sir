@@ -100,8 +100,8 @@ namespace Wayc.Game
                     inspection.Hide(item.Inspected, hideout.Inside?.kind ?? Threat.None);
                 }
                 var garment = item.Gadget as Garment;
-                item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0);
-                if (garment != null) garment.Show(item.Quirks.Flaw);
+                item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0, garment != null ? garment.Designs : 0);
+                if (garment != null) { garment.Show(item.Quirks.Flaw); garment.Wear(item.Quirks.Design); }
             }
             return inspection;
         }

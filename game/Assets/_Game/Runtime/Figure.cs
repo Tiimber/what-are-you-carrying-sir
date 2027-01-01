@@ -32,7 +32,7 @@ namespace Wayc.Game
         {
             parts = new FigureParts(template);
             transform.localScale = Vector3.one * look.height;
-            Material skin = parts.OwnMaterial(Palette.SkinTones[look.skin], .25f);
+            Material skin = parts.OwnMaterial(Palette.Skin(look), .25f);
             Color top = police ? Palette.PoliceUniform : Palette.Clothes[look.top];
             Color trousers = police ? Palette.PoliceUniform : Palette.Clothes[look.trousers] * .7f;
             trousers.a = 1;
@@ -128,7 +128,7 @@ namespace Wayc.Game
             Func<float, float, float> beard = HeadShape.Beard(look.beard);
             if (beard != null)
             {
-                Color colour = look.beard == BeardStyle.Stubble ? Color.Lerp(Palette.SkinTones[look.skin], hair, .35f) : hair;
+                Color colour = look.beard == BeardStyle.Stubble ? Color.Lerp(Palette.Skin(look), hair, .35f) : hair;
                 parts.Add(head, shape.Build(beard), Vector3.zero, colour, .1f);
             }
 

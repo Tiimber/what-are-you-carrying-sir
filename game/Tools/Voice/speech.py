@@ -78,6 +78,53 @@ def trim(a: np.ndarray) -> np.ndarray | None:
     return a[max(0, parts[0][0] - int(.06 * RATE)):parts[-1][1] + int(.14 * RATE)].copy() if parts else None
 
 
+def quiet(a: np.ndarray) -> np.ndarray:
+    """A recording without the room it was made in: the model copies the background along with the voice."""
+    with tempfile.TemporaryDirectory() as t:
+        sf.write(f"{t}/a.wav", a, RATE, subtype="FLOAT")
+        hop = RATE // 50
+        rows = a[:len(a) // hop * hop].reshape(-1, hop)
+        floor = 20 * np.log10(np.percentile(np.sqrt(np.mean(rows ** 2, axis=1)), 5) + 1e-6)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{t}/a.wav", "-af", f"highpass=f=65,afftdn=nr=24:nf={min(-25, max(-75, floor + 10)):.0f}",
+                              "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+        return np.frombuffer(raw, np.float32).copy()
+
+
+def without_ghost(a: np.ndarray, text: str) -> np.ndarray:
+    """Cuts off what comes after the last word. With only a syllable or two to say, the model likes to add a breath or a
+    murmur, too soon after the word to be a pause. More bursts of sound than syllables means that the last are extra."""
+    hop = RATE // 100
+    n = len(a) // hop
+    level = 20 * np.log10(np.sqrt(np.mean(a[:n * hop].reshape(n, hop) ** 2, axis=1)) + 1e-6)
+    level = np.convolve(np.pad(level, 2, mode="edge"), np.ones(5) / 5, "valid")
+    top = level.max()
+    bursts, i = [], 0               # start, end and how loud: between them the sound falls by at least 6 dB
+    while i < n:
+        if level[i] < top - 30:
+            i += 1
+            continue
+        start = peak = i
+        low = None
+        while i < n and level[i] >= top - 34:
+            if level[i] > level[peak]:
+                peak = i
+            if level[i] < level[peak] - 6 and i + 1 < n and level[i + 1:i + 12].max(initial=-99) > level[i] + 6 and level[i] <= level[i:i + 4].min():
+                low = i
+                break
+            i += 1
+        bursts.append((start, low or i, level[peak]))
+        i = (low or i) + 1
+    extra = len(bursts) - syllables(text)
+    while extra > 0 and len(bursts) > 1 and bursts[-1][2] < top - 10 and bursts[-1][1] - bursts[-1][0] >= 5:
+        bursts.pop()
+        extra -= 1
+        end = (bursts[-1][1] + 1) * hop
+        a = a[:end].copy()
+        fade = min(int(.05 * RATE), len(a))
+        a[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    return a
+
+
 # --- effects ---
 
 def shift(a: np.ndarray, pitch: float, head: float) -> np.ndarray:
@@ -158,7 +205,9 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
     global _longest
     import torch
     m = model()
-    m.prepare_conditionals(str(sample), exaggeration=lively)
+    with tempfile.TemporaryDirectory() as t:
+        sf.write(f"{t}/sample.wav", quiet(read(sample)), RATE, subtype="PCM_16")
+        m.prepare_conditionals(f"{t}/sample.wav", exaggeration=lively)
     _longest = int(25 * (3 + .5 * syllables(say)))      # 25 steps are a second
     best = None
     for i in range(TRIES):
@@ -175,6 +224,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
             if end and s - e > .25 * RATE and s > (end + .2) * RATE:
                 a = a[:e + int(.14 * RATE)]
                 break
+        a = without_ghost(a, say)
         points = max(score(text, got, len(a) / RATE), score(say, got, len(a) / RATE))
         if best is None or points > best[1]:
             best = (a, points, got)

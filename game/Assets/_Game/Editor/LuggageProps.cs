@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using UnityEngine;
 using Wayc.Game;
@@ -28,7 +29,7 @@ namespace Wayc.EditorTools
         {
             PropBuilder b = Phone("Slamsmug", .8f, .11f, 1.6f, Palette.Gunmetal, 11);
             b.Add(RoundedBox(.5f, .07f, .7f, .03f), V(0, .015f, -.2f), Palette.Gunmetal, smoothness: .5f);
-            b.Text("SLAMSMUG", V(0, -.025f, -.2f), new Vector2(.48f, .12f), .8f, Palette.Paper, FaceDown);
+            b.Print("SLAMSMUG", V(0, -.025f, -.2f), new Vector2(.48f, .12f), .8f, Palette.Paper, FaceDown);
             b.Add(Cylinder(.1f, .03f, 18), V(-.22f, -.005f, .58f), Palette.Shadow, smoothness: .9f);
             return b;
         }
@@ -64,15 +65,29 @@ namespace Wayc.EditorTools
         public static PropBuilder Toothpaste()
         {
             var b = new PropBuilder("Toothpaste");
-            b.Add(RoundedBox(.42f, .26f, 1.1f, .1f), V(0, .14f, .05f), Palette.Paper, smoothness: .6f).XRay(Other, 1);
-            b.Add(RoundedBox(.52f, .05f, .12f, .02f), V(0, .14f, .62f), Palette.Paper, smoothness: .6f).XRay(Other, 4);
-            b.Hidden(RoundedBox(.36f, .2f, .92f, .09f), V(0, .14f, .02f)).XRay(Liquid, 1.6f);
-            b.Add(Cylinder(.12f, .2f, 20), V(0, .14f, -.6f), Palette.ConsoleCoral, FaceUp, .6f).XRay(Other, 4);
-            b.Add(RoundedBox(.43f, .27f, .1f, .1f), V(0, .14f, -.32f), Palette.ConsoleCoral, smoothness: .6f);
-            b.Text("COALGATE\n75 ml", V(0, .275f, .1f), new Vector2(.32f, .4f), .8f, Palette.Sign, FaceUp);
+            // Round by the cap and flat at the other end, where it is welded together. Somebody has started to roll it up in their mind.
+            (float at, float wide, float high)[] form = { (-.5f, .1f, .1f), (-.475f, .15f, .15f), (-.45f, .19f, .19f), (-.42f, .2f, .2f), (-.3f, .204f, .196f), (-.1f, .213f, .183f), (.1f, .226f, .165f), (.24f, .236f, .135f),
+                (.33f, .243f, .122f), (.42f, .251f, .12f), (.54f, .264f, .088f), (.64f, .278f, .05f), (.72f, .291f, .016f), (.8f, .293f, .012f) };
+            Func<int, float, float> Around(float less) => (i, a) => 1 / Mathf.Sqrt(Mathf.Pow(Mathf.Cos(a) / (form[i].wide - less), 2) + Mathf.Pow(Mathf.Sin(a) / Mathf.Max(.004f, form[i].high - less), 2));
+            Vector3[] path = form.Select(f => V(0, .2f, f.at)).ToArray();
+            // Printed all the way around: white, then red with a white line in it, then white again.
+            (int from, int to, Color colour)[] bands = { (0, 3, Palette.Cloud), (3, 4, Palette.SodaRed), (4, 11, Palette.Cloud), (11, 13, Palette.SodaRed) };
+            foreach (var (from, to, colour) in bands) b.Add(Tube(path, Around(0), 48, from, to), Vector3.zero, colour, smoothness: .72f).XRay(Other, 1);
+            b.Hidden(Tube(path, Around(.02f), 32, 1, 11), Vector3.zero).XRay(Liquid, 1.6f);
+            // The weld, pressed by a machine with teeth.
+            b.Add(Merge(Enumerable.Range(0, 24).Select(i => (RoundedBox(.008f, .03f, .07f, .003f, 1), Matrix4x4.Translate(V(-.27f + i * .0235f, .2f, .76f))))), Vector3.zero, Palette.SodaRed, smoothness: .6f);
+            // A cap to stand on, with ribs that never give a grip.
+            b.Add(Lathe(40, false, P(0, 0), P(.155f, 0), P(.165f, .015f), P(.15f, .2f), P(.135f, .22f), P(0, .22f)), V(0, .2f, -.72f), Palette.Paper, FaceUp, .5f).XRay(Other, 4);
+            b.Add(Merge(Enumerable.Range(0, 30).Select(i => (RoundedBox(.01f, .15f, .012f, .004f, 1), Matrix4x4.Rotate(Quaternion.Euler(0, i * 12, 0)) * Matrix4x4.Translate(V(0, .11f, .156f)) * Matrix4x4.Rotate(Quaternion.Euler(-4, 0, 0))))), V(0, .2f, -.72f), Palette.Cloud, FaceUp, .5f);
+            // Everything that a dentist wants to hear, along the tube.
+            b.Glue(Extrude(.003f, Enumerable.Range(0, 25).Select(i => i / 24f).Select(t => P(-.17f + .05f * Mathf.Sin(t * Mathf.PI), -.27f + t * .76f))
+                .Concat(Enumerable.Range(0, 25).Select(i => 1 - i / 24f).Select(t => P(-.17f + .05f * Mathf.Sin(t * Mathf.PI) + .012f + .05f * t, -.27f + t * .76f))).ToArray()), V(0, .6f, 0), Palette.SodaRed, smoothness: .7f);
+            b.Print("COALGATE", V(.035f, .6f, .09f), P(.66f, .15f), 1.9f, Palette.SodaRed, V(90, 90, 0));
+            b.Print("Whitens. Eventually.", V(-.065f, .6f, .03f), P(.5f, .05f), .55f, Palette.RoyalBlue, V(90, 90, 0));
+            b.Print("75 ml", V(.125f, .6f, .36f), P(.2f, .05f), .55f, Palette.RoyalBlue, V(90, 90, 0));
             Transform tube = Together(b);
             Renderer paste = b.Root.GetComponentsInChildren<Renderer>()[0];
-            return Squirts(b, Loose(b, V(0, .14f, -.72f), Capsule(.07f, .2f, 10), new[] { Palette.Cloud, Palette.ConsoleCoral, Palette.Cloud }, 16, 14, V(0, .5f, -1), 1.6f, .12f, 1, 6, .35f), tube, Effect.Stain, paste, Noise.Squirt, .5f);
+            return Squirts(b, Loose(b, V(0, .2f, -.76f), Capsule(.05f, .16f, 10), new[] { Palette.Cloud, Palette.ConsoleCoral, Palette.Cloud }, 16, 14, V(0, .5f, -1), 1.6f, .12f, 1, 6, .35f), tube, Effect.Stain, paste, Noise.Squirt, .5f);
         }
 
         public static PropBuilder Shampoo()
@@ -81,8 +96,8 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.86f, .52f, 1.6f, .2f, 5), V(0, .27f, -.1f), Palette.Umbrella, smoothness: .7f).XRay(Other, .9f);
             b.Hidden(RoundedBox(.78f, .44f, 1.34f, .18f, 5), V(0, .27f, -.18f)).XRay(Liquid, 1.7f);
             b.Add(Cylinder(.2f, .3f, 24), V(0, .27f, .82f), Palette.Paper, FaceUp, .6f).XRay(Other, 3);
-            b.Add(Extrude(.01f, RoundedRect(.62f, .9f, .08f)), V(0, .532f, -.12f), Palette.Paper, smoothness: .4f);
-            b.Text("BALD & SHOULDERS\n250 ml", V(0, .541f, -.12f), new Vector2(.54f, .7f), 1.1f, Palette.Umbrella, FaceUp);
+            b.Glue(Extrude(.004f, RoundedRect(.66f, .9f, .08f)), V(0, .7f, -.12f), Palette.Paper, smoothness: .4f);
+            b.Print("BALD & SHOULDERS\n250 ml", V(0, .7f, -.12f), new Vector2(.54f, .7f), 1.1f, Palette.Umbrella, FaceUp);
             Renderer soap = b.Root.GetComponentsInChildren<Renderer>()[0];
             Transform bottle = Together(b);
             return Squirts(b, Loose(b, V(0, .27f, 1), Capsule(.06f, .15f, 10), new[] { Palette.Umbrella, Palette.ConsoleTeal }, 18, 16, V(0, .6f, 1), 1.9f, .2f, 1, 7, .3f), bottle, Effect.Stain, soap, Noise.Squirt, .5f)
@@ -148,8 +163,9 @@ namespace Wayc.EditorTools
                 b.Add(RoundedBox(.022f, .012f, .42f, .004f, 1), turn * V(.012f, 0, -.66f) + V(0, .051f + i * .035f, 0), Palette.MachineTrim, turn.eulerAngles, .6f, .6f, parent: hanging[i]);
                 b.Add(Cylinder(.035f, .012f, 12), turn * V(0, 0, -.18f) + V(0, .05f + i * .035f, 0), Palette.Shadow, smoothness: .2f, parent: hanging[i]);
             }
-            b.Add(Extrude(.06f, RoundedRect(.34f, .34f, .1f)), V(.05f, .05f, .66f), Palette.ConsoleCoral, smoothness: .5f).XRay(Other, 5);
-            b.Text("NOT\nMINE", V(.05f, .085f, .66f), new Vector2(.3f, .3f), .8f, Palette.Paper, FaceUp);
+            // A small aeroplane, from a shop where you can only buy small aeroplanes.
+            Vector2[] half = { P(.0f, .22f), P(.03f, .17f), P(.036f, .06f), P(.2f, -.03f), P(.2f, -.075f), P(.036f, -.035f), P(.026f, -.13f), P(.085f, -.17f), P(.085f, -.205f), P(0, -.185f) };
+            b.Add(Extrude(.06f, half.Concat(half.Skip(1).Take(8).Reverse().Select(p => P(-p.x, p.y))).ToArray()), V(.05f, .05f, .7f), Palette.ConsoleCoral, V(0, 10, 0), .5f).XRay(Other, 5);
             return Trick(b, TrinketKind.Swing, b.Root.transform, hanging);
         }
 
@@ -171,15 +187,18 @@ namespace Wayc.EditorTools
         {
             var b = new PropBuilder("Camera");
             b.Add(RoundedBox(1.3f, .5f, .85f, .08f), V(0, .27f, -.1f), Palette.Shadow, smoothness: .3f).XRay(Other, 1.4f);
-            b.Add(RoundedBox(1.32f, .52f, .18f, .06f), V(0, .27f, .26f), Palette.Steel, smoothness: .6f, metallic: .5f);
+            b.Add(RoundedBox(1.32f, .502f, .18f, .06f), V(0, .277f, .26f), Palette.Steel, smoothness: .6f, metallic: .5f);
             b.Add(RoundedBox(.42f, .4f, .2f, .06f), V(0, .27f, .4f), Palette.Steel, smoothness: .6f, metallic: .5f).XRay(Other, 2);
-            b.Add(Cylinder(.33f, .5f, 30), V(0, .72f, -.12f), Palette.Shadow, smoothness: .5f).XRay(Metal, 1.2f);
-            b.Hidden(Cylinder(.24f, .46f, 30), V(0, .72f, -.12f)).XRay(Metal, -.8f);
-            b.Add(Cylinder(.25f, .02f, 30), V(0, .97f, -.12f), Palette.MetalLamp, smoothness: .98f);
+            // A barrel with a ring to focus with, and the glass some way down in it.
+            b.Add(Lathe(40, false, P(0, -.25f), P(.33f, -.25f), P(.33f, .2f), P(.31f, .25f), P(.27f, .25f), P(.22f, .13f), P(0, .13f)), V(0, .72f, -.12f), Palette.Shadow, smoothness: .5f).XRay(Metal, 1.2f);
+            b.Hidden(Cylinder(.24f, .32f, 30), V(0, .66f, -.12f)).XRay(Metal, -.8f);
+            b.Add(Lathe(40, true, P(0, 0), P(.222f, 0), P(.17f, .035f), P(.09f, .055f), P(0, .06f)), V(0, .851f, -.12f), Palette.NightSky, smoothness: .98f);
+            b.Add(Ring(.1f, Enumerable.Range(0, 120).Select(i => i * Mathf.PI / 60).Select((a, i) => P(Mathf.Cos(a), Mathf.Sin(a)) * (i % 3 == 0 ? .345f : .355f)).ToArray(), Ellipse(.64f, .64f, 120)), V(0, .74f, -.12f), Palette.Gunmetal, smoothness: .2f);
+            b.Add(Ring(.012f, Ellipse(.655f, .655f, 40), Ellipse(.57f, .57f, 40)), V(0, .967f, -.12f), Palette.Steel, smoothness: .8f, metallic: .8f);
             b.Add(Cylinder(.08f, .08f, 18), V(-.45f, .27f, .38f), Palette.ConsoleCoral, FaceUp, .6f);
             b.Hidden(RoundedBox(.26f, .36f, .56f, .02f), V(.46f, .27f, -.18f)).XRay(Organic, 4);
             b.Hidden(RoundedBox(.75f, .05f, .55f, .01f, 1), V(-.16f, .14f, -.12f)).XRay(Metal, 5);
-            b.Text("CANNOT", V(-.49f, .531f, .02f), new Vector2(.27f, .12f), .7f, Palette.Paper, FaceUp);
+            b.Print("CANNOT", V(-.49f, .531f, .02f), new Vector2(.27f, .12f), .7f, Palette.Paper, FaceUp);
             GameObject display = Display(b, 1.05f, .686f, V(0, .012f, -.1f), Quaternion.LookRotation(Vector3.up, Vector3.forward), null);
             Playable(b, DeviceKind.Camera, display, P(720, 470), V(1.3f, .5f, .9f));
             var data = new UnityEditor.SerializedObject(b.Root.GetComponent<Device>());
@@ -212,26 +231,40 @@ namespace Wayc.EditorTools
         {
             var b = new PropBuilder("SnowGlobe");
             b.Add(Cylinder(.48f, .3f, 30), V(0, .15f, 0), Palette.Wood, smoothness: .5f).XRay(Organic, 1.5f);
-            b.Add(Capsule(.52f, 1.04f, 30), V(0, .74f, 0), Palette.Water, smoothness: .97f).XRay(Other, .7f);
+            b.Add(Lathe(40, false, P(.4f, .1f), P(.492f, .1f), P(.492f, .17f), P(.4f, .17f)), Vector3.zero, Palette.PillAmber, smoothness: .7f, metallic: .6f);
             b.Hidden(Capsule(.48f, .96f, 30), V(0, .74f, 0)).XRay(Liquid, 1.6f);
-            b.Hidden(Extrude(.34f, P(-.2f, -.2f), P(.2f, -.2f), P(.2f, .06f), P(0, .26f), P(-.2f, .06f)), V(0, .7f, 0)).XRay(Other, 4);
+            // An airport in winter: a tower, a terminal, and an aeroplane that is not going anywhere.
+            b.Add(Lathe(36, true, P(0, .29f), P(.34f, .29f), P(.335f, .35f), P(.2f, .405f), P(0, .42f)), Vector3.zero, Palette.Cloud, smoothness: .1f);
+            b.Add(Lathe(20, false, P(0, .38f), P(.075f, .38f), P(.055f, .8f), P(0, .8f)), V(.1f, 0, .1f), Palette.Passenger, smoothness: .2f).XRay(Other, 4);
+            b.Add(Lathe(20, false, P(0, .78f), P(.07f, .78f), P(.12f, .9f), P(0, .9f)), V(.1f, 0, .1f), Palette.NightSky, smoothness: .9f).XRay(Other, 4);
+            b.Add(Lathe(20, true, P(0, .9f), P(.14f, .9f), P(.13f, .93f), P(0, .97f)), V(.1f, 0, .1f), Palette.ConsoleCoral, smoothness: .3f);
+            b.Add(RoundedBox(.34f, .16f, .16f, .03f), V(-.1f, .46f, .1f), Palette.ConsoleYellow, smoothness: .2f).XRay(Other, 3);
+            b.Add(RoundedBox(.36f, .04f, .18f, .02f), V(-.1f, .55f, .1f), Palette.Cloud, smoothness: .1f);
+            for (int i = 0; i < 4; i++) b.Add(RoundedBox(.05f, .06f, .012f, .004f, 1), V(-.22f + i * .075f, .48f, .018f), Palette.NightSky, smoothness: .8f);
+            b.Add(Capsule(.035f, .3f, 14), V(-.02f, .44f, -.15f), Palette.Paper, V(0, 0, 90), .5f);
+            b.Add(Extrude(.014f, P(-.02f, 0), P(.03f, -.13f), P(.07f, -.13f), P(.05f, 0), P(.07f, .13f), P(.03f, .13f)), V(-.03f, .435f, -.15f), Palette.Paper, smoothness: .5f);
+            b.Add(Extrude(.014f, P(0, 0), P(.07f, 0), P(.085f, .09f), P(.05f, .09f)), V(.05f, .455f, -.15f), Palette.ConsoleCoral, FaceDown, .5f);
+            b.Add(Capsule(.52f, 1.04f, 40), V(0, .74f, 0), Palette.Glass, smoothness: .97f).XRay(Other, .7f).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Transform snow = b.Pivot("Snow", V(0, .74f, 0));
-            for (int i = 0; i < 16; i++)
+            // Lies on the ground until somebody shakes it.
+            Transform[] flakes = Enumerable.Range(0, 34).Select(i =>
             {
-                Vector3 way = Quaternion.Euler(i * 47 % 90 - 40, i * 137.5f, 0) * Vector3.forward;
-                b.Add(Capsule(.035f, .07f, 8), way * .51f, Palette.Paper, smoothness: .3f, parent: snow);
-            }
-            b.Text("GREETINGS FROM GATE 9B", V(0, .15f, -.485f), new Vector2(.6f, .16f), .8f, Palette.Paper);
-            return Trick(b, TrinketKind.Snow, snow);
+                float out_ = .08f + .24f * Mathf.Sqrt(i / 34f);
+                return b.Add(Capsule(.014f, .028f, 6), Quaternion.Euler(0, i * 137.5f, 0) * V(0, 0, out_) + V(0, -.325f - out_ * out_ * .55f, 0), Palette.Paper, smoothness: .3f, parent: snow).transform;
+            }).ToArray();
+            // Packed lying down, so that there is something to see from above.
+            Transform lying = Together(b, "Lying");
+            lying.localRotation = Quaternion.Euler(90, 0, 0);
+            lying.localPosition = V(0, .52f, -.6f);
+            return Trick(b, TrinketKind.Snow, snow, flakes);
         }
 
         public static PropBuilder NotAPistol()
         {
             PropBuilder b = Pistol("NotAPistol");
-            Transform note = b.Pivot("Note", V(-.72f, .32f, .1f));
+            Transform note = b.Pivot("Note", V(-.72f, .297f, .1f));
             b.Add(RoundedBox(1.15f, .012f, .82f, .005f, 1), V(.57f, .005f, 0), Palette.Banana, V(0, -7, 0), .1f, parent: note);
-            b.Text("1. HIDE THIS\n2. ACT NORMAL\n3. REMOVE NOTE", V(.57f, .016f, 0), new Vector2(1.02f, .7f), 1.6f, Palette.Shadow, V(90, -7, 0), note);
-            b.Text("PISTOL", V(-.1f, .3f, .5f), new Vector2(1, .26f), 2, Palette.Steel, FaceUp);
+            b.Print("1. HIDE THIS\n2. ACT NORMAL\n3. REMOVE NOTE", V(.57f, .016f, 0), new Vector2(1.02f, .7f), 1.6f, Palette.Shadow, V(90, -7, 0), note);
             return Trick(b, TrinketKind.Cover, note, opens: 118);
         }
     }

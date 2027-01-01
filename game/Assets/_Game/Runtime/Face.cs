@@ -24,7 +24,7 @@ namespace Wayc.Game
             this.look = look;
             this.shape = shape;
             this.skin = skin;
-            skinColour = Palette.SkinTones[look.skin];
+            skinColour = Palette.Skin(look);
             Color hair = Palette.HairColours[look.hair];
             float radius = .27f * look.eyeSize;
             for (int i = 0; i < 2; i++)

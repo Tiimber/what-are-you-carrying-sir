@@ -36,9 +36,9 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(3.1f, .07f, 2.1f, .035f), OnLid(0, .15f, 0), shell, smoothness: .45f, metallic: .2f, parent: lid).XRay(Other, 1.2f);
             if (dull)
             {
-                b.Text("DULL", OnLid(0, .19f, 0), P(1.5f, .5f), 6, Palette.MachineTrim, V(90, 0, 0), parent: lid);
+                b.Print("DULL", OnLid(0, .19f, 0), P(1.5f, .5f), 6, Palette.MachineTrim, V(90, 0, 0), parent: lid);
                 b.Add(Extrude(.008f, RoundedRect(.8f, .3f, .04f)), OnLid(1, .187f, -.75f), Palette.Paper, parent: lid);
-                b.Text("PROPERTY OF\nSOMEBODY'S WORK", OnLid(1, .197f, -.75f), P(.74f, .26f), 1.4f, Palette.Shadow, V(90, 0, 0), parent: lid);
+                b.Print("PROPERTY OF\nSOMEBODY'S WORK", OnLid(1, .197f, -.75f), P(.74f, .26f), 1.4f, Palette.Shadow, V(90, 0, 0), parent: lid);
             }
             else Bapple(b, lid, OnLid);
             b.Add(Extrude(.006f, RoundedRect(3, 2, .06f)), OnLid(0, .114f, 0), Palette.Shadow, smoothness: .9f, parent: lid);
@@ -169,12 +169,12 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(1.3f, .05f, 1.3f, .015f, 1), V(0, .025f, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.5f);
             // A flap to close it with, which never stays closed.
             b.Add(RoundedBox(1.28f, .012f, .22f, .005f, 1), V(0, .056f, .55f), Palette.Passenger, smoothness: .05f);
-            Transform disc = b.Pivot("Disc", V(0, .052f, 0));
-            b.Add(Extrude(.006f, Ellipse(.95f, .95f)), Vector3.zero, Palette.Steel, smoothness: .95f, metallic: .7f, parent: disc);
+            Transform disc = b.Pivot("Disc", V(0, .055f, 0));
+            b.Add(Extrude(.006f, Ellipse(.88f, .88f, 48)), Vector3.zero, Palette.Steel, smoothness: .95f, metallic: .7f, parent: disc);
             b.Add(Extrude(.007f, Ellipse(.16f, .16f)), V(0, .002f, 0), Palette.Paper, smoothness: .1f, parent: disc);
             Disc(b, .025f);
-            b.Text("DIE VERY HARD", V(0, .008f, .27f), new Vector2(.75f, .2f), 1.6f, Palette.SodaRed, V(90, 4, 0), disc);
-            b.Text("copy of the copy", V(0, .008f, -.25f), new Vector2(.7f, .18f), 1.4f, Palette.MetalLamp, V(90, -5, 0), disc);
+            b.Print("DIE VERY HARD", V(0, .008f, .27f), new Vector2(.75f, .2f), 1.6f, Palette.SodaRed, V(90, 4, 0), disc);
+            b.Print("copy of the copy", V(0, .008f, -.25f), new Vector2(.7f, .18f), 1.4f, Palette.MetalLamp, V(90, -5, 0), disc);
             return Trick(b, TrinketKind.Twist, disc);
         }
 
@@ -185,17 +185,17 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(1.36f, .09f, 1.9f, .03f), V(0, .045f, 0), Palette.Shadow, smoothness: .6f).XRay(Other, 1);
             b.Add(Extrude(.01f, Ellipse(1.2f, 1.2f)), V(0, .096f, 0), Palette.Steel, smoothness: .95f, metallic: .7f);
             b.Add(Extrude(.012f, Ellipse(.36f, .36f)), V(0, .098f, 0), Palette.ToyOrange, smoothness: .5f);
-            b.Text("DISC 1 OF 1", V(0, .106f, .36f), P(.7f, .2f), 1, Palette.Shadow, FaceUp);
+            b.Print("DISC 1 OF 1", V(0, .106f, .36f), P(.7f, .2f), 1, Palette.Shadow, FaceUp);
             Disc(b, .075f);
             Transform lid = b.Pivot("Lid", V(-.68f, .11f, 0));
             b.Add(RoundedBox(1.36f, .05f, 1.9f, .02f), V(.68f, .02f, 0), Palette.Shadow, smoothness: .6f, parent: lid).XRay(Other, 1);
             b.Add(RoundedBox(1.26f, .01f, 1.84f, .004f, 1), V(.7f, .046f, 0), Palette.TvPicture, smoothness: .7f, parent: lid);
             b.Add(Extrude(.01f, Ellipse(.8f, .8f)), V(.7f, .05f, -.1f), Palette.ToyOrange, smoothness: .5f, parent: lid);
-            b.Text("DIE VERY HARD 5", V(.7f, .059f, .62f), new Vector2(1.1f, .3f), 2.4f, Palette.Paper, FaceUp, lid);
-            b.Text("STILL QUITE HARD", V(.7f, .059f, -.1f), new Vector2(.7f, .3f), 1.5f, Palette.Shadow, FaceUp, lid);
+            b.Print("DIE VERY HARD 5", V(.7f, .059f, .62f), new Vector2(1.1f, .3f), 2.4f, Palette.Paper, FaceUp, lid);
+            b.Print("STILL QUITE HARD", V(.7f, .059f, -.1f), new Vector2(.7f, .3f), 1.5f, Palette.Shadow, FaceUp, lid);
             b.Add(RoundedBox(.72f, .012f, .26f, .005f, 1), V(.88f, .054f, -.72f), Palette.Banana, V(0, -8, 0), .3f, parent: lid);
-            b.Text("PAID IN FULL", V(.88f, .062f, -.72f), new Vector2(.66f, .2f), 1.2f, Palette.Shadow, V(90, -8, 0), lid);
-            b.Text("Copying this film is wrong.\nSo is watching it.", V(.68f, -.007f, .2f), P(1.1f, .6f), 1.2f, Palette.Paper, Underneath, lid);
+            b.Print("PAID IN FULL", V(.88f, .062f, -.72f), new Vector2(.66f, .2f), 1.2f, Palette.Shadow, V(90, -8, 0), lid);
+            b.Print("Copying this film is wrong.\nSo is watching it.", V(.68f, -.007f, .2f), P(1.1f, .6f), 1.2f, Palette.Paper, Underneath, lid);
             return Trick(b, TrinketKind.Cover, lid);
         }
 
@@ -206,7 +206,7 @@ namespace Wayc.EditorTools
             // Lying down, as he does not like flying.
             Transform plant = b.Pivot("Plant", V(0, .42f, -.75f));
             plant.localRotation = FaceUpwards;
-            b.Add(Lathe(28, true, P(0, 0), P(.29f, 0), P(.38f, .52f), P(.42f, .52f), P(.42f, .64f), P(0, .64f)), Vector3.zero, Palette.ToyOrange, smoothness: .15f, parent: plant).XRay(Other, 1.4f);
+            b.Add(Lathe(28, true, P(0, 0), P(.29f, 0), P(.38f, .52f), P(.42f, .52f), P(.42f, .64f), P(0, .64f)), Vector3.zero, Palette.Terracotta, smoothness: .15f, parent: plant).XRay(Other, 1.4f);
             b.Hidden(Cylinder(.3f, .5f, 20), V(0, .32f, 0), parent: plant).XRay(Organic, 1.6f);
             b.Add(Capsule(.23f, 1.1f, 22), V(0, 1.05f, 0), Palette.Umbrella, smoothness: .2f, parent: plant).XRay(Organic, 2.2f);
             foreach (int side in new[] { -1, 1 })
@@ -220,7 +220,9 @@ namespace Wayc.EditorTools
                 float a = i * 2.4f, y = .72f + i * .027f;
                 b.Add(Cylinder(.007f, .09f, 5), V(Mathf.Cos(a) * .24f, y, Mathf.Sin(a) * .24f), Palette.Paper, Quaternion.FromToRotation(Vector3.up, V(Mathf.Cos(a), 0, Mathf.Sin(a))).eulerAngles, .1f, parent: plant);
             }
-            b.Text("GERALD", V(0, .34f, -.355f), new Vector2(.5f, .2f), 1.6f, Palette.Paper, V(8, 0, 0), plant);
+            // Soil, and the small stones that come with every cactus.
+            b.Add(Cylinder(.375f, .04f, 28), V(0, .64f, 0), Palette.Mud, smoothness: 0, parent: plant);
+            for (int i = 0; i < 16; i++) b.Add(Capsule(.022f + i % 3 * .008f, .05f + i % 3 * .016f, 8), Quaternion.Euler(0, i * 137.5f, 0) * V(0, .665f, .26f + i % 4 * .025f), i % 3 == 0 ? Palette.Concrete : Palette.Sandstone, smoothness: .1f, parent: plant);
             Transform gerald = Together(b);
             return Trick(b, TrinketKind.Water, gerald, loose: Loose(b, V(.3f, 1.3f, 1.1f), Capsule(.028f, .1f, 8), new[] { Palette.Water }, 16, 14, V(-.5f, -.6f, -.4f), 1.4f, .25f, .7f, 5, .5f))
                 .Hiding("Sneeze", Surprise.Way.Pop, V(0, .9f, .5f), V(-.5f, 1.1f, .7f), place =>

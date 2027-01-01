@@ -16,7 +16,7 @@ namespace Wayc.Rules
     [Serializable]
     public sealed class Appearance
     {
-        public const int SkinTones = 8, HairColours = 9, EyeColours = 5, ClothesColours = 11;
+        public const int SkinTones = 8, Undertones = 4, HairColours = 9, EyeColours = 5, ClothesColours = 11;
 
         public float height = 1, girth = 1;
         public float headWidth = 1, jawWidth = 1, chinLength = 1;
@@ -26,6 +26,8 @@ namespace Wayc.Rules
         /// <summary>How far the eyes are open when nothing is going on.</summary>
         public float alertness = 0.7f;
         public int skin, hair, eyes, top, trousers;
+        /// <summary>The same skin, but warmer, rosier or more olive. 0 is as it is.</summary>
+        public int undertone;
         public HairStyle hairStyle;
         public BeardStyle beard;
         public GlassesStyle glasses;
@@ -34,25 +36,35 @@ namespace Wayc.Rules
         /// <summary>How deep the voice is. 1 is average, higher is lighter.</summary>
         public float voicePitch = 1;
 
-        public static Appearance Random(SeededRandom random)
+        /// <summary>Somebody who might be from there. Most people look like their neighbours, and many have moved.</summary>
+        public static Appearance Random(SeededRandom random, Country from = null, bool woman = false, int age = 40)
         {
             float Around(float spread) => 1 + (random.Range(-spread, spread) + random.Range(-spread, spread)) / 2;
-            bool beardChance = random.Chance(.45f);
+            bool typical = from != null && random.Chance(.86f);
+            int skin = typical ? from.LightestSkin + random.Index(from.DarkestSkin - from.LightestSkin + 1) : random.Index(SkinTones);
+            bool fair = random.Chance(typical ? from.FairHair : skin < 3 ? .35f : .02f);
+            int hair = random.Chance((age - 38) / 45f) ? 6 + random.Index(2) : random.Chance(.03f) ? 8 : fair ? 3 + random.Index(3) : random.Index(skin > 3 ? 2 : 3);
+            int eyes = fair || skin < 3 && random.Chance(typical ? from.FairHair : .3f) ? 1 + random.Index(EyeColours - 1) : random.Index(2);
+            bool bearded = !woman && random.Chance(.5f);
+            HairStyle[] styles = woman ? HerHair : HisHair;
             return new Appearance
             {
-                height = Around(.12f), girth = Around(.3f),
-                headWidth = Around(.14f), jawWidth = Around(.24f), chinLength = Around(.2f),
+                height = Around(.1f) + (woman ? -.015f : .02f), girth = Around(.3f),
+                headWidth = Around(.14f), jawWidth = Around(.2f) + (woman ? -.05f : .04f), chinLength = Around(.2f),
                 eyeSize = Around(.22f), eyeSpacing = Around(.16f),
                 noseWidth = Around(.45f), noseLength = Around(.4f), earSize = Around(.35f), mouthWidth = Around(.3f),
-                browThickness = Around(.6f), alertness = random.Range(.45f, .95f),
-                skin = random.Index(SkinTones), hair = random.Index(HairColours), eyes = random.Index(EyeColours),
+                browThickness = Around(.5f) + (woman ? -.1f : .1f), alertness = random.Range(.45f, .95f),
+                skin = skin, undertone = random.Index(Undertones), hair = hair, eyes = eyes,
                 top = random.Index(ClothesColours), trousers = random.Index(ClothesColours),
-                hairStyle = (HairStyle)random.Index(Enum.GetValues(typeof(HairStyle)).Length),
-                beard = beardChance ? (BeardStyle)(1 + random.Index(Enum.GetValues(typeof(BeardStyle)).Length - 1)) : BeardStyle.None,
-                glasses = random.Chance(.3f) ? (GlassesStyle)(1 + random.Index(2)) : GlassesStyle.None,
+                hairStyle = styles[random.Index(styles.Length)],
+                beard = bearded ? (BeardStyle)(1 + random.Index(Enum.GetValues(typeof(BeardStyle)).Length - 1)) : BeardStyle.None,
+                glasses = random.Chance(.2f + age * .004f) ? (GlassesStyle)(1 + random.Index(2)) : GlassesStyle.None,
                 headwear = random.Chance(.18f) ? (Headwear)(1 + random.Index(3)) : Headwear.None,
-                voicePitch = Around(.45f), topStyle = random.Chance(.3f) ? TopStyle.Shirt : TopStyle.TShirt
+                voicePitch = Around(.18f) + (woman ? .22f : -.12f), topStyle = random.Chance(.3f) ? TopStyle.Shirt : TopStyle.TShirt
             };
         }
+
+        private static readonly HairStyle[] HerHair = { HairStyle.Long, HairStyle.Long, HairStyle.Bob, HairStyle.Bob, HairStyle.Bun, HairStyle.Bun, HairStyle.Curly, HairStyle.Curly, HairStyle.Fringe, HairStyle.SidePart, HairStyle.Short, HairStyle.Buzz };
+        private static readonly HairStyle[] HisHair = { HairStyle.Short, HairStyle.Short, HairStyle.SidePart, HairStyle.SidePart, HairStyle.Buzz, HairStyle.Buzz, HairStyle.Quiff, HairStyle.Receding, HairStyle.Receding, HairStyle.Bald, HairStyle.Curly, HairStyle.Fringe, HairStyle.Long, HairStyle.Bun };
     }
 }

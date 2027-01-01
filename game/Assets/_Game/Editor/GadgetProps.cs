@@ -87,11 +87,18 @@ namespace Wayc.EditorTools
             return b;
         }
 
+        /// <summary>Brown tape both ways around a packet, by somebody who was in a hurry.</summary>
+        private static void Tape(PropBuilder b, Vector3 middle, Vector3 size, float turn, Transform parent)
+        {
+            b.Add(RoundedBox(size.x + .012f, size.y + .01f, .09f, .03f), middle, Palette.Crust, V(0, turn + 3, 0), .5f, parent: parent);
+            b.Add(RoundedBox(.09f, size.y + .018f, size.z + .012f, .03f), middle + V(size.x * .06f, 0, 0), Palette.Crust, V(0, turn - 2, 0), .5f, parent: parent);
+        }
+
         /// <summary>A piece of paper with something written on it.</summary>
         private static System.Func<Transform, Transform[]> Note(PropBuilder b, string text, Color paper, Color ink, float width = 1, float depth = .62f) => place =>
         {
             b.Add(RoundedBox(width, .012f, depth, .005f, 1), Vector3.zero, paper, smoothness: .1f, parent: place);
-            b.Text(text, V(0, .009f, 0), P(width * .9f, depth * .88f), 1.3f, ink, FaceUp, place);
+            b.Print(text, V(0, .009f, 0), P(width * .9f, depth * .88f), 1.3f, ink, FaceUp, place);
             return null;
         };
 
@@ -114,7 +121,20 @@ namespace Wayc.EditorTools
             var b = new PropBuilder("AlarmClock");
             b.Add(RoundedBox(1.5f, .6f, .75f, .1f), V(0, .3f, 0), Palette.BrickButton, smoothness: .5f).XRay(Other, 1.3f);
             b.Add(RoundedBox(1.2f, .02f, .44f, .008f, 1), V(0, .602f, -.06f), Palette.Shadow, smoothness: .9f);
-            b.Text("12:00", V(0, .618f, -.06f), P(1.1f, .4f), 5, Palette.ToyOrange, FaceUp);
+            // Twelve, in the kind of numbers that only alarm clocks have. Bits: top, top right, bottom right, bottom, bottom left, top left, middle.
+            var lit = new List<(Mesh, Matrix4x4)>();
+            int[] numbers = { 0b0000110, 0b1011011, 0b0111111, 0b0111111 };
+            for (int i = 0; i < 4; i++)
+                for (int bar = 0; bar < 7; bar++)
+                {
+                    if ((numbers[i] >> bar & 1) == 0) continue;
+                    Vector2 at = new[] { P(0, .14f), P(.085f, .07f), P(.085f, -.07f), P(0, -.14f), P(-.085f, -.07f), P(-.085f, .07f), P(0, 0) }[bar];
+                    lit.Add((Extrude(.006f, P(-.062f, 0), P(-.045f, -.017f), P(.045f, -.017f), P(.062f, 0), P(.045f, .017f), P(-.045f, .017f)),
+                        Matrix4x4.TRS(V(-.41f + i * .245f + i / 2 * .09f + at.x, 0, at.y), Quaternion.Euler(0, bar is 0 or 3 or 6 ? 0 : 90, 0), Vector3.one)));
+                }
+            foreach (float z in new[] { -.06f, .06f }) lit.Add((Extrude(.006f, Ellipse(.04f, .04f, 12)), Matrix4x4.Translate(V(.001f, 0, z))));
+            b.Add(Merge(lit), V(0, .614f, -.06f), Palette.ToyOrange, smoothness: .2f, glow: .9f);
+            foreach (float x in new[] { -.55f, .55f }) b.Add(Cylinder(.06f, .05f, 16), V(x, .61f, .27f), Palette.Paper, smoothness: .5f);
             b.Add(RoundedBox(.7f, .16f, .1f, .04f), V(0, .36f, .4f), Palette.Paper, smoothness: .4f).XRay(Other, 2);
             b.Hidden(Cylinder(.2f, .1f, 24), V(.45f, .25f, 0)).XRay(Metal, 5);
             foreach (float x in new[] { -.5f, -.3f }) b.Hidden(Cylinder(.075f, .5f, 14), V(x, .16f, 0), FaceUp).XRay(Metal, 5);
@@ -181,11 +201,19 @@ namespace Wayc.EditorTools
         public static PropBuilder Knickers()
         {
             var b = new PropBuilder("Knickers");
-            b.Add(Extrude(.06f, P(-.8f, .4f), P(.8f, .4f), P(.8f, .22f), P(.3f, -.12f), P(.13f, -.48f), P(-.13f, -.48f), P(-.3f, -.12f), P(-.8f, .22f)),
-                V(0, .04f, 0), Palette.BrickButton, smoothness: .35f).XRay(Other, 1.2f);
-            for (int i = 0; i < 13; i++) b.Add(Cylinder(.075f, .05f, 14), V(-.72f + i * .12f, .045f, .42f), Palette.Shadow, smoothness: .1f);
-            foreach (int side in new[] { -1, 1 }) b.Add(Extrude(.03f, P(0, 0), P(side * .15f, .08f), P(side * .15f, -.08f)), V(0, .085f, .3f), Palette.SlipperPink, smoothness: .6f);
-            b.Add(Cylinder(.03f, .05f, 12), V(0, .085f, .3f), Palette.SlipperPink, smoothness: .6f);
+            b.Add(Cloth(new[] { V(.4f, -.8f, .8f), V(.22f, -.8f, .8f), V(-.12f, -.3f, .3f), V(-.48f, -.13f, .13f) }, .06f, (x, z) => .4f * Bending.Crease(x * 2, z * 2), grid: .05f), V(0, .05f, 0), Palette.BrickButton, smoothness: .35f).XRay(Other, 1.2f);
+            // Lace along the edges, thick enough to be seen from both sides.
+            Mesh Lace(Vector2 from, Vector2 to)
+            {
+                Vector2 way = to - from, out_ = new Vector2(-way.y, way.x).normalized;
+                int count = Mathf.RoundToInt(way.magnitude / .085f) * 8;
+                IEnumerable<Vector2> scallops = Enumerable.Range(0, count + 1).Select(i => Vector2.Lerp(from, to, (float)i / count) + out_ * (.022f + .04f * Mathf.Abs(Mathf.Sin(i * Mathf.PI / 8))));
+                return Extrude(.096f, scallops.Concat(new[] { to - out_ * .035f, from - out_ * .035f }).ToArray());
+            }
+            b.Add(Merge(new[] { Lace(P(-.82f, .4f), P(.82f, .4f)), Lace(P(.8f, .22f), P(.3f, -.12f)), Lace(P(.3f, -.12f), P(.13f, -.48f)), Lace(P(-.3f, -.12f), P(-.8f, .22f)), Lace(P(-.13f, -.48f), P(-.3f, -.12f)) }
+                .Select(lace => (lace, Matrix4x4.identity))), V(0, .05f, 0), Palette.Shadow, smoothness: .1f).XRay(Other, .6f);
+            foreach (int side in new[] { -1, 1 }) b.Add(Extrude(.03f, P(0, .02f), P(side * .15f, .08f), P(side * .13f, 0), P(side * .15f, -.08f), P(0, -.02f)), V(0, .104f, .34f), Palette.SlipperPink, smoothness: .6f);
+            b.Add(Cylinder(.032f, .05f, 12), V(0, .104f, .34f), Palette.SlipperPink, smoothness: .6f);
             return Trick(b, TrinketKind.Stretch);
         }
     }

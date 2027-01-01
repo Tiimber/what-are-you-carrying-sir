@@ -22,11 +22,13 @@ namespace Wayc.Game
         [Tooltip("How far a button goes in.")]
         [SerializeField] private Vector3 pushed = new Vector3(0, 0, -.05f);
         private Vector3 home;
+        private Vector3[] settled;
         private float angle, target, squeezed, litSince = -10;
 
         private void Awake()
         {
             if (part != null) home = part.localPosition;
+            if (kind == TrinketKind.Snow) settled = System.Array.ConvertAll(bits, bit => bit.localPosition);
             if (kind == TrinketKind.Blower) foreach (Transform bit in bits) bit.gameObject.SetActive(false);
         }
 
@@ -72,7 +74,7 @@ namespace Wayc.Game
             switch (kind)
             {
                 case TrinketKind.Blower:
-                    part.localPosition = home + (IsOn ? new Vector3(0, Mathf.Sin(t * 90), Mathf.Cos(t * 77)) * .012f : Vector3.zero);
+                    part.localPosition = home + (IsOn ? new Vector3(0, Mathf.Sin(t * 47), Mathf.Cos(t * 41)) * .008f : Vector3.zero);
                     for (int i = 0; i < bits.Length; i++)
                     {
                         bits[i].gameObject.SetActive(IsOn);
@@ -84,7 +86,7 @@ namespace Wayc.Game
                 case TrinketKind.Music:
                 case TrinketKind.Alarm:
                     bool ringing = kind == TrinketKind.Alarm ? t % 1 < .5f : true;
-                    part.localPosition = home + (IsOn && ringing ? new Vector3(Mathf.Sin(t * 70), 0, Mathf.Cos(t * 61)) * (kind == TrinketKind.Alarm ? .025f : .008f) : Vector3.zero);
+                    part.localPosition = home + (IsOn && ringing ? new Vector3(Mathf.Sin(t * 50), 0, Mathf.Cos(t * 43)) * (kind == TrinketKind.Alarm ? .025f : .008f) : Vector3.zero);
                     break;
                 case TrinketKind.Lights:
                     // Counts up as if it was full, and then remembers.
@@ -104,7 +106,13 @@ namespace Wayc.Game
                 case TrinketKind.Snow:
                     // Takes a while to settle, like the weather.
                     squeezed = Mathf.MoveTowards(squeezed, 0, Time.deltaTime * .25f);
-                    part.Rotate(squeezed * 160 * Time.deltaTime, squeezed * 420 * Time.deltaTime, 0);
+                    for (int i = 0; i < bits.Length; i++)
+                    {
+                        float up = .04f + .32f * Mathf.Sin(i * 1.7f + t * .9f), around = i * 2.4f + t * (1.2f + i % 4 * .35f);
+                        float out_ = .42f * Mathf.Sqrt(1 - up * up / .18f) * (.35f + .6f * Mathf.Repeat(i * .618f, 1));
+                        var flying = new Vector3(Mathf.Cos(around) * out_, up, Mathf.Sin(around) * out_);
+                        bits[i].localPosition = Vector3.Lerp(settled[i], flying, Mathf.SmoothStep(0, 1, squeezed * 2.2f - i % 5 * .2f));
+                    }
                     break;
                 case TrinketKind.Lid:
                     angle = Mathf.Lerp(angle, target, 1 - Mathf.Exp(-7 * Time.deltaTime));
@@ -120,7 +128,7 @@ namespace Wayc.Game
                     for (int i = 0; i < bits.Length; i++) bits[i].localRotation = Quaternion.Euler(0, Mathf.Sin(t * (17 + i * 3.1f) + i) * squeezed * squeezed * 26, 0);
                     break;
                 case TrinketKind.Buzz:
-                    part.localPosition = home + (IsOn ? new Vector3(Mathf.Sin(t * 130), Mathf.Cos(t * 117), 0) * .011f : Vector3.zero);
+                    part.localPosition = home + (IsOn ? new Vector3(Mathf.Sin(t * 53), Mathf.Cos(t * 47), 0) * .008f : Vector3.zero);
                     break;
                 case TrinketKind.Comb:
                     squeezed = Mathf.MoveTowards(squeezed, 0, Time.deltaTime * .7f);

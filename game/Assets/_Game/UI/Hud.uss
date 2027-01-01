@@ -45,7 +45,21 @@
 .passport.shown { translate: 0 0; }
 .passport.aside { left: 20px; bottom: auto; top: 246px; transform-origin: left top; }
 .passport.large { scale: 1.55 1.55; }
-.passport-title { color: rgb(240, 200, 120); font-size: 15px; padding: 7px 14px; }
+.passport-cover { flex-direction: row; align-items: center; padding: 6px 12px 6px 14px; }
+.passport-title { color: rgb(240, 200, 120); font-size: 15px; letter-spacing: 1px; flex-grow: 1; flex-shrink: 1; flex-basis: 0; -unity-text-align: middle-left; padding: 0; margin: 0; white-space: normal; }
+.passport-flag { width: 35px; height: 24px; margin-left: 8px; display: none; border-width: 1px; border-color: rgba(251, 250, 245, 0.75); }
+.passport.official .passport-flag { display: flex; }
+.passport-machine { font-size: 10.5px; letter-spacing: 2px; color: rgb(60, 66, 82); -unity-text-align: middle-left; margin: 0 7px 0 7px; padding: 0 9px; white-space: nowrap; overflow: hidden; background-color: rgb(251, 250, 245); display: none; }
+.passport-machine.last { margin-bottom: 7px; padding-bottom: 6px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+.passport.official .passport-machine { display: flex; }
+.passport.official .passport-page { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* Beside the bag there has to be room for notes and prints below it. */
+.passport.aside .passport-machine { display: none; }
+.passport.aside .passport-page { margin-bottom: 7px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+.passport.aside.large.official .passport-machine { display: flex; }
+.passport.aside.large.official .passport-page { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.passport.turned .passport-page { flex-direction: row-reverse; }
+.passport.turned .passport-photo { margin-right: 0; margin-left: 11px; }
 .passport-page {
     flex-direction: row;
     background-color: rgb(251, 250, 245);
@@ -144,13 +158,13 @@
 .reading.tooled .hint.beside-passport { bottom: 148px; }
 
 /* Prints lie below the passport while the bag is open. */
-.prints { position: absolute; left: 20px; top: 472px; display: none; }
+.prints { position: absolute; left: 20px; top: 488px; display: none; }
 .at-bag .prints { display: flex; }
 .print { width: 160px; height: 102px; margin: 0 0 6px 0; padding: 0; border-width: 5px; border-bottom-width: 14px; border-radius: 3px; border-color: rgb(251, 250, 245); background-color: rgb(251, 250, 245); -unity-background-scale-mode: stretch-to-fill; transform-origin: left center; transition-duration: 0.18s; transition-property: scale, translate; }
 .print.large { scale: 5 5; }
 
 /* Doctors' notes are pinned there first, and push the prints aside. */
-.notes { position: absolute; left: 20px; top: 458px; width: 330px; display: none; }
+.notes { position: absolute; left: 20px; top: 478px; width: 330px; display: none; }
 .at-bag .notes { display: flex; }
 .note { background-color: rgb(251, 250, 245); border-radius: 4px; border-top-width: 6px; border-color: rgb(46, 143, 140); padding: 8px 14px 10px 14px; margin-bottom: 8px; }
 .note-title { font-size: 14px; color: rgb(46, 143, 140); }

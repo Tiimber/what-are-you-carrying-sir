@@ -34,6 +34,52 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void CountriesAreComplete()
+        {
+            Assert.Greater(Country.All.Count, 60);
+            Assert.AreEqual(Country.All.Count, Country.All.Select(c => c.Code).Distinct().Count());
+            foreach (Country c in Country.All)
+            {
+                Assert.AreEqual(3, c.Code.Length, c.Nationality);
+                Assert.That(Country.Dyes.IndexOf(c.CoverColour), Is.GreaterThanOrEqualTo(0), c.Nationality);
+                Assert.That(c.LightestSkin, Is.LessThanOrEqualTo(c.DarkestSkin), c.Nationality);
+                Assert.Less(c.DarkestSkin, Appearance.SkinTones, c.Nationality);
+                foreach (FlagShape shape in c.Flag)
+                {
+                    Assert.That(shape.Colours.All(d => Country.Dyes.IndexOf(d) >= 0), c.Nationality);
+                    int numbers = shape.Numbers.Length;
+                    Assert.That(shape.Kind == 'r' ? numbers == 4 : shape.Kind == 'c' || shape.Kind == 's' ? numbers == 3 : shape.Kind == 'p' ? numbers >= 6 && numbers % 2 == 0 : numbers == 0 && "hv".IndexOf(shape.Kind) >= 0, c.Nationality);
+                }
+            }
+        }
+
+        [Test]
+        public void PeopleAreRarelyCalledTheSame()
+        {
+            var random = new SeededRandom(1);
+            Person[] crowd = Enumerable.Range(0, 1000).Select(_ => Person.Random(random)).ToArray();
+            Assert.Greater(crowd.Select(p => p.Name).Distinct().Count(), 800);
+            Assert.Greater(crowd.Select(p => p.Nationality).Distinct().Count(), 55);
+            Assert.AreEqual(Appearance.SkinTones * Appearance.Undertones, crowd.Select(p => (p.Appearance.skin, p.Appearance.undertone)).Distinct().Count());
+            Assert.That(crowd.Where(p => p.Woman).All(p => p.Appearance.beard == BeardStyle.None));
+        }
+
+        [Test]
+        public void MachinesCanReadEveryPassport()
+        {
+            var random = new SeededRandom(2);
+            foreach (Country c in Country.All)
+                foreach (bool woman in new[] { true, false })
+                    foreach (string line in c.MachineLines(c.NameFor(random, woman), "1980-02-03", woman))
+                    {
+                        Assert.AreEqual(34, line.Length);
+                        Assert.That(line.All(l => l == '<' || l >= 'A' && l <= 'Z' || l >= '0' && l <= '9'), line);
+                    }
+            Country sweden = Country.All.First(c => c.Code == "SWE");
+            StringAssert.StartsWith("P<SWESODERLUND<<LINNEA<<", sweden.MachineLines("Linnéa Söderlund", "1980-02-03", true)[0]);
+        }
+
+        [Test]
         public void EveryDateOfBirthExists()
         {
             for (int seed = 0; seed < 300; seed++)

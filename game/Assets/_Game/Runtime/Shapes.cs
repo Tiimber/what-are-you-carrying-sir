@@ -118,7 +118,11 @@ namespace Wayc.Game
         /// angle around the path, as a part of the radius there; without one the tube is round. A tube can be made in
         /// pieces of different colours: each is the part between two points of the same path, and no seam shows.
         /// </summary>
-        public static Mesh Tube(Vector3[] path, float[] radii, int segments, Func<float, float> shape = null, int from = 0, int to = int.MaxValue)
+        public static Mesh Tube(Vector3[] path, float[] radii, int segments, Func<float, float> shape = null, int from = 0, int to = int.MaxValue) =>
+            Tube(path, (i, a) => radii[i] * (shape?.Invoke(a) ?? 1), segments, from, to);
+
+        /// <param name="radius">At each point of the path, and for each direction around it.</param>
+        public static Mesh Tube(Vector3[] path, Func<int, float, float> radius, int segments, int from = 0, int to = int.MaxValue)
         {
             var builder = new Builder();
             int last = path.Length - 1;
@@ -132,7 +136,7 @@ namespace Wayc.Game
                 for (int s = 0; s < segments; s++)
                 {
                     float a = 2 * Mathf.PI * s / segments;
-                    points[i, s] = path[i] + (side * Mathf.Cos(a) + up * Mathf.Sin(a)) * (radii[i] * (shape?.Invoke(a) ?? 1));
+                    points[i, s] = path[i] + (side * Mathf.Cos(a) + up * Mathf.Sin(a)) * radius(i, a);
                 }
             }
             Vector3 Normal(int i, int s)
@@ -164,7 +168,7 @@ namespace Wayc.Game
                 var at = new List<float>();
                 int count = Mathf.Max(1, Mathf.CeilToInt((to - from) / grid));
                 for (int i = 0; i <= count; i++) at.Add(Mathf.Lerp(from, to, (float)i / count));
-                foreach (float fold in folds ?? new float[0]) for (int i = -2; i <= 12; i++) if (Mathf.Abs(fold) + i * .035f is var x) at.Add(Mathf.Sign(fold) * x);
+                foreach (float fold in folds ?? new float[0]) for (int i = -2; i <= 18; i++) if (Mathf.Abs(fold) + i * .035f is var x) at.Add(Mathf.Sign(fold) * x);
                 return at.Where(x => x >= from && x <= to).OrderBy(x => x).Aggregate(new List<float>(), (list, x) => { if (list.Count == 0 || x - list[list.Count - 1] > .008f) list.Add(x); return list; });
             }
             float top = rows.Max(r => r.x), bottom = rows.Min(r => r.x);
@@ -259,6 +263,84 @@ namespace Wayc.Game
             mesh.RecalculateBounds();
             return mesh;
         }
+
+        /// <summary>Several shapes of the same colour as one.</summary>
+        public static Mesh Merge(IEnumerable<(Mesh mesh, Matrix4x4 place)> all)
+        {
+            var parts = all.ToList();
+            var mesh = new Mesh { indexFormat = parts.Sum(p => p.mesh.vertexCount) > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.mesh, transform = p.place }).ToArray());
+            return mesh;
+        }
+
+        /// <summary>Joins what belongs together and divides what is long, so that the mesh can follow something uneven.</summary>
+        public static Mesh Refine(this Mesh mesh, float longest)
+        {
+            Vector3[] vertices = mesh.vertices, normals = mesh.normals;
+            Color32[] colours = mesh.colors32;
+            var uv = new List<Vector4>();
+            var uv2 = new List<Vector4>();
+            mesh.GetUVs(0, uv);
+            mesh.GetUVs(1, uv2);
+            bool lit = normals.Length > 0, print = uv.Count > 0, second = uv2.Count > 0, tinted = colours.Length > 0;
+            var points = new List<(Vector3 at, Vector3 normal, Vector4 uv, Vector4 uv2, Color32 colour)>();
+            var known = new Dictionary<(Vector3Int, Vector3Int, Vector4), int>();
+            int[] joined = new int[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector3 n = lit ? normals[i] : Vector3.up;
+                Vector4 picture = print ? uv[i] : default;
+                var key = (Vector3Int.RoundToInt(vertices[i] * 20000), Vector3Int.RoundToInt(n * 20), picture);
+                if (!known.TryGetValue(key, out joined[i]))
+                {
+                    joined[i] = known[key] = points.Count;
+                    points.Add((vertices[i], n, picture, second ? uv2[i] : default, tinted ? colours[i] : default));
+                }
+            }
+            int[] triangles = mesh.triangles.Select(i => joined[i]).ToArray();
+            for (int round = 0; round < 8; round++)
+            {
+                var halves = new Dictionary<(int, int), int>();
+                var next = new List<int>();
+                int Half(int a, int b)
+                {
+                    if ((points[a].at - points[b].at).sqrMagnitude <= longest * longest) return -1;
+                    var key = a < b ? (a, b) : (b, a);
+                    if (halves.TryGetValue(key, out int half)) return half;
+                    var (p, q) = (points[a], points[b]);
+                    points.Add(((p.at + q.at) / 2, (p.normal + q.normal).normalized, (p.uv + q.uv) / 2, (p.uv2 + q.uv2) / 2, Color32.Lerp(p.colour, q.colour, .5f)));
+                    return halves[key] = points.Count - 1;
+                }
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                    if (Vector3.Cross(points[b].at - points[a].at, points[c].at - points[a].at).sqrMagnitude < 1e-16f) continue;
+                    int ab = Half(a, b), bc = Half(b, c), ca = Half(c, a);
+                    int cuts = (ab >= 0 ? 1 : 0) + (bc >= 0 ? 1 : 0) + (ca >= 0 ? 1 : 0);
+                    if (cuts == 0) { next.AddRange(new[] { a, b, c }); continue; }
+                    if (cuts == 3) { next.AddRange(new[] { a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca }); continue; }
+                    // Turned so that the first side is cut, and with two cuts the second side as well.
+                    while (ab < 0 || cuts == 2 && bc < 0) { (a, b, c) = (b, c, a); (ab, bc, ca) = (bc, ca, ab); }
+                    next.AddRange(cuts == 1 ? new[] { a, ab, c, ab, b, c } : new[] { ab, b, bc, a, ab, bc, a, bc, c });
+                }
+                triangles = next.ToArray();
+                if (halves.Count == 0) break;
+            }
+            mesh.Clear();
+            if (points.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(points.Select(p => p.at).ToList());
+            if (lit) mesh.SetNormals(points.Select(p => p.normal).ToList());
+            if (print) mesh.SetUVs(0, points.Select(p => p.uv).ToList());
+            if (second) mesh.SetUVs(1, points.Select(p => p.uv2).ToList());
+            if (tinted) mesh.SetColors(points.Select(p => p.colour).ToList());
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>A heart, with its point towards -Z.</summary>
+        public static Vector2[] Heart(float width) => Enumerable.Range(0, 36).Select(i => i * Mathf.PI / 18).Select(a => new Vector2(16 * Mathf.Pow(Mathf.Sin(a), 3),
+            13 * Mathf.Cos(a) - 5 * Mathf.Cos(2 * a) - 2 * Mathf.Cos(3 * a) - Mathf.Cos(4 * a)) * (width / 32)).ToArray();
 
         /// <summary>An outline that somebody has taken a bite out of.</summary>
         public static Vector2[] Bitten(Vector2[] outline, Vector2 at, float radius)

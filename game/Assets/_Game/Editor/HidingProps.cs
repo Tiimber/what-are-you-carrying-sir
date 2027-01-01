@@ -33,8 +33,7 @@ namespace Wayc.EditorTools
 
             Transform flour = New(Threat.Drugs, "something that is not flour");
             b.Add(RoundedBox(.62f, .2f, .46f, .09f, 4), Vector3.zero, Palette.Passenger, smoothness: .8f, parent: flour).XRay(Organic, 13);
-            b.Add(RoundedBox(.64f, .21f, .08f, .03f), Vector3.zero, Palette.Crust, V(0, 8, 0), .5f, parent: flour);
-            b.Text("NOT FLOUR", V(0, .11f, .14f), P(.44f, .12f), .9f, Palette.SodaRed, V(90, 4, 0), flour);
+            Tape(b, Vector3.zero, V(.62f, .2f, .46f), 0, flour);
 
             Transform pills = New(Threat.Drugs, "pills that nobody prescribed");
             b.Add(RoundedBox(.56f, .1f, .44f, .045f), V(0, -.05f, 0), Palette.Water, smoothness: .9f, parent: pills).XRay(Other, .5f);
@@ -49,7 +48,8 @@ namespace Wayc.EditorTools
                 b.Hidden(RoundedBox(.012f, .045f, .27f, .004f, 1), V(.12f, -.07f + i * .052f, 0), V(0, i * 37 % 9 - 4, 0), cash).XRay(Metal, 7);
             }
             b.Add(RoundedBox(.1f, .215f, .285f, .01f, 1), V(-.02f, .008f, 0), Palette.Paper, smoothness: .2f, parent: cash);
-            b.Text("LOTS", V(.13f, .112f, 0), P(.16f, .16f), .7f, Palette.Paper, FaceUp, cash);
+            b.Glue(Extrude(.003f, Ellipse(.11f, .15f)), V(.15f, .2f, 0), Palette.PaleMint, smoothness: .1f, parent: cash);
+            b.Glue(Extrude(.003f, Ellipse(.045f, .06f, 14)), V(.15f, .21f, .01f), Palette.ClubGreen, smoothness: .1f, parent: cash);
 
             Transform hamster = New(Threat.Animal, "somebody living in it", true);
             b.Add(Capsule(.17f, .46f, 22), V(0, 0, -.04f), Palette.TeddyLight, FaceUp, .05f, parent: hamster).XRay(Organic, 2.6f);
@@ -101,7 +101,11 @@ namespace Wayc.EditorTools
             b.Add(Lathe(36, true, P(0, -1), P(.3f, -1), P(.35f, -.95f), P(.35f, .5f), P(.27f, .62f), P(.27f, .66f), P(0, .66f)), middle, Palette.ClubGreen, FaceUp, .55f, .3f).XRay(Metal, 1.1f);
             b.Hidden(Lathe(30, true, P(0, -.93f), P(.29f, -.93f), P(.29f, .5f), P(0, .5f)), middle, FaceUp).XRay(Metal, -1.1f);
             foreach (float z in new[] { -.93f, .46f }) b.Add(Cylinder(.358f, .07f, 36), middle + V(0, 0, z), Palette.Steel, FaceUp, .8f, .8f);
-            b.Text("STILL HOT\n(since March)", V(0, .715f, -.2f), P(.42f, .36f), 1, Palette.Paper, FaceUp);
+            // Tartan, like the blanket that it is always kept with.
+            Mesh Around(float from, float to) => Lathe(36, false, P(.34f, from), P(.3535f, from), P(.3535f, to), P(.34f, to));
+            b.Add(Merge(new[] { -.72f, -.34f, .04f }.Select(z => (Around(z, z + .13f), Matrix4x4.identity))), middle, Palette.SodaRed, FaceUp, .4f);
+            b.Add(Merge(new[] { -.66f, -.28f, .1f }.Select(z => (Around(z - .135f, z - .115f), Matrix4x4.identity))), middle, Palette.ConsoleYellow, FaceUp, .4f);
+            b.Add(Merge(Enumerable.Range(0, 9).Select(i => (RoundedBox(.022f, .008f, 1.28f, .002f, 1), Matrix4x4.TRS(V(0, 0, -.235f), Quaternion.Euler(0, 0, i * 40), Vector3.one) * Matrix4x4.Translate(V(0, .354f, 0))))), middle, Palette.ConsoleYellow, smoothness: .4f);
             Transform cup = b.Pivot("Cup", middle + V(0, 0, .82f));
             b.Add(Lathe(32, true, P(0, -.2f), P(.3f, -.2f), P(.33f, -.15f), P(.3f, .2f), P(.26f, .24f), P(0, .24f)), Vector3.zero, Palette.Steel, FaceUp, .8f, .8f, parent: cup).XRay(Metal, 1);
             if (hollow) return Hides(b, cup, V(0, 50, 0), V(.75f, .1f, .25f), V(0, .36f, -.2f), V(-.1f, .5f, 1.35f), .8f, 1.35f, new Bounds(V(.3f, .4f, .35f), V(2.2f, 1, 2.9f)));
@@ -116,11 +120,10 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(4.4f, .04f, 2.7f, .015f, 1), V(0, .02f, 0), Palette.LuggageLining, smoothness: .05f).XRay(Other, .5f);
             Transform sheet = b.Pivot("Sheet", V(0, .15f, 1.3f));
             b.Add(RoundedBox(4.4f, .035f, 2.66f, .015f, 1), V(0, 0, -1.3f), Palette.LuggageLining, smoothness: .05f, parent: sheet).XRay(Other, .5f);
-            // The zip, and the pattern of something that wants to be overlooked.
+            // The zip, and stripes that want to be overlooked.
             b.Add(RoundedBox(4.2f, .02f, .05f, .008f, 1), V(0, .02f, -2.5f), Palette.Shadow, parent: sheet).XRay(Metal, 2.5f);
             b.Add(RoundedBox(.08f, .03f, .24f, .01f, 1), V(1.9f, .035f, -2.42f), Palette.Steel, V(0, 30, 0), .8f, .8f, parent: sheet).XRay(Metal, 8);
             for (int i = 0; i < 9; i++) b.Add(RoundedBox(.018f, .008f, 2.3f, .003f, 1), V(-2 + i * .5f, .019f, -1.25f), Palette.SodaRed, parent: sheet);
-            b.Text("NOTHING UNDER HERE", V(0, .024f, -1.3f), P(2, .3f), 2, Palette.SodaRed, FaceUp, sheet);
             return Hides(b, sheet, V(-112, 0, 0), Vector3.zero, V(.9f, .1f, -.3f), V(0, .35f, -.2f), .55f, 2.2f, new Bounds(V(0, .5f, .4f), V(4.4f, 1.6f, 3.6f)), true);
         }
 
@@ -159,10 +162,12 @@ namespace Wayc.EditorTools
             b.Add(Lathe(36, true, outline), middle, Palette.PillAmber, FaceUp, .8f).XRay(Other, 1.6f);
             b.Hidden(Lathe(32, true, outline.Select(p => p * .9f).ToArray()), middle, FaceUp).XRay(Other, -1.6f);
             b.Add(Lathe(36, true, P(.34f, -.43f), P(.367f, -.43f), P(.367f, .3f), P(.34f, .3f)), middle, Palette.Paper, FaceUp, .2f);
-            // A flat place to read on, because pharmacists are practical people.
-            b.Add(RoundedBox(.56f, .02f, .7f, .008f, 1), V(0, radius * 2 + .012f, -.065f), Palette.Paper, smoothness: .15f);
-            b.Add(RoundedBox(.56f, .022f, .07f, .008f, 1), V(0, radius * 2 + .013f, .25f), Palette.MetalLamp, smoothness: .15f);
-            TMPro.TMP_Text label = b.Text("Placebex", V(0, radius * 2 + .028f, -.1f), P(.52f, .56f), 1.1f, Palette.Shadow, FaceUp);
+            b.Add(Lathe(36, true, P(.35f, .2f), P(.3695f, .2f), P(.3695f, .27f), P(.35f, .27f)), middle, Palette.MetalLamp, FaceUp, .2f);
+            // Goes around the bottle, like the label that it is on.
+            TMPro.TMP_Text label = b.Text("Placebex", V(0, radius * 2 + .012f, -.12f), P(.56f, .52f), 1.1f, Palette.Shadow, FaceUp);
+            var curved = new SerializedObject(label.gameObject.AddComponent<CurvedText>());
+            curved.FindProperty("radius").floatValue = radius + .012f;
+            curved.ApplyModifiedPropertiesWithoutUndo();
             Transform cap = b.Pivot("Cap", middle + V(0, 0, .55f));
             b.Add(Cylinder(.33f, .24f, 30), Vector3.zero, Palette.Paper, FaceUp, .4f, parent: cap).XRay(Other, 2);
             for (int i = 0; i < 24; i++) b.Add(RoundedBox(.025f, .025f, .2f, .006f, 1), V(Mathf.Cos(i * Mathf.PI / 12) * .33f, Mathf.Sin(i * Mathf.PI / 12) * .33f, 0), Palette.Passenger, smoothness: .3f, parent: cap);
@@ -192,9 +197,9 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.9f, .56f, 1.35f, .16f, 5), V(0, .28f, -.18f), Palette.Wood, smoothness: .9f).XRay(Other, 1);
             b.Hidden(RoundedBox(.8f, .46f, 1.1f, .12f, 4), V(0, .28f, -.26f)).XRay(Liquid, 2.4f);
             b.Add(Cylinder(.2f, .3f, 24), V(0, .28f, .6f), Palette.Wood, FaceUp, .9f).XRay(Other, 1);
-            b.Add(RoundedBox(.76f, .02f, .9f, .008f, 1), V(0, .566f, -.22f), Palette.Paper, smoothness: .15f);
-            b.Add(RoundedBox(.76f, .022f, .1f, .008f, 1), V(0, .567f, .2f), Palette.ClubGreen, smoothness: .15f);
-            TMPro.TMP_Text label = b.Text("Coughnomore", V(0, .582f, -.27f), P(.7f, .74f), 1.3f, Palette.Shadow, FaceUp);
+            b.Glue(Extrude(.004f, RoundedRect(.76f, .9f, .03f)), V(0, .7f, -.22f), Palette.Paper, smoothness: .15f);
+            b.Glue(Extrude(.004f, P(-.37f, .05f), P(.37f, .05f), P(.37f, -.05f), P(-.37f, -.05f)), V(0, .7f, .15f), Palette.ClubGreen, smoothness: .15f);
+            TMPro.TMP_Text label = b.Text("Coughnomore", V(0, .569f, -.27f), P(.57f, .72f), 1.3f, Palette.Shadow, FaceUp);
             Transform cap = b.Pivot("Cap", V(0, .28f, .8f));
             b.Add(Cylinder(.24f, .26f, 26), Vector3.zero, Palette.Paper, FaceUp, .4f, parent: cap).XRay(Other, 2);
             return Medical(b, true, label, cap, V(.5f, .1f, .1f), null, new Renderer[0], new Renderer[0], default);
@@ -204,11 +209,11 @@ namespace Wayc.EditorTools
         {
             var b = new PropBuilder("DoctorsNote");
             b.Add(RoundedBox(1.25f, .02f, 1.6f, .008f, 1), V(0, .012f, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.4f);
-            b.Add(RoundedBox(1.25f, .022f, .1f, .008f, 1), V(0, .013f, .75f), Palette.ConsoleTeal, smoothness: .05f);
-            b.Text("DOCTOR'S NOTE", V(0, .026f, .58f), P(1.1f, .16f), 1.3f, Palette.StudioTeal, FaceUp);
-            TMPro.TMP_Text text = b.Text("Placebex", V(0, .026f, .08f), P(1.1f, .78f), 1.15f, Palette.Shadow, FaceUp);
+            b.Glue(Extrude(.004f, P(-.6f, .05f), P(.6f, .05f), P(.6f, -.05f), P(-.6f, -.05f)), V(0, .1f, .725f), Palette.ConsoleTeal, smoothness: .05f);
+            b.Print("DOCTOR'S NOTE", V(0, .0255f, .58f), P(1.1f, .16f), 1.3f, Palette.StudioTeal, FaceUp);
+            TMPro.TMP_Text text = b.Text("Placebex", V(0, .0255f, .08f), P(1.1f, .78f), 1.15f, Palette.Shadow, FaceUp);
             b.Add(RoundedBox(.9f, .008f, .012f, .003f, 1), V(0, .024f, -.56f), Palette.MachineTrim);
-            TMPro.TMP_Text signature = b.Text("Dr. Payne", V(0, .026f, -.45f), P(.9f, .2f), 1.5f, Palette.RoyalBlue, V(90, -4, 0));
+            TMPro.TMP_Text signature = b.Text("Dr. Payne", V(0, .0255f, -.45f), P(.9f, .2f), 1.5f, Palette.RoyalBlue, V(90, -4, 0));
             signature.fontStyle = TMPro.FontStyles.Italic;
             SerializedObject data = New<DoctorsNote>(b);
             data.FindProperty("text").objectReferenceValue = text;

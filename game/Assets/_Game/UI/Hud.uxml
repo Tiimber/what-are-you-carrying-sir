@@ -25,8 +25,11 @@
       <ui:Button name="open" class="button primary heavy" text="Open bag" />
     </ui:VisualElement>
       <ui:Button name="passport" class="passport">
-        <ui:Label class="passport-title heavy" text="PASSPORT, PROBABLY" picking-mode="Ignore" />
-        <ui:VisualElement class="passport-page" picking-mode="Ignore">
+        <ui:VisualElement class="passport-cover" picking-mode="Ignore">
+          <ui:Label name="passportTitle" class="passport-title heavy" picking-mode="Ignore" />
+          <ui:VisualElement name="flag" class="passport-flag" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="passportPage" class="passport-page" picking-mode="Ignore">
           <ui:VisualElement name="photo" class="passport-photo" picking-mode="Ignore" />
           <ui:VisualElement class="passport-facts" picking-mode="Ignore">
             <ui:Label name="personName" class="passport-name heavy" picking-mode="Ignore" />
@@ -35,6 +38,8 @@
             <ui:Label name="phrase" class="passport-phrase" picking-mode="Ignore" />
           </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="machineFirst" class="passport-machine" picking-mode="Ignore" />
+        <ui:Label name="machineLast" class="passport-machine last" picking-mode="Ignore" />
       </ui:Button>
     <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
       <ui:VisualElement class="prompt">

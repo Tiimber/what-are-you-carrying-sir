@@ -90,9 +90,8 @@ namespace Wayc.EditorTools
             }
             (Vector3 place, Vector3 way, Vector3 up) = Skin(38, Mathf.PI * .6f);
             Quaternion turn = Quaternion.LookRotation(way, up) * Quaternion.Euler(0, -90, 0);
-            b.Add(Extrude(.008f, Ellipse(.26f, .16f)), place, Palette.MetalLamp, turn.eulerAngles, .6f, parent: all);
-            TMPro.TMP_Text brand = b.Text("CHEEKITA", place + up * .007f, new Vector2(.23f, .07f), .5f, Palette.Paper, (turn * Quaternion.Euler(90, 0, 0)).eulerAngles, all);
-            brand.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            b.Glue(Extrude(.004f, Ellipse(.26f, .16f)), place + up * .02f, Palette.MetalLamp, turn.eulerAngles, .6f, parent: all);
+            b.Print("<nobr>CHEEKITA</nobr>", place + up * .02f, new Vector2(.23f, .07f), .5f, Palette.Paper, (turn * Quaternion.Euler(90, 0, 0)).eulerAngles, all);
         }
 
         public static PropBuilder Sneakers(bool hollow = false)
@@ -115,9 +114,10 @@ namespace Wayc.EditorTools
                 b.Add(Tube(path, thick, 30, a => Mathf.Sin(a) < -.6f ? .75f : 1, 0, 7), Vector3.zero, Palette.Denim, smoothness: .1f, parent: shoe).XRay(Other, .8f);
                 b.Add(Tube(path, thick, 30, a => Mathf.Sin(a) < -.6f ? .75f : 1, 7), Vector3.zero, Palette.Paper, smoothness: .3f, parent: shoe).XRay(Other, 1.2f);
                 // The opening: a padded collar around a dark inside.
-                Vector3[] collar = Enumerable.Range(0, 29).Select(i => i * Mathf.PI / 14).Select(a => V(Mathf.Cos(a) * .27f, .86f - Mathf.Sin(a) * .035f, -.62f + Mathf.Sin(a) * .4f)).ToArray();
+                Vector3[] collar = Enumerable.Range(0, 29).Select(i => i * Mathf.PI / 14).Select(a => V(Mathf.Cos(a) * .27f, .875f - Mathf.Sin(a) * .035f, -.62f + Mathf.Sin(a) * .4f)).ToArray();
                 b.Add(Tube(collar, collar.Select(_ => .065f).ToArray(), 12), Vector3.zero, Palette.Denim, smoothness: .05f, parent: shoe).XRay(Other, 1.5f);
-                b.Add(Extrude(.03f, Ellipse(.54f, .8f)), V(0, .885f, -.62f), Palette.Shadow, V(5, 0, 0), 0, parent: shoe);
+                // Lies on the shoe like a lid, as a shoe is a solid thing here.
+                b.Glue(Extrude(.03f, Ellipse(.5f, .76f, 36)), V(0, 1.1f, -.62f), Palette.Shadow, smoothness: 0, parent: shoe);
                 b.Add(RoundedBox(.36f, .06f, .5f, .03f), V(0, .88f, -.08f), Palette.Paper, V(8, 0, 0), .05f, parent: shoe).XRay(Other, 1);
                 for (int i = 0; i < 4; i++)
                 {
@@ -147,7 +147,8 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.5f, .36f, .8f, .14f, 5), V(0, .18f, -.12f), Palette.Paper, smoothness: .7f).XRay(Other, 1.6f);
             b.Hidden(RoundedBox(.38f, .24f, .6f, .1f), V(0, .18f, -.16f)).XRay(Liquid, 1.1f);
             b.Add(Capsule(.17f, .5f, 22), V(0, .18f, .36f), Palette.MetalLamp, FaceUp, .6f).XRay(Other, 2);
-            b.Text("AXED\n50 ml", V(0, .365f, -.14f), new Vector2(.38f, .4f), 1, Palette.MetalLamp, FaceUp);
+            b.Glue(Extrude(.004f, RoundedRect(.47f, .5f, .03f)), V(0, .5f, -.14f), Palette.MetalLamp, smoothness: .6f);
+            b.Print("AXED\n50 ml", V(0, .5f, -.14f), new Vector2(.36f, .4f), 1, Palette.Paper, FaceUp);
             Transform can = Together(b);
             Renderer mark = b.Root.GetComponentsInChildren<Renderer>()[0];
             return Squirts(b, Loose(b, V(0, .2f, .66f), Capsule(.09f, .18f, 10), new[] { Palette.Cloud }, 24, 22, V(0, .3f, 1), 1.9f, .35f, .9f, -.3f, .7f), can, Effect.Stain, mark, Noise.Spray, .8f);
@@ -183,7 +184,10 @@ namespace Wayc.EditorTools
             foreach (int side in new[] { -1, 1 }) b.Hidden(Cylinder(.1f, 1.05f, 18), V(side * .17f, .12f, -.1f), FaceUp).XRay(Organic, 8);
             b.Hidden(RoundedBox(.58f, .03f, .24f, .01f, 1), V(0, .12f, .56f)).XRay(Metal, 9);
             Transform[] lamps = Enumerable.Range(0, 4).Select(i => b.Add(Cylinder(.025f, .012f, 12), V(-.2f + i * .09f, .242f, .55f), Palette.Shadow, glow: .01f).transform).ToArray();
-            b.Text("ALMOST FULL", V(0, .245f, -.05f), new Vector2(.6f, .2f), .9f, Palette.Shadow, FaceUp);
+            // Two sockets at the end, a button on the side, and a flash that promises a lot.
+            foreach (float x in new[] { -.15f, .14f }) b.Add(RoundedBox(x < 0 ? .2f : .13f, x < 0 ? .08f : .05f, .03f, .015f), V(x, .12f, .716f), Palette.Shadow, smoothness: .2f);
+            b.Add(RoundedBox(.02f, .06f, .2f, .01f), V(.372f, .12f, .4f), Palette.Shadow, smoothness: .4f);
+            b.Glue(Extrude(.004f, P(.05f, .26f), P(-.13f, -.03f), P(-.01f, -.03f), P(-.05f, -.26f), P(.13f, .05f), P(.01f, .05f)), V(0, .3f, -.08f), Palette.Paper, smoothness: .5f);
             return Trick(b, TrinketKind.Lights, b.Root.transform, lamps);
         }
 
@@ -199,6 +203,10 @@ namespace Wayc.EditorTools
                 b.Hidden(Cylinder(.025f, .12f, 8), V(side * .77f, .32f, .14f)).XRay(Metal, 14);
             }
             b.Add(RoundedBox(.16f, .06f, .07f, .025f), V(0, .33f, .1f), Palette.Shadow, smoothness: .7f).XRay(Other, 4);
+            // Folded and put down with the glasses up, like the instructions say that you should not.
+            Transform lying = Together(b, "Lying");
+            lying.localRotation = Quaternion.Euler(90, 0, 0);
+            lying.localPosition = V(0, .14f, -.27f);
             return Wears(b, Effect.Shades);
         }
 
@@ -229,8 +237,10 @@ namespace Wayc.EditorTools
             var b = new PropBuilder("Tissues");
             b.Add(RoundedBox(.56f, .24f, 1.08f, .06f), V(0, .12f, 0), Palette.Water, smoothness: .8f).XRay(Other, .5f);
             b.Hidden(RoundedBox(.48f, .18f, 1, .02f), V(0, .12f, 0)).XRay(Organic, .9f);
-            b.Add(RoundedBox(.26f, .012f, .42f, .005f, 1), V(0, .242f, 0), Palette.Paper, smoothness: .3f);
-            b.Text("SNIFF", V(0, .25f, 0), new Vector2(.24f, .16f), .8f, Palette.MetalLamp, FaceUp);
+            // Opened along the middle, with the next one on its way out.
+            b.Glue(Extrude(.003f, Ellipse(.17f, .74f)), V(0, .3f, 0), Palette.RoyalBlue, smoothness: .1f);
+            b.Add(Cloth(new[] { V(.3f, -.03f, .03f), V(.16f, -.11f, .09f), V(-.14f, -.1f, .12f), V(-.3f, -.03f, .03f) }, .012f, (x, z) => .17f * Mathf.Exp(-x * x / .0028f) * Mathf.Clamp01(1.15f - z * z * 9) * (.8f + .2f * Mathf.Sin(z * 21)), grid: .018f), V(0, .25f, 0), Palette.Paper, smoothness: .02f);
+            foreach (int side in new[] { -1, 1 }) b.Add(RoundedBox(.566f, .246f, .07f, .06f), V(0, .12f, side * .44f), Palette.Paper, smoothness: .8f);
             return Trick(b, TrinketKind.Squeeze, loose: Loose(b, V(0, .3f, 0), Cloth(new[] { V(.3f, -.28f, .28f), V(-.3f, -.3f, .27f) }, .012f, (x, z) => .05f * Mathf.Sin(x * 9 + z * 4) * Mathf.Sin(z * 8), grid: .06f), new[] { Palette.Paper }, 5, 1, V(.2f, 1, 0), 1.5f, .3f, 3, .55f, .1f));
         }
 

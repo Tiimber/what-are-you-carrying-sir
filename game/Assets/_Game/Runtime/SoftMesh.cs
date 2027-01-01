@@ -38,6 +38,9 @@ namespace Wayc.Game
             filter.sharedMesh = copy;
         }
 
+        /// <summary>What is not seen does not have to be bent.</summary>
+        public bool Shown => filter.gameObject.activeInHierarchy;
+
         public void Rest() => filter.sharedMesh = rest;
 
         public void Dispose()

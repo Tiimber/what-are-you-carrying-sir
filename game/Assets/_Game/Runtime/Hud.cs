@@ -12,6 +12,7 @@ namespace Wayc.Game
     {
         private const string Shown = "shown", Hidden = "hidden";
         private readonly Queue<string> messages = new Queue<string>();
+        private PassportLook papers;
         private VisualElement root, controls, hint, verdicts, bubble, announcement, report, forward, backward, passport, reportLines;
         private Label points, passengers, itemName, bubbleText, announcementText, promptText, reportTitle, reportPoints;
         private Button open, understood, printButton, sideView;
@@ -65,6 +66,7 @@ namespace Wayc.Game
             root.Q<Button>("police").clicked += () => VerdictPressed?.Invoke(Verdict.Police);
             root.Q<Button>("tray").clicked += () => TrayPressed?.Invoke();
             root.Q<Button>("next").clicked += () => NextPressed?.Invoke();
+            papers = new PassportLook(passport);
             root.Q<Button>("passport").clicked += () => passport.ToggleInClassList("large");
             // Buttons should not steal the space bar from the game.
             root.Query<Button>().ForEach(b => b.focusable = false);
@@ -100,6 +102,7 @@ namespace Wayc.Game
             passport.EnableInClassList(Shown, person != null);
             passport.RemoveFromClassList("large");
             if (person == null) return;
+            papers.Show(person);
             root.Q<Label>("personName").text = person.Name;
             root.Q<Label>("nationality").text = person.Nationality;
             root.Q<Label>("born").text = "Born " + person.DateOfBirth;

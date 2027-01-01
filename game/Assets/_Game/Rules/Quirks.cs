@@ -5,20 +5,24 @@ namespace Wayc.Rules
     {
         /// <summary>Rare enough to be told about afterwards.</summary>
         public const float SurpriseChance = 1 / 15f;
-        private const float FlawChance = .55f;
+        private const float FlawChance = .55f, PrintChance = .85f;
 
         /// <summary>Something turns up in it that should not be there.</summary>
         public bool Surprising { get; }
         /// <summary>Which of its flaws a garment has. -1 is none that anybody would admit to.</summary>
         public int Flaw { get; }
 
-        private Quirks(bool surprising, int flaw) { Surprising = surprising; Flaw = flaw; }
+        /// <summary>Which print is on the front. -1 is a shirt without opinions.</summary>
+        public int Design { get; }
+
+        private Quirks(bool surprising, int flaw, int design) { Surprising = surprising; Flaw = flaw; Design = design; }
 
         /// <param name="flaws">How many different ones there are for this kind of thing.</param>
-        public static Quirks Roll(SeededRandom random, int flaws)
+        public static Quirks Roll(SeededRandom random, int flaws, int designs = 0)
         {
             bool surprising = random.Chance(SurpriseChance), flawed = random.Chance(FlawChance);
-            return new Quirks(surprising, flawed && flaws > 0 ? random.Index(flaws) : -1);
+            int flaw = flawed && flaws > 0 ? random.Index(flaws) : -1;
+            return new Quirks(surprising, flaw, designs > 0 && random.Chance(PrintChance) ? random.Index(designs) : -1);
         }
     }
 }

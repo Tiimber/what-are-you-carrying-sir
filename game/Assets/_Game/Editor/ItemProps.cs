@@ -79,7 +79,7 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.9f, .28f, 1.48f, .06f), V(0, .15f, 0), Palette.BrickGrey, smoothness: .3f).XRay(Other, 1.3f);
             b.Add(RoundedBox(.76f, .02f, .62f, .01f, 1), V(0, .295f, .34f), Palette.Gunmetal, smoothness: .5f);
             b.Add(RoundedBox(.48f, .02f, .44f, .01f, 1), V(0, .31f, .35f), Palette.PeaScreen, smoothness: .8f);
-            b.Text("BLAME BOY", V(-.1f, .302f, -.04f), new Vector2(.6f, .1f), .6f, Palette.Sign, V(90, 0, 0));
+            b.Print("BLAME BOY", V(-.1f, .302f, -.04f), new Vector2(.6f, .1f), .6f, Palette.Sign, V(90, 0, 0));
             AddCross(b, V(-.24f, .3f, -.27f), .13f, Palette.Shadow);
             foreach (Vector2 at in new[] { P(.13f, -.32f), P(.32f, -.23f) })
                 b.Add(Cylinder(.075f, .06f, 18), V(at.x, .31f, at.y), Palette.BrickButton, smoothness: .6f);

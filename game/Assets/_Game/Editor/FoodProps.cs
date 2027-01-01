@@ -68,11 +68,12 @@ namespace Wayc.EditorTools
             }
             void Slice(Transform all, params (Vector2 at, float radius)[] bites)
             {
-                Vector2[] Eaten(Vector2[] outline) => bites.Aggregate(outline, (left, bite) => Bitten(left, bite.at, bite.radius));
+                // The soft part comes out a little further than the crust where somebody has bitten.
+                Vector2[] Eaten(Vector2[] outline, float less = 0) => bites.Aggregate(outline, (left, bite) => Bitten(left, bite.at, bite.radius - less * 1.8f));
                 foreach (float y in new[] { .09f, .44f })
                 {
                     b.Add(Extrude(.17f, Eaten(triangle)), V(0, y, 0), Palette.Crust, smoothness: .1f, parent: all).XRay(Organic, 1.2f);
-                    b.Add(Extrude(.176f, Eaten(triangle.Select(p => p * .9f).ToArray())), V(0, y, 0), Palette.BananaFlesh, smoothness: .02f, parent: all);
+                    b.Add(Extrude(.176f, Eaten(triangle.Select(p => p * .9f).ToArray(), .012f)), V(0, y, 0), Palette.BananaFlesh, smoothness: .02f, parent: all);
                 }
                 b.Add(Extrude(.03f, Eaten(Wavy(1.03f, .9f, 0))), V(0, .195f, 0), Palette.Lettuce, V(1.5f, 0, 1), .2f, parent: all).XRay(Organic, 1);
                 b.Add(Extrude(.04f, Eaten(Wavy(.97f, .35f, 1))), V(0, .235f, 0), Palette.Ham, smoothness: .35f, parent: all).XRay(Organic, 3);
@@ -80,8 +81,10 @@ namespace Wayc.EditorTools
                 b.Add(Extrude(.035f, Eaten(triangle.Select(p => p * 1.03f).ToArray())), V(0, .31f, 0), Palette.Cheese, smoothness: .3f, parent: all).XRay(Organic, 3);
                 b.Add(Extrude(.02f, Eaten(Wavy(1.01f, 1.1f, 2))), V(0, .342f, 0), Palette.Lettuce, smoothness: .2f, parent: all);
                 if (bites.Length > 1) return;
-                b.Add(RoundedBox(.5f, .012f, .34f, .005f, 1), V(0, .535f, -.2f), Palette.Paper, smoothness: .4f, parent: all);
-                b.Text("HAM-ISH", V(0, .544f, -.2f), new Vector2(.44f, .2f), 1, Palette.Shadow, FaceUp, all);
+                // Held together the way they do it at hotels.
+                b.Add(Cylinder(.011f, .5f, 8), V(0, .56f, -.16f), Palette.Timber, smoothness: .2f, parent: all);
+                b.Add(Capsule(.062f, .15f, 18), V(0, .64f, -.16f), Palette.Turtle, smoothness: .7f, parent: all).XRay(Organic, 3);
+                b.Add(Capsule(.026f, .052f, 10), V(0, .708f, -.16f), Palette.SodaRed, smoothness: .6f, parent: all);
             }
             return Steps(b, Noise.Crunch, true, Crumbs(b, V(0, .5f, .2f), Palette.Crust, Palette.BananaFlesh, Palette.Lettuce), all => Slice(all), all => Slice(all, (P(0, .55f), .32f)),
                 all => Slice(all, (P(0, .55f), .32f), (P(-.3f, .2f), .34f), (P(.25f, .2f), .3f)), all => Slice(all, (P(0, .55f), .4f), (P(-.35f, .1f), .42f), (P(.3f, .12f), .4f), (P(.75f, -.3f), .34f)));
@@ -96,7 +99,7 @@ namespace Wayc.EditorTools
                 const float row = .252f, end = .757f;
                 float paper = opened == 0 ? .86f : end - opened * row + .03f, length = paper + .86f;
                 b.Add(RoundedBox(.8f, .13f, length, .03f), V(0, .065f, -.86f + length / 2), Palette.SodaRed, smoothness: .5f, parent: all).XRay(Other, .8f);
-                b.Add(RoundedBox(.805f, .132f, .07f, .03f), V(0, .065f, -.6f), Palette.Banana, smoothness: .5f, parent: all);
+                b.Add(RoundedBox(.812f, .142f, .07f, .03f), V(0, .065f, -.66f), Palette.Banana, smoothness: .5f, parent: all);
                 foreach (float z in opened == 0 ? new[] { -.86f, .86f } : new[] { -.86f }) b.Add(RoundedBox(.78f, .1f, .16f, .02f), V(0, .065f, z), Palette.Steel, default, .8f, .6f, parent: all);
                 if (opened > 0) for (int i = 0; i < 7; i++) b.Add(Extrude(.008f, P(-.07f, -.08f), P(.07f, -.08f), P(.02f, .09f)), V(-.34f + i * .113f, .135f, paper + .02f), Palette.Steel, V(-16 - i * 13 % 30, i * 31 % 20 - 10, 0), .8f, .6f, parent: all);
                 for (int z = 0; z < 6 - eaten; z++)
@@ -111,7 +114,7 @@ namespace Wayc.EditorTools
                         b.Add(Lathe(4, false, P(0, 0), P(.15f, 0), P(.115f, .05f), P(0, .05f)), place, Palette.ChocolateBar, V(0, 45, 0), .5f, parent: all).XRay(Organic, 8);
                     }
                 }
-                b.Text("MARABOO", V(0, .134f, -.15f - (opened > 0 ? .14f : 0)), new Vector2(.9f, .5f), 2.4f, Palette.Banana, V(90, 90, 0), all);
+                b.Print("MARABOO", V(0, .134f, (paper - .62f) / 2), new Vector2(Mathf.Min(1.1f, paper + .5f), .5f), 2.4f, Palette.Banana, V(90, 90, 0), all);
             }
             return Steps(b, Noise.Crunch, true, Crumbs(b, V(0, .2f, .6f), Palette.ChocolateBar), all => Bar(all, 0, 0), all => Bar(all, 2, 0), all => Bar(all, 2, 1), all => Bar(all, 3, 2), all => Bar(all, 4, 4));
         }
@@ -137,8 +140,8 @@ namespace Wayc.EditorTools
                     for (int i = 0; i < 4; i++) b.Add(RoundedBox(1.14f, .115f, .014f, .005f, 1), V(0, .26f, side * (.85f + i * .035f)), Palette.LuggageLining, smoothness: .6f, parent: all);
                 }
                 float top = .26f + .248f * air;
-                b.Add(Extrude(.02f, Ellipse(.74f, .56f)), V(0, top + .006f, 0), Palette.Banana, smoothness: .6f, parent: all);
-                b.Text("MOSTLY\nAIR", V(0, top + .02f, 0), new Vector2(.58f, .42f), 1.7f, Palette.SodaRed, FaceUp, all);
+                b.Glue(Extrude(.004f, Ellipse(.8f, .62f, 40)), V(0, top + .2f, 0), Palette.Banana, smoothness: .6f, parent: all);
+                b.Print("MOSTLY\nAIR", V(0, top + .2f, 0), new Vector2(.58f, .42f), 1.7f, Palette.SodaRed, FaceUp, all);
                 int count = air < .8f ? 3 : 13;
                 for (int i = 0; i < count; i++)
                     b.Hidden(Extrude(.02f, Ellipse(.3f, .24f, 14)), V(-.3f + i * 37 % 60 / 100f, .16f + i % 4 * .06f * air, -.5f + i * 29 % 60 / 100f), V(i * 17 % 40 - 20, i * 50, 0), all).XRay(Organic, 7);
@@ -151,8 +154,8 @@ namespace Wayc.EditorTools
                 .Hiding("Coin", Surprise.Way.Pop, V(0, .3f, .9f), V(.5f, .6f, 1), place =>
                 {
                     b.Add(Cylinder(.16f, .03f, 28), Vector3.zero, Palette.PillAmber, smoothness: .8f, metallic: .8f, parent: place);
-                    b.Add(Ring(.036f, Ellipse(.32f, .32f), Ellipse(.27f, .27f)), Vector3.zero, Palette.ConsoleYellow, smoothness: .8f, metallic: .8f, parent: place);
-                    b.Text("1", V(0, .02f, 0), P(.2f, .2f), 1.6f, Palette.Wood, FaceUp, place);
+                    b.Add(Ring(.044f, Ellipse(.332f, .332f), Ellipse(.27f, .27f)), Vector3.zero, Palette.ConsoleYellow, smoothness: .8f, metallic: .8f, parent: place);
+                    b.Print("1", V(0, .02f, 0), P(.2f, .2f), 1.6f, Palette.Wood, FaceUp, place);
                     return null;
                 }, Noise.Jingle);
         }
@@ -165,7 +168,7 @@ namespace Wayc.EditorTools
             void Piece(Transform all, params (Vector2 at, float radius)[] bites)
             {
                 Vector2[] Eaten(Vector2[] outline) => bites.Aggregate(outline, (left, bite) => Bitten(left, bite.at, bite.radius));
-                b.Add(Extrude(.62f, Eaten(wedge)), V(0, .33f, 0), Palette.Cheese, smoothness: .35f, parent: all).XRay(Organic, 8.5f);
+                b.Add(Extrude(.62f, Eaten(wedge.Take(15).Select(p => p * .965f).Append(P(-.8f, 0)).ToArray())), V(0, .33f, 0), Palette.Cheese, smoothness: .35f, parent: all).XRay(Organic, 8.5f);
                 // The rind is on the outside, where it belongs.
                 b.Add(Extrude(.66f, wedge.Take(15).Concat(wedge.Take(15).Reverse().Select(p => p * .95f)).ToArray()), V(0, .33f, 0), Palette.CheeseRind, smoothness: .5f, parent: all).XRay(Organic, 10);
                 var random = new System.Random(3);
@@ -175,7 +178,7 @@ namespace Wayc.EditorTools
                     if (i < 6)
                     {
                         Vector2 at = P(-.3f + along * .9f, (i % 3 - 1) * .2f * (along + .2f));
-                        if (bites.All(bite => (bite.at - at).magnitude > bite.radius + size)) b.Add(Extrude(.01f, Ellipse(size * 2, size * 1.7f)), V(at.x, .641f, at.y), Palette.CheeseRind, smoothness: .2f, parent: all);
+                        if (bites.All(bite => (bite.at - at).magnitude > bite.radius + size)) b.Add(Extrude(.008f, Ellipse(size * 2, size * 1.7f)), V(at.x, .641f, at.y), Palette.CheeseRind, smoothness: .2f, parent: all);
                         continue;
                     }
                     // Holes in the sides that were cut.
@@ -185,8 +188,6 @@ namespace Wayc.EditorTools
                     if (bites.All(bite => (bite.at - on).magnitude > bite.radius + size))
                         b.Add(Extrude(.01f, Ellipse(size * 2, size * 1.8f)), V(on.x, .14f + .4f * (float)random.NextDouble(), on.y), Palette.CheeseRind, Quaternion.FromToRotation(Vector3.up, V(-Mathf.Sin(turn) * side, 0, Mathf.Cos(turn) * side)).eulerAngles, .2f, parent: all);
                 }
-                b.Add(Extrude(.008f, Ellipse(.42f, .42f)), V(.42f, .642f, 0), Palette.SodaRed, smoothness: .4f, parent: all);
-                b.Text("GOUDA\nENOUGH", V(.42f, .65f, 0), P(.36f, .26f), .9f, Palette.Paper, V(90, 90, 0), all);
             }
             return Steps(b, Noise.Crunch, true, Crumbs(b, V(-.6f, .6f, 0), Palette.Cheese), all => Piece(all), all => Piece(all, (P(-.85f, 0), .42f)), all => Piece(all, (P(-.85f, 0), .5f), (P(-.3f, .22f), .3f), (P(-.25f, -.2f), .32f)));
         }
@@ -208,7 +209,7 @@ namespace Wayc.EditorTools
                 }
                 (float y, float thick, float radius, Color colour)[] layers =
                 {
-                    (.155f, .19f, .84f, Palette.Crust), (.27f, .05f, .85f, Palette.Cloud), (.3f, .03f, .85f, Palette.SodaRed), (.4f, .18f, .84f, Palette.Crust), (.545f, .11f, .88f, Palette.Icing)
+                    (.155f, .19f, .84f, Palette.Crust), (.27f, .04f, .845f, Palette.Cloud), (.3025f, .025f, .845f, Palette.SodaRed), (.4025f, .175f, .84f, Palette.Crust), (.545f, .11f, .88f, Palette.Icing)
                 };
                 foreach (var layer in layers) b.Add(Extrude(layer.thick, Round(layer.radius)), V(0, layer.y, 0), layer.colour, smoothness: .25f, parent: all).XRay(Organic, 1.1f);
                 // The icing on the side hides the layers, until somebody cuts it.
@@ -223,7 +224,16 @@ namespace Wayc.EditorTools
                     b.Add(Lathe(14, true, P(0, 0), P(.12f, .01f), P(.11f, .07f), P(.05f, .13f), P(0, .17f)), at - V(0, .03f, 0), Palette.Paper, smoothness: .3f, parent: all);
                     if (i % 2 == 0) b.Add(Capsule(.08f, .16f, 12), at + V(0, .13f, 0), Palette.SodaRed, smoothness: .8f, parent: all);
                 }
-                b.Text(cut ? "NOTHING\nMUCH" : "NOTHING\nIN HERE", V(cut ? -.15f : 0, .606f, cut ? -.16f : 0), new Vector2(.95f, .6f), 1.6f, Palette.SodaRed, FaceUp, all);
+                // Candles, for a birthday that nobody can name when asked.
+                for (int i = 0; i < 5; i++)
+                {
+                    float heading = knifeTurn + 36 + i * 72;
+                    Vector3 at = Quaternion.Euler(0, heading, 0) * V(0, .6f, .36f);
+                    b.Add(Cylinder(.032f, .3f, 12), at + V(0, .14f, 0), i % 2 == 0 ? Palette.Water : Palette.Paper, smoothness: .5f, parent: all).XRay(Organic, 2);
+                    for (int ring = 0; ring < 3; ring++) b.Add(Cylinder(.035f, .025f, 12), at + V(0, .07f + ring * .08f, 0), i % 2 == 0 ? Palette.Paper : Palette.SodaRed, smoothness: .5f, parent: all);
+                    b.Add(Cylinder(.006f, .05f, 6), at + V(0, .31f, 0), Palette.Shadow, parent: all);
+                    b.Add(Lathe(14, true, P(0, 0), P(.07f, .01f), P(.06f, .04f), P(0, .05f)), at, Palette.Paper, smoothness: .3f, parent: all);
+                }
                 Color steel = Palette.Steel;
                 // Where the slice was, something sticks out that nobody has baked.
                 b.Add(Extrude(.045f, P(-.085f, -.5f), P(.085f, -.5f), P(.085f, .3f), P(0, .52f), P(-.085f, .3f)), V(0, .36f, 0) + Quaternion.Euler(0, knifeTurn, 0) * V(0, 0, .2f), steel, V(0, knifeTurn, 0), .85f, .9f, parent: all).XRay(Metal, 12);
@@ -244,7 +254,7 @@ namespace Wayc.EditorTools
             // A wave around it, because there always is one.
             Vector3[] wave = Enumerable.Range(0, 73).Select(i => i * Mathf.PI / 36).Select(a => middle + V(Mathf.Cos(a) * .33f, Mathf.Sin(a) * .33f, .16f * Mathf.Sin(a * 2 + .6f) - .05f)).ToArray();
             b.Add(Tube(wave, wave.Select(_ => .05f).ToArray(), 10, a => Mathf.Abs(Mathf.Cos(a)) < .5f ? .25f : .5f), Vector3.zero, Palette.Paper, smoothness: .6f);
-            b.Text("COKA-ISH", V(0, .672f, -.34f), P(.42f, .16f), 1.1f, Palette.Paper, V(90, 0, 0));
+            b.Print("COKA-ISH", V(0, .8f, -.34f), P(.46f, .18f), 1.1f, Palette.Paper, V(90, 0, 0));
             b.Add(Ring(.02f, RoundedRect(.13f, .2f, .06f), RoundedRect(.07f, .1f, .03f)), V(0, .33f, .6f), Palette.Steel, lying, .75f, .8f).XRay(Metal, 8);
             b.Add(Extrude(.008f, Ellipse(.13f, .17f)), V(0, .46f, .58f), Palette.MachineTrim, lying, .6f, .6f);
             Transform can = Together(b);
@@ -270,7 +280,7 @@ namespace Wayc.EditorTools
             b.Add(Ring(.03f, Ellipse(.3f, .3f), Ellipse(.22f, .22f)), V(0, .34f, .85f), Palette.MetalLamp, FaceUp, .5f);
             b.Add(Lathe(32, false, P(.325f, -.42f), P(.34f, -.42f), P(.34f, .2f), P(.325f, .2f)), middle, Palette.Paper, FaceUp, .4f);
             b.Add(Lathe(32, false, P(.325f, .1f), P(.342f, .1f), P(.342f, .16f), P(.325f, .16f)), middle, Palette.MetalLamp, FaceUp, .4f);
-            b.Text("STILL WATER\n0.5 l", V(0, .687f, -.14f), new Vector2(.4f, .4f), 1, Palette.MetalLamp, FaceUp);
+            b.Print("STILL WATER\n0.5 l", V(0, .8f, -.14f), new Vector2(.4f, .4f), 1, Palette.MetalLamp, FaceUp);
             return Trick(b, TrinketKind.Squeeze);
         }
 
@@ -339,12 +349,19 @@ namespace Wayc.EditorTools
             for (int i = 0; i < 22; i++)
                 foreach (int side in new[] { -1, 1 }) b.Add(RoundedBox(.032f, .008f, .01f, .003f, 1), V(.06f + i * .0485f, .126f, side * .4f), Palette.Stitch, parent: flap);
             for (int i = 0; i < 16; i++) b.Add(RoundedBox(.01f, .008f, .032f, .003f, 1), V(1.09f, .126f, -.375f + i * .05f), Palette.Stitch, parent: flap);
-            b.Text("REAL-ISH LEATHER", V(.82f, .127f, -.29f), P(.46f, .1f), .5f, Palette.Crust, FaceUp, flap);
+            // A strap with a stud, polished by being opened in front of waiters.
+            b.Add(RoundedBox(.3f, .03f, .24f, .012f), V(1.05f, .135f, 0), Palette.Wood, smoothness: .35f, parent: flap);
+            b.Add(Lathe(18, true, P(0, 0), P(.055f, 0), P(.045f, .018f), P(0, .024f)), V(.98f, .148f, 0), Palette.PillAmber, smoothness: .8f, metallic: .8f, parent: flap).XRay(Metal, 14);
             // Cards in their slots, on the inside of the half that opens.
             for (int i = 0; i < 3; i++)
                 b.Add(RoundedBox(.86f, .02f, .5f, .008f, 1), V(.57f, .015f - i * .012f, .14f - i * .11f), new[] { Palette.MetalLamp, Palette.PillAmber, Palette.LiquidLamp }[i], smoothness: .6f, parent: flap).XRay(Other, 5);
             b.Add(RoundedBox(.98f, .016f, .7f, .006f, 1), V(.02f, .118f, 0), Palette.LiquidLamp, smoothness: .1f).XRay(Organic, 2);
-            b.Text("SEVEN\nOF SOMETHING", V(.02f, .128f, 0), P(.8f, .4f), 1, Palette.ClubGreen, FaceUp);
+            // A banknote: a frame, somebody important, and the number twice.
+            b.Glue(Ring(.003f, RoundedRect(.9f, .62f, .03f), RoundedRect(.87f, .59f, .02f)), V(.02f, .14f, 0), Palette.ClubGreen, smoothness: .1f);
+            b.Glue(Extrude(.003f, Ellipse(.26f, .36f)), V(.02f, .14f, 0), Palette.PaleMint, smoothness: .1f);
+            b.Glue(Extrude(.003f, Ellipse(.11f, .14f)), V(.02f, .15f, .04f), Palette.ClubGreen, smoothness: .1f);
+            b.Glue(Extrude(.003f, P(-.1f, -.13f), P(.1f, -.13f), P(.07f, -.06f), P(-.07f, -.06f)), V(.02f, .15f, 0), Palette.ClubGreen, smoothness: .1f);
+            foreach (int side in new[] { -1, 1 }) b.Print("7", V(.02f + side * .33f, .14f, side * -.17f), P(.16f, .2f), 1.8f, Palette.ClubGreen, FaceUp);
             foreach (Vector3 coin in new[] { V(-.25f, .1f, .26f), V(-.05f, .11f, .3f), V(-.18f, .09f, .1f), V(.22f, .1f, .27f), V(.05f, .08f, .12f) })
                 b.Hidden(Cylinder(coin.y, .025f, 20), V(coin.x, .15f, -coin.z)).XRay(Metal, 15);
             string[] bought = { "COFFEE  49", "COFFEE  52", "NECK PILLOW\n299", "COFFEE  55", "RETURNED:\nNECK PILLOW", "WALLET  15", "PARKING\n1 400", "NECK PILLOW\n349", "COFFEE  58" };
@@ -353,7 +370,7 @@ namespace Wayc.EditorTools
             {
                 Transform joint = b.Pivot($"Receipt {i}", i == 0 ? V(.05f, .14f, -.2f) : V(0, 0, -.55f), i == 0 ? null : joints[i - 1]);
                 b.Add(RoundedBox(.56f, .008f, .55f, .002f, 1), V(0, 0, -.275f), Palette.Paper, smoothness: .05f, parent: joint);
-                b.Text(bought[i], V(0, .007f, -.275f), P(.5f, .42f), 1, Palette.Shadow, FaceUp, joint);
+                b.Print(bought[i], V(0, .007f, -.275f), P(.5f, .42f), 1, Palette.Shadow, FaceUp, joint);
                 joints.Add(joint);
             }
             SerializedObject data = New<Accordion>(b);
@@ -371,7 +388,7 @@ namespace Wayc.EditorTools
                 b.Add(Extrude(.005f, Ellipse(.17f, .2f)), V(-.05f, .015f, .09f), Palette.SkinTones[1], smoothness: .5f, parent: place);
                 b.Add(Extrude(.006f, P(-.11f, 0), P(.11f, 0), P(.09f, .07f), P(-.09f, .07f)), V(-.05f, .017f, .15f), Palette.PoliceUniform, smoothness: .5f, parent: place);
                 b.Add(Extrude(.005f, RoundedRect(.22f, .2f, .03f)), V(.24f, .014f, -.02f), Palette.Machine, smoothness: .5f, parent: place);
-                b.Text("my favourite one", V(0, .012f, -.3f), P(.7f, .12f), .7f, Palette.RoyalBlue, V(90, -2, 0), place);
+                b.Print("my favourite one", V(0, .012f, -.3f), P(.7f, .12f), .7f, Palette.RoyalBlue, V(90, -2, 0), place);
                 return null;
             });
         }
@@ -390,7 +407,18 @@ namespace Wayc.EditorTools
             b.Add(Extrude(.09f, Shape(.93f)), V(0, .19f, -.52f), Palette.ConsoleTeal, smoothness: .25f, parent: lid);
             b.Add(Extrude(.01f, Shape(.9f)), V(0, -.002f, -.52f), Palette.Passenger, smoothness: .05f, parent: lid);
             b.Add(RoundedBox(.07f, .03f, .2f, .015f), V(.72f, .0f, -1.1f), Palette.Steel, V(0, 20, 0), .8f, .9f, parent: lid).XRay(Metal, 12);
-            b.Text("CLEAN ENOUGH", V(0, .242f, -.52f), P(1.2f, .24f), 1.6f, Palette.Paper, FaceUp, lid);
+            // Quilted, piped, and with something to hang it by.
+            var quilt = new List<(Mesh, Matrix4x4)>();
+            for (int way = -1; way <= 1; way += 2)
+                for (int i = -5; i <= 5; i++)
+                    for (int k = -9; k <= 9; k++)
+                    {
+                        Vector3 at = Quaternion.Euler(0, way * 45, 0) * V(k * .07f, 0, 0) + V(i * .26f, 0, 0);
+                        if (Mathf.Abs(at.x) < .8f && Mathf.Abs(at.z) < .41f && Mathf.Abs(at.x) + Mathf.Abs(at.z) < 1.06f) quilt.Add((Extrude(.006f, P(-.02f, -.006f), P(.02f, -.006f), P(.02f, .006f), P(-.02f, .006f)), Matrix4x4.TRS(at, Quaternion.Euler(0, way * 45, 0), Vector3.one)));
+                    }
+            b.Add(Merge(quilt), V(0, .237f, -.52f), Palette.StudioTeal, smoothness: .1f, parent: lid);
+            b.Add(Ring(.03f, Shape(.935f), Shape(.9f)), V(0, .234f, -.52f), Palette.StudioTeal, smoothness: .3f, parent: lid);
+            b.Add(Extrude(.16f, Arch(.9f, .13f, .03f)), V(0, .225f, -.52f), Palette.StudioTeal, FaceDown, .2f, parent: lid);
             // Little soaps from eleven hotels.
             for (int i = 0; i < 11; i++)
                 b.Add(RoundedBox(.3f, .13f, .2f, .05f), V(-.66f + i % 5 * .33f, .37f + i / 5 * .035f, -.28f + i / 5 * .27f), new[] { Palette.Paper, Palette.Icing, Palette.Cheese, Palette.Water }[i % 4], V(0, i * 47 % 50 - 25, i * 13 % 16 - 8), .5f).XRay(Organic, 2);
@@ -412,7 +440,9 @@ namespace Wayc.EditorTools
             void Cable(Transform all, float turns, float mess)
             {
                 b.Add(RoundedBox(.5f, .3f, .56f, .08f), V(-.55f, .15f, .3f), Palette.Paper, smoothness: .6f, parent: all).XRay(Other, 2);
-                b.Text("5 W. EVENTUALLY.", V(-.55f, .304f, .3f), P(.4f, .2f), .5f, Palette.MachineTrim, FaceUp, all);
+                // The seam, and the lamp that says that it is trying.
+                b.Add(RoundedBox(.506f, .306f, .012f, .08f), V(-.55f, .15f, .36f), Palette.MachineTrim, smoothness: .4f, parent: all);
+                b.Add(Cylinder(.014f, .01f, 10), V(-.55f, .299f, .12f), Palette.LiquidLamp, glow: .6f, parent: all);
                 foreach (int side in new[] { -1, 1 })
                     b.Add(Cylinder(.035f, .34f, 12), V(-.55f + side * .1f, .15f, .72f), Palette.Steel, FaceUp, .8f, .9f, parent: all).XRay(Metal, 14);
                 b.Hidden(RoundedBox(.24f, .18f, .26f, .02f), V(-.55f, .15f, .32f), parent: all).XRay(Metal, 6);

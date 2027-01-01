@@ -36,6 +36,38 @@ namespace Wayc.Game
             }
         }
 
+        /// <summary>Creases, from having been packed by a person.</summary>
+        public static float Crease(float x, float z) => .016f * Mathf.Sin(x * 3.1f + z * 1.3f) * Mathf.Sin(z * 2.3f - x * .7f) + .007f * Mathf.Sin(x * 7 + z * 5);
+
+        /// <summary>Lays something flat on creased cloth, so that the cloth never comes up through it.</summary>
+        /// <param name="above">How far its origin is above the middle of the cloth.</param>
+        public static Mesh Drape(Mesh mesh, Vector2 at, float above, Func<float, float, float> crease = null)
+        {
+            crease ??= Crease;
+            mesh.Refine(.07f);
+            Vector3[] points = mesh.vertices;
+            for (int i = 0; i < points.Length; i++)
+            {
+                float x = points[i].x + at.x, z = points[i].z + at.y;
+                points[i] = new Vector3(x, points[i].y + above + crease(x, z), z);
+            }
+            mesh.vertices = points;
+            if (mesh.colors32.Length == 0) mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>From where to where a piece of cloth goes at a certain height.</summary>
+        /// <param name="rows">How far up (X), and from where to where (Y and Z), from the top down.</param>
+        public static (float from, float to) Across(Vector3[] rows, float z)
+        {
+            if (rows.Length == 0) return (-1, 1);
+            int i = 0;
+            while (i < rows.Length - 2 && rows[i + 1].x > z) i++;
+            Vector3 row = Vector3.Lerp(rows[i], rows[i + 1], Mathf.InverseLerp(rows[i].x, rows[i + 1].x, z));
+            return (row.y, row.z);
+        }
+
         /// <param name="open">0 is folded, 1 is unfolded.</param>
         public static Vector3 Unfold(Vector3 p, Fold[] folds, float open)
         {
