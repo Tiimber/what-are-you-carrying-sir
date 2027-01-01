@@ -2,7 +2,7 @@
 <style>
 :root{--ink:#2b2f3a;--soft:#6a6f7d;--paper:#fbfaf6;--desk:#dfe3e8;--line:#cfd3da;--brand:#5438a8;--ok:#23803a;--bad:#b3362b}
 *{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:980px;margin:auto;padding:24px 16px 120px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 4px}p{margin:4px 0 12px;color:var(--soft)}
+main{max-width:980px;margin:auto;padding:24px 16px 170px}h1{font-size:28px;margin:0}h2{font-size:19px;margin:0 0 4px}p{margin:4px 0 12px;color:var(--soft)}
 section{background:var(--paper);border-radius:14px;padding:20px;margin-top:16px}
 button,select,input{font:inherit;color:inherit;border-radius:9px;border:1px solid var(--line);background:#fff;padding:8px 14px;min-height:40px}
 button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}button.main{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -13,6 +13,7 @@ button.rec{background:var(--bad);border-color:var(--bad);color:#fff}:focus-visib
 .line{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.line small{color:var(--soft)}.line .bad{color:var(--bad)}
 .line button{padding:5px 11px;min-height:34px;font-size:14px}.line input{grid-column:1/-1;width:100%}
 #msg{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:14px 20px;text-align:center;min-height:52px}#msg.bad{background:var(--bad)}
+#now{position:fixed;left:0;right:0;bottom:52px;background:var(--paper);border-top:1px solid var(--line);padding:10px 20px;text-align:center}#now small{display:block;color:var(--soft)}
 progress{width:100%;height:12px;accent-color:var(--brand)}
 @media(max-width:640px){.line{grid-template-columns:1fr}}
 </style>
@@ -28,7 +29,7 @@ progress{width:100%;height:12px;accent-color:var(--brand)}
 <section><h2>5. Listen and fix</h2><p>"Make" makes only that line, right away. "Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound.</p>
 <div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label>Show <select id="show"><option value="all">all</option><option value="missing">not made</option><option value="made">made</option><option value="doubtful">doubtful</option></select></label></div>
 <div id="lines" style="margin-top:12px"></div></section>
-</main><div id="msg" role="status">Ready.</div>
+</main><div id="now" hidden></div><div id="msg" role="status">Ready.</div>
 <script>
 const $=id=>document.getElementById(id);let S,ctx,stream,rec=null,saving=false,player=new Audio(),shown='',editing=null;
 const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e};
@@ -96,6 +97,12 @@ function draw(force){
     return row}))}
 for(const id of['filter','show','voice'])$(id).onchange=()=>{editing=null;draw(true)};
 $('few').onclick=()=>act('/make',{limit:2});$('one').onclick=()=>act('/make',{next:1});$('chunk').onclick=()=>act('/make',{next:100});$('all').onclick=()=>act('/make');$('stop').onclick=()=>act('/stop');
-async function load(){try{const s=await(await fetch('/state')).json(),t=JSON.stringify(s);if(t!==shown){shown=t;S=s;draw()}}catch(e){say('The studio is not running. Start Tools/Voice/studio.sh again.',true)}}
+const long=s=>{const m=Math.max(1,Math.round(s/60)),h=Math.floor(m/60),r=h?Math.round(m%60/5)*5:m;return h?(r===60?h+1+' h':h+' h'+(r?` ${r} min`:'')):m+' min'};
+function drawNow(n){
+  $('now').hidden=!n;if(!n||!S)return;
+  const [id,accent]=n.key.split('/').reverse(),l=S.lines.find(l=>l.id===id)||S.noises.find(g=>g.id===id),a=S.accents.find(a=>a.id===accent);
+  $('now').replaceChildren(`Making "${l?l.text||l.how:id}"`+(a?`, ${nameOf(a)}`:''),el('small',{textContent:[(n.step?n.step+', ':'')+n.seconds+' s',S.busy.length+' left',
+    n.left===null?'working out how long it will take':`about ${long(n.left)}, until ${new Date(Date.now()+n.left*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}`].join('  |  ')}))}
+async function load(){try{const {now,...s}=await(await fetch('/state')).json(),t=JSON.stringify(s);if(t!==shown){shown=t;S=s;draw()}drawNow(now)}catch(e){say('The studio is not running. Start Tools/Voice/studio.sh again.',true)}}
 load();setInterval(()=>{if(!rec&&!saving)load()},1500);
 </script></html>

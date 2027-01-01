@@ -10,6 +10,8 @@ Nobody in the game sounds like the person who recorded it. Work files are in pri
 takes/<line>.wav, lines/<line>.wav, noises/<noise>.wav, speakers/<speaker>.wav (speakers.py) and state.json. The finished clips go to Assets/_Game/Resources/Voices/<voice>/<line>.ogg.
 """
 import argparse
+import collections
+import functools
 import io
 import hashlib
 import itertools
@@ -19,6 +21,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -67,6 +70,8 @@ jobs: queue.PriorityQueue = queue.PriorityQueue()
 order = itertools.count()
 pending: dict[str, tuple[int, int]] = {}    # queued and running jobs, in order; the number tells a stopped job from a new one
 errors: dict[str, str] = {}
+now: dict = {}                  # what is being made: its name, when it began and how far it has come
+pace = collections.defaultdict(lambda: collections.deque(maxlen=30))    # seconds that the latest of each kind took
 
 
 def script() -> dict:
@@ -89,9 +94,14 @@ def change(fn) -> None:
 
 
 def stamp(*parts) -> str:
+    return digest(tuple((str(p),) if not isinstance(p, Path) else (p, p.stat().st_mtime_ns, p.stat().st_size) if p.exists() else (p,) for p in parts))
+
+
+@functools.lru_cache(50_000)            # the page asks all the time, and the recordings are large
+def digest(parts: tuple) -> str:
     h = hashlib.sha1()
-    for p in parts:
-        h.update((p.read_bytes() if p.exists() else b"-") if isinstance(p, Path) else str(p).encode())
+    for p, *version in parts:
+        h.update((p.read_bytes() if version else b"-") if isinstance(p, Path) else p.encode())
         h.update(b"|")
     return h.hexdigest()[:12]
 
@@ -192,6 +202,7 @@ def make(line: dict, voices: list[dict]) -> None:
             sp.write(spoken(key), sp.read(take(key)))
         else:
             say = d["say"].get(key) or line["text"]
+            now["step"] = "speaking"
             check = speaker.ask(text=line["text"], say=say, sample=str(sample(line["tone"])), lively=TONES[line["tone"]][0],
                                   seed=d["tries"].get(key, 0), out=str(spoken(key)))
 
@@ -202,9 +213,10 @@ def make(line: dict, voices: list[dict]) -> None:
                 d["check"][key] = check
         change(done)
     target = clip_recipe(line, d, voices)
-    said = {}
+    said, all_of = {}, len({v["speaker"] for v in voices_of(line, voices)})
     for v in voices_of(line, voices):
         if v["speaker"] not in said:                # two voices may share a speaker
+            now["step"] = f"turning it into person {len(said) + 1} of {all_of}"
             said[v["speaker"]] = converted(spoken(key), v["speaker"])
         a = sp.shift(said[v["speaker"]], v["tune"], v["tune"] * .6)
         sp.write(clip(v["id"], key), sp.loudspeaker(a) if v["id"] == "loudspeaker" else a)
@@ -225,6 +237,7 @@ def make_accent(accent: dict, line: dict) -> None:
         return
     target, checks = accent_recipe(accent, line, d), []
     for who in ("man", "woman"):
+        now["step"] = f"the {who}"
         voice, file = f"{accent['id']}-{who}", accented(f"{accent['id']}-man", line["id"])
         if who == "woman" and accent["reading"] == "en":        # he has the accent, and keeps it when he is turned into her
             sp.write(clip(voice, line["id"]), converted(file, accent["woman"]))
@@ -351,6 +364,22 @@ def go_on() -> None:
         print(f"Going on with the {len(pending)} lines that were left.", flush=True)
 
 
+def kind(key: str) -> str:
+    return key.split("/")[0] if "/" in key else "noise" if key.startswith("grunt-") else "line"
+
+
+def progress(busy: list[str]) -> dict | None:
+    """What is being made, and how many seconds are left when the rest take as long as the latest ones did."""
+    doing = dict(now)
+    if "key" not in doing:
+        return None
+    took = {k: sum(p) / len(p) for k, p in list(pace.items()) if len(p) >= 3}
+    usual = sum(took.values()) / len(took) if took else 0
+    spent = time.time() - doing["since"]
+    left = sum(took.get(kind(k), usual) for k in busy) - min(spent, took.get(kind(doing["key"]), usual))
+    return {"key": doing["key"], "step": doing["step"], "seconds": round(spent), "left": round(left) if took else None}
+
+
 def worker() -> None:
     while True:
         if jobs.empty():
@@ -359,13 +388,18 @@ def worker() -> None:
         with lock:
             if pending.get(name) != number:     # stopped, or asked for again later
                 continue
+        began = time.time()
+        now.update(key=name, since=began, step="")
         try:
             fn()
+            if time.time() - began > .5:            # or it was finished already
+                pace[kind(name)].append(time.time() - began)
         except Exception as e:
             traceback.print_exc()
             with lock:
                 errors[name] = f"{type(e).__name__}: {e}"
         finally:
+            now.clear()
             with lock:
                 if pending.get(name) == number:
                     del pending[name]
@@ -402,7 +436,7 @@ def view() -> dict:
     when = {key: n for n, key in enumerate(d["clips"])}
     made = {a["id"]: sorted((l["id"] for l in passengers(s) if accent_done(a, l, d)), key=lambda i: when[f"{a['id']}/{i}"]) for a in s["accents"]}
     return {
-        "busy": busy, "errors": wrong, "voices": s["voices"],
+        "now": progress(busy), "busy": busy, "errors": wrong, "voices": s["voices"],
         "tones": [{"id": t, "how": how, "text": text, "sample": stamp(sample(t)) if sample(t).exists() else ""} for t, (_, how, text) in TONES.items()],
         "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""), "converts": converts(g["id"], d),
                     "parts": sum(clip("officer", f"{g['id']}-{n}").exists() for n in range(1, ATTEMPTS + 1))} for g in s["grunts"]],
