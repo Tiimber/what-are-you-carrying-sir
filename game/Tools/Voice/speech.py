@@ -8,7 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import butter, fftconvolve, sosfilt
+from scipy.ndimage import uniform_filter
+from scipy.signal import butter, fftconvolve, istft, sosfilt, stft
 
 RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
@@ -78,16 +79,31 @@ def trim(a: np.ndarray) -> np.ndarray | None:
     return a[max(0, parts[0][0] - int(.06 * RATE)):parts[-1][1] + int(.14 * RATE)].copy() if parts else None
 
 
-def quiet(a: np.ndarray) -> np.ndarray:
-    """A recording without the room it was made in: the model copies the background along with the voice."""
-    with tempfile.TemporaryDirectory() as t:
-        sf.write(f"{t}/a.wav", a, RATE, subtype="FLOAT")
-        hop = RATE // 50
-        rows = a[:len(a) // hop * hop].reshape(-1, hop)
-        floor = 20 * np.log10(np.percentile(np.sqrt(np.mean(rows ** 2, axis=1)), 5) + 1e-6)
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{t}/a.wav", "-af", f"highpass=f=65,afftdn=nr=24:nf={min(-25, max(-75, floor + 10)):.0f}",
-                              "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"], check=True, capture_output=True).stdout
-        return np.frombuffer(raw, np.float32).copy()
+def clean(a: np.ndarray, most: float = 24) -> np.ndarray:
+    """A recording without the room it was made in. Fans and air conditioning sound the same all the time, so what is
+    heard in the pauses is what to take away from everything, by at most `most` dB: silence would sound like a fault."""
+    if len(a) < RATE // 4 or np.abs(a).max() < 1e-5:
+        return a
+    size, hop = 1024, 256
+    f, _, z = stft(a, RATE, nperseg=size, noverlap=size - hop)
+    power = np.abs(z) ** 2
+    level = power[(f > 150) & (f < 5000)].sum(0)
+    real = np.flatnonzero(level > level.max() * 1e-9)       # not silence that was added afterwards
+    pauses = real[np.argsort(level[real])[:max(6, len(real) // 12)]]
+    noise = np.convolve(np.pad(power[:, pauses].mean(1), 2, mode="edge"), np.ones(5) / 5, "valid") * 1.3
+    # A short word may have no pause. What is nearly as loud as the speech is speech.
+    noise *= min(1, np.percentile(level, 90) * 10 ** -2.6 / (noise[(f > 150) & (f < 5000)].sum() + 1e-20))
+    gain, before = np.empty_like(power), np.maximum(power[:, 0] / (noise + 1e-20) - 1, 0)
+    for i in range(power.shape[1]):
+        # Each moment is judged together with the one before it, or the noise that is left would twinkle.
+        over = power[:, i] / (noise + 1e-20)
+        guess = .96 * before + .04 * np.maximum(over - 1, 0)
+        guess = (guess / (1 + guess)) ** 2 * over
+        gain[:, i] = guess / (1 + guess)
+        before = gain[:, i] ** 2 * over
+    gain = np.maximum(uniform_filter(gain, (3, 1)), 10 ** (-most / 20))
+    gain[f < 60] *= .05
+    return istft(z * gain, RATE, nperseg=size, noverlap=size - hop)[1][:len(a)].astype(np.float32)
 
 
 def without_ghost(a: np.ndarray, text: str) -> np.ndarray:
@@ -206,7 +222,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
     import torch
     m = model()
     with tempfile.TemporaryDirectory() as t:
-        sf.write(f"{t}/sample.wav", quiet(read(sample)), RATE, subtype="PCM_16")
+        sf.write(f"{t}/sample.wav", clean(read(sample)), RATE, subtype="PCM_16")
         m.prepare_conditionals(f"{t}/sample.wav", exaggeration=lively)
     _longest = int(25 * (3 + .5 * syllables(say)))      # 25 steps are a second
     best = None

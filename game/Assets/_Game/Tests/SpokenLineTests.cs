@@ -31,7 +31,7 @@ namespace Wayc.Tests
         [Test]
         public void NobodySpeaksInTheRecordedVoiceItself() => Assert.That(Voice.All.All(v => v.Pitch != 0 && v.HeadSize != 0));
 
-        [TestCase(.55f, "huge"), TestCase(1f, "middle"), TestCase(1.45f, "tiny")]
+        [TestCase(.55f, "huge"), TestCase(1f, "middle"), TestCase(1.03f, "light"), TestCase(1.25f, "soprano"), TestCase(1.45f, "tiny")]
         public void DeepPeopleGetDeepVoices(float pitch, string expected) => Assert.That(Voice.For(pitch).Id, Is.EqualTo(expected));
     }
 }

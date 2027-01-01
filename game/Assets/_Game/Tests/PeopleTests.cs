@@ -62,6 +62,7 @@ namespace Wayc.Rules.Tests
             Assert.Greater(crowd.Select(p => p.Nationality).Distinct().Count(), 55);
             Assert.AreEqual(Appearance.SkinTones * Appearance.Undertones, crowd.Select(p => (p.Appearance.skin, p.Appearance.undertone)).Distinct().Count());
             Assert.That(crowd.Where(p => p.Woman).All(p => p.Appearance.beard == BeardStyle.None));
+            Assert.That(crowd.All(p => p.Woman == (Voice.For(p.Appearance.voicePitch).Id is "alto" or "soprano")));
         }
 
         [Test]

@@ -8,6 +8,7 @@ Work files are in private/ (not in git): samples/<tone>.wav, takes/<line>.wav, l
 finished clips go to Assets/_Game/Resources/Voices/<voice>/<line>.ogg.
 """
 import argparse
+import io
 import hashlib
 import itertools
 import json
@@ -21,6 +22,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import numpy as np
+import soundfile as sf
 
 import speech as sp
 
@@ -30,7 +32,7 @@ PRIVATE = Path(os.environ.get("WAYC_VOICE_PRIVATE", HERE / "private"))
 CLIPS = Path(os.environ.get("WAYC_VOICE_CLIPS", HERE.parents[1] / "Assets/_Game/Resources/Voices"))
 STATE = PRIVATE / "state.json"
 PORT = 8770
-EFFECTS = 2         # raise it when an effect in speech.py changes: all clips are then shifted again
+EFFECTS = 3         # raise it when an effect in speech.py changes: all clips are then shifted again
 
 # How lively the model speaks (0.25 calm to 1 wild), how to act it, and something to read that brings out the tone.
 TONES = {
@@ -130,7 +132,7 @@ def make(line: dict, voices: list[dict]) -> None:
             if check:
                 d["check"][key] = check
         change(done)
-    a = sp.read(spoken(key))
+    a = sp.clean(sp.read(spoken(key)))
     target = clip_recipe(line, d, voices)
     for v in voices_of(line, voices):
         sp.write(clip(v["id"], key), sp.loudspeaker(a) if v["id"] == "loudspeaker" else sp.shift(a, v["pitch"], v["headSize"]))
@@ -266,6 +268,10 @@ class Page(BaseHTTPRequestHandler):
         file = sample(q["tone"]) if path == "/sample" and "tone" in q else clip(q["voice"], q["line"]) if path == "/clip" and {"voice", "line"} <= q.keys() else None
         if file is None or not file.exists():
             return self.reply(404, {"error": "not found"})
+        if path == "/sample":                       # as the model hears it; the file itself is left as it was recorded
+            heard = io.BytesIO()
+            sf.write(heard, sp.clean(sp.read(file)), sp.RATE, format="WAV", subtype="PCM_16")
+            return self.reply(200, heard.getvalue(), "audio/wav")
         self.reply(200, file.read_bytes(), "audio/ogg" if file.suffix == ".ogg" else "audio/wav")
 
     def post(self, path: str, q: dict) -> None:

@@ -44,7 +44,7 @@ namespace Wayc.EditorTools
         public static Appearance Cam => new Appearance
         {
             height = .98f, girth = 1.08f, eyeSize = 1.1f, eyeSpacing = 1.05f, noseWidth = 1.1f, mouthWidth = 1.05f, browThickness = 1.1f, alertness = .9f,
-            skin = 2, hair = 5, eyes = 2, top = 5, trousers = 5, hairStyle = HairStyle.Curly, beard = BeardStyle.Stubble, glasses = GlassesStyle.Round, headwear = Headwear.CapBackwards, voicePitch = 1.1f
+            skin = 2, hair = 5, eyes = 2, top = 5, trousers = 5, hairStyle = HairStyle.Curly, beard = BeardStyle.Stubble, glasses = GlassesStyle.Round, headwear = Headwear.CapBackwards, voicePitch = 1.03f
         };
 
         public static Appearance Javier => new Appearance

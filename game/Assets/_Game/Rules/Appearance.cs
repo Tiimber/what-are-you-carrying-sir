@@ -60,9 +60,12 @@ namespace Wayc.Rules
                 beard = bearded ? (BeardStyle)(1 + random.Index(Enum.GetValues(typeof(BeardStyle)).Length - 1)) : BeardStyle.None,
                 glasses = random.Chance(.2f + age * .004f) ? (GlassesStyle)(1 + random.Index(2)) : GlassesStyle.None,
                 headwear = random.Chance(.18f) ? (Headwear)(1 + random.Index(3)) : Headwear.None,
-                voicePitch = Around(.18f) + (woman ? .22f : -.12f), topStyle = random.Chance(.3f) ? TopStyle.Shirt : TopStyle.TShirt
+                voicePitch = Voiced(Around(.18f), woman), topStyle = random.Chance(.3f) ? TopStyle.Shirt : TopStyle.TShirt
             };
         }
+
+        /// <summary>Kept on either side of the line between the men's and the women's voices in <see cref="Voice"/>.</summary>
+        private static float Voiced(float pitch, bool woman) => woman ? Math.Max(1.05f, pitch + .22f) : Math.Min(1.03f, pitch - .12f);
 
         private static readonly HairStyle[] HerHair = { HairStyle.Long, HairStyle.Long, HairStyle.Bob, HairStyle.Bob, HairStyle.Bun, HairStyle.Bun, HairStyle.Curly, HairStyle.Curly, HairStyle.Fringe, HairStyle.SidePart, HairStyle.Short, HairStyle.Buzz };
         private static readonly HairStyle[] HisHair = { HairStyle.Short, HairStyle.Short, HairStyle.SidePart, HairStyle.SidePart, HairStyle.Buzz, HairStyle.Buzz, HairStyle.Quiff, HairStyle.Receding, HairStyle.Receding, HairStyle.Bald, HairStyle.Curly, HairStyle.Fringe, HairStyle.Long, HairStyle.Bun };
