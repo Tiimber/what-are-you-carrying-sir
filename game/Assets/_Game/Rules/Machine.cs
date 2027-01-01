@@ -53,7 +53,14 @@ namespace Wayc.Rules
         {
             var pockets = new List<(ItemSpec, BodyPlace)>();
             var free = new List<BodyPlace> { BodyPlace.Hat, BodyPlace.Chest, BodyPlace.LeftPocket, BodyPlace.RightPocket, BodyPlace.Sock };
-            for (int i = 0; i < most; i++)
+            ItemSpec hat = packed.Find(i => i.IsHat);
+            if (hat != null)
+            {
+                packed.Remove(hat);
+                free.Remove(BodyPlace.Hat);
+                pockets.Add((hat, BodyPlace.Hat));
+            }
+            for (int i = pockets.Count; i < most; i++)
             {
                 if (!random.Chance(Chance)) continue;
                 List<ItemSpec> small = packed.Where(Fits).ToList();

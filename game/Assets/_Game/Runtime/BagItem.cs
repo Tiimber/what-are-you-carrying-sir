@@ -22,6 +22,9 @@ namespace Wayc.Game
         /// <summary>Null for everything that does nothing.</summary>
         public Gadget Gadget { get; private set; }
 
+        /// <summary>Null for everything that is not a doctor's note.</summary>
+        public DoctorsNote Note { get; private set; }
+
         /// <summary>What is odd about this very one.</summary>
         public Quirks Quirks { get; set; }
 
@@ -32,6 +35,7 @@ namespace Wayc.Game
             Cover = GetComponent<BookCover>();
             Device = GetComponent<Device>();
             Gadget = GetComponent<Gadget>();
+            Note = GetComponent<DoctorsNote>();
             home = transform.parent;
             homePosition = transform.localPosition;
             homeRotation = transform.localRotation;

@@ -107,6 +107,8 @@ namespace Wayc.Rules
         public static bool IsAbout(ItemSpec item, string wanted) => wanted == null || item != null && (item.Id == wanted || wanted switch
         {
             "laptop" => item.RequiresTray,
+            "medicine" => item.Id is "PillBottle" or "CoughSyrup",
+            "hideout" => item.Id is "SneakersHeel" or "TeddyBearStuffed" or "ThermosHollow" or "Lining" or "Hat",
             _ => item.Threat != Threat.None && item.Threat == KindOf(wanted)
         });
 
@@ -119,6 +121,7 @@ namespace Wayc.Rules
         public static IEnumerable<Lesson> Agreeing(IEnumerable<Lesson> lessons, Protocol protocol) => lessons.Where(l =>
         {
             if (l.Item == "laptop") return protocol.LaptopsAlone;
+            if (l.Item is "medicine" or "DoctorsNote") return protocol.ChecksMedicine;
             if (KindOf(l.Item) == Threat.None || l.Prompts.Count == 0) return true;
             Verdict advice = l.Prompts[l.Prompts.Count - 1].Spot switch { Spot.Bin => Verdict.Bin, Spot.Police => Verdict.Police, _ => Verdict.Ok };
             return advice == protocol.For(KindOf(l.Item));

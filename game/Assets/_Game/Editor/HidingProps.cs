@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using Wayc.Game;
+using Wayc.Rules;
+using static Wayc.Game.Shapes;
+using static Wayc.Game.XRayMaterial;
+
+namespace Wayc.EditorTools
+{
+    /// <summary>Medicine, and things that have something else in them.</summary>
+    internal static partial class ItemProps
+    {
+        /// <summary>Everything that people hide. Each is about half a decimetre long, around its own origin.</summary>
+        private static PropBuilder Hides(PropBuilder b, Transform hatch, Vector3 openTurn, Vector3 openShift, Vector3 inside, Vector3 outside, float sizeInside, float sizeOutside, Bounds opened, bool lining = false)
+        {
+            var things = new List<(Transform thing, Threat kind, string name, bool alive)>();
+            Transform New(Threat kind, string name, bool alive = false)
+            {
+                Transform place = b.Pivot("Hidden " + kind, inside);
+                place.localScale = Vector3.one * sizeInside;
+                things.Add((place, kind, name, alive));
+                return place;
+            }
+
+            Transform knife = New(Threat.Weapon, "a knife in it");
+            b.Add(Extrude(.04f, P(-.1f, .07f), P(.34f, .07f), P(.47f, .02f), P(.36f, -.07f), P(-.1f, -.07f)), Vector3.zero, Palette.Steel, smoothness: .85f, metallic: .9f, parent: knife).XRay(Metal, 11);
+            b.Add(RoundedBox(.36f, .1f, .15f, .04f), V(-.26f, 0, 0), Palette.SodaRed, smoothness: .5f, parent: knife).XRay(Metal, 5);
+            b.Add(RoundedBox(.07f, .012f, .02f, .004f, 1), V(-.26f, .052f, 0), Palette.Paper, parent: knife);
+            b.Add(RoundedBox(.02f, .012f, .07f, .004f, 1), V(-.26f, .053f, 0), Palette.Paper, parent: knife);
+
+            Transform flour = New(Threat.Drugs, "something that is not flour");
+            b.Add(RoundedBox(.62f, .2f, .46f, .09f, 4), Vector3.zero, Palette.Passenger, smoothness: .8f, parent: flour).XRay(Organic, 13);
+            b.Add(RoundedBox(.64f, .21f, .08f, .03f), Vector3.zero, Palette.Crust, V(0, 8, 0), .5f, parent: flour);
+            b.Text("NOT FLOUR", V(0, .11f, .14f), P(.44f, .12f), .9f, Palette.SodaRed, V(90, 4, 0), flour);
+
+            Transform pills = New(Threat.Drugs, "pills that nobody prescribed");
+            b.Add(RoundedBox(.56f, .1f, .44f, .045f), V(0, -.05f, 0), Palette.Water, smoothness: .9f, parent: pills).XRay(Other, .5f);
+            for (int i = 0; i < 11; i++)
+                b.Add(Cylinder(.055f, .035f, 14), V(-.2f + i % 4 * .13f, .02f + i % 3 * .012f, -.13f + i / 4 * .13f), new[] { Palette.SlipperPink, Palette.ConsoleTeal, Palette.ConsoleYellow }[i % 3], V(i * 31 % 24 - 12, 0, i * 17 % 24 - 12), .4f, parent: pills).XRay(Organic, 15);
+
+            Transform cash = New(Threat.Cash, "a lot of money in it");
+            for (int i = 0; i < 4; i++)
+            {
+                b.Add(RoundedBox(.56f, .05f, .27f, .008f, 1), V(0, -.07f + i * .052f, 0), i % 2 == 0 ? Palette.LiquidLamp : Palette.ClubGreen, V(0, i * 37 % 9 - 4, 0), .1f, parent: cash).XRay(Organic, 5);
+                // The strip that makes a real one real. The machine sees every single one.
+                b.Hidden(RoundedBox(.012f, .045f, .27f, .004f, 1), V(.12f, -.07f + i * .052f, 0), V(0, i * 37 % 9 - 4, 0), cash).XRay(Metal, 7);
+            }
+            b.Add(RoundedBox(.1f, .215f, .285f, .01f, 1), V(-.02f, .008f, 0), Palette.Paper, smoothness: .2f, parent: cash);
+            b.Text("LOTS", V(.13f, .112f, 0), P(.16f, .16f), .7f, Palette.Paper, FaceUp, cash);
+
+            Transform hamster = New(Threat.Animal, "somebody living in it", true);
+            b.Add(Capsule(.17f, .46f, 22), V(0, 0, -.04f), Palette.TeddyLight, FaceUp, .05f, parent: hamster).XRay(Organic, 2.6f);
+            b.Add(Capsule(.14f, .3f, 20), V(0, .03f, .2f), Palette.Teddy, FaceUp, .05f, parent: hamster).XRay(Organic, 2);
+            b.Add(Capsule(.1f, .21f, 16), V(0, -.06f, .24f), Palette.Paper, FaceUp, .05f, parent: hamster);
+            b.Add(Capsule(.022f, .05f, 10), V(0, .03f, .355f), Palette.SlipperPink, smoothness: .5f, parent: hamster);
+            foreach (int side in new[] { -1, 1 })
+            {
+                b.Add(Capsule(.05f, .11f, 12), V(side * .1f, .15f, .15f), Palette.SlipperPink, V(0, 0, side * -30), .1f, parent: hamster).XRay(Other, 3);
+                b.Add(Capsule(.026f, .055f, 10), V(side * .075f, .09f, .3f), Palette.Shadow, smoothness: .9f, parent: hamster).XRay(Other, 9);
+                b.Add(Capsule(.03f, .09f, 10), V(side * .09f, -.14f, .16f), Palette.SlipperPink, FaceUp, .2f, parent: hamster);
+                b.Add(Capsule(.035f, .11f, 10), V(side * .11f, -.14f, -.14f), Palette.SlipperPink, FaceUp, .2f, parent: hamster);
+            }
+            // A backbone, so that it is not mistaken for a potato.
+            for (int i = 0; i < 6; i++) b.Hidden(Capsule(.028f, .07f, 8), V(0, .07f, -.22f + i * .075f), parent: hamster).XRay(Other, 11);
+
+            Transform biscuit = New(Threat.None, "an emergency biscuit");
+            b.Add(RoundedBox(.5f, .07f, .36f, .03f), Vector3.zero, Palette.Crust, smoothness: .15f, parent: biscuit).XRay(Organic, 4);
+            for (int i = 0; i < 8; i++) b.Add(Cylinder(.016f, .01f, 8), V(-.165f + i % 4 * .11f, .037f, i / 4 * .15f - .075f), Palette.Wood, parent: biscuit);
+
+            SerializedObject data = New<Hideout>(b);
+            data.FindProperty("hatch").objectReferenceValue = hatch;
+            data.FindProperty("openTurn").vector3Value = openTurn;
+            data.FindProperty("openShift").vector3Value = openShift;
+            data.FindProperty("outside").vector3Value = outside;
+            data.FindProperty("sizeInside").floatValue = sizeInside;
+            data.FindProperty("sizeOutside").floatValue = sizeOutside;
+            data.FindProperty("opened").boundsValue = opened;
+            data.FindProperty("lining").boolValue = lining;
+            SerializedProperty list = data.FindProperty("contents");
+            list.arraySize = things.Count;
+            for (int i = 0; i < things.Count; i++)
+            {
+                SerializedProperty one = list.GetArrayElementAtIndex(i);
+                one.FindPropertyRelative("thing").objectReferenceValue = things[i].thing.gameObject;
+                one.FindPropertyRelative("kind").intValue = (int)things[i].kind;
+                one.FindPropertyRelative("name").stringValue = things[i].name;
+                one.FindPropertyRelative("alive").boolValue = things[i].alive;
+                things[i].thing.gameObject.SetActive(false);
+            }
+            return Done(b, data);
+        }
+
+        /// <summary>Coffee, or not.</summary>
+        public static PropBuilder Thermos(bool hollow)
+        {
+            var b = new PropBuilder(hollow ? "ThermosHollow" : "Thermos");
+            Vector3 middle = V(0, .36f, 0);
+            b.Add(Lathe(36, true, P(0, -1), P(.3f, -1), P(.35f, -.95f), P(.35f, .5f), P(.27f, .62f), P(.27f, .66f), P(0, .66f)), middle, Palette.ClubGreen, FaceUp, .55f, .3f).XRay(Metal, 1.1f);
+            b.Hidden(Lathe(30, true, P(0, -.93f), P(.29f, -.93f), P(.29f, .5f), P(0, .5f)), middle, FaceUp).XRay(Metal, -1.1f);
+            foreach (float z in new[] { -.93f, .46f }) b.Add(Cylinder(.358f, .07f, 36), middle + V(0, 0, z), Palette.Steel, FaceUp, .8f, .8f);
+            b.Text("STILL HOT\n(since March)", V(0, .715f, -.2f), P(.42f, .36f), 1, Palette.Paper, FaceUp);
+            Transform cup = b.Pivot("Cup", middle + V(0, 0, .82f));
+            b.Add(Lathe(32, true, P(0, -.2f), P(.3f, -.2f), P(.33f, -.15f), P(.3f, .2f), P(.26f, .24f), P(0, .24f)), Vector3.zero, Palette.Steel, FaceUp, .8f, .8f, parent: cup).XRay(Metal, 1);
+            if (hollow) return Hides(b, cup, V(0, 50, 0), V(.75f, .1f, .25f), V(0, .36f, -.2f), V(-.1f, .5f, 1.35f), .8f, 1.35f, new Bounds(V(.3f, .4f, .35f), V(2.2f, 1, 2.9f)));
+            b.Hidden(Lathe(30, true, P(0, -.92f), P(.28f, -.92f), P(.28f, .36f), P(0, .36f)), middle, FaceUp).XRay(Liquid, 2);
+            return Trick(b, TrinketKind.Click, cup, pushed: V(0, .1f, .35f));
+        }
+
+        /// <summary>A second bottom, a little too clean.</summary>
+        public static PropBuilder Lining()
+        {
+            var b = new PropBuilder("Lining");
+            b.Add(RoundedBox(4.4f, .04f, 2.7f, .015f, 1), V(0, .02f, 0), Palette.LuggageLining, smoothness: .05f).XRay(Other, .5f);
+            Transform sheet = b.Pivot("Sheet", V(0, .15f, 1.3f));
+            b.Add(RoundedBox(4.4f, .035f, 2.66f, .015f, 1), V(0, 0, -1.3f), Palette.LuggageLining, smoothness: .05f, parent: sheet).XRay(Other, .5f);
+            // The zip, and the pattern of something that wants to be overlooked.
+            b.Add(RoundedBox(4.2f, .02f, .05f, .008f, 1), V(0, .02f, -2.5f), Palette.Shadow, parent: sheet).XRay(Metal, 2.5f);
+            b.Add(RoundedBox(.08f, .03f, .24f, .01f, 1), V(1.9f, .035f, -2.42f), Palette.Steel, V(0, 30, 0), .8f, .8f, parent: sheet).XRay(Metal, 8);
+            for (int i = 0; i < 9; i++) b.Add(RoundedBox(.018f, .008f, 2.3f, .003f, 1), V(-2 + i * .5f, .019f, -1.25f), Palette.SodaRed, parent: sheet);
+            b.Text("NOTHING UNDER HERE", V(0, .024f, -1.3f), P(2, .3f), 2, Palette.SodaRed, FaceUp, sheet);
+            return Hides(b, sheet, V(-112, 0, 0), Vector3.zero, V(.9f, .1f, -.3f), V(0, .35f, -.2f), .55f, 2.2f, new Bounds(V(0, .5f, .4f), V(4.4f, 1.6f, 3.6f)), true);
+        }
+
+        /// <summary>Worn by people who have something on their mind.</summary>
+        public static PropBuilder Hat()
+        {
+            var b = new PropBuilder("Hat");
+            b.Add(Extrude(.05f, Ellipse(2.1f, 2.3f, 48)), V(0, .05f, 0), Palette.Shadow, smoothness: .1f).XRay(Other, 1.6f);
+            b.Add(Lathe(40, true, P(0, .06f), P(.72f, .06f), P(.68f, .12f), P(.68f, .2f), P(0, .2f)), Vector3.zero, Palette.BrickButton, smoothness: .3f);
+            Transform crown = b.Pivot("Crown", V(0, .1f, .62f));
+            b.Add(Lathe(40, true, P(0, 0), P(.69f, 0), P(.64f, .62f), P(.54f, .78f), P(.3f, .74f), P(0, .68f)), V(0, 0, -.62f), Palette.Shadow, smoothness: .1f, parent: crown).XRay(Other, .8f);
+            b.Add(Lathe(40, true, P(.6f, .02f), P(.7f, .02f), P(.685f, .2f), P(.6f, .2f)), V(0, 0, -.62f), Palette.BrickButton, smoothness: .3f, parent: crown);
+            return Hides(b, crown, V(-105, 0, 0), Vector3.zero, V(0, .35f, 0), V(0, .5f, -.1f), 1, 1.5f, new Bounds(V(0, .6f, .3f), V(2.3f, 1.6f, 3)));
+        }
+
+        private static PropBuilder Medical(PropBuilder b, bool liquid, TMPro.TMP_Text label, Transform cap, Vector3 capOff, Transform pills, Renderer[] first, Renderer[] second, Bounds opened)
+        {
+            SerializedObject data = New<MedicineBottle>(b);
+            data.FindProperty("liquid").boolValue = liquid;
+            data.FindProperty("label").objectReferenceValue = label;
+            data.FindProperty("cap").objectReferenceValue = cap;
+            data.FindProperty("capOff").vector3Value = capOff;
+            data.FindProperty("pills").objectReferenceValue = pills;
+            Fill(data.FindProperty("first"), first);
+            Fill(data.FindProperty("second"), second);
+            data.FindProperty("opened").boundsValue = opened;
+            return Done(b, data);
+        }
+
+        public static PropBuilder PillBottle()
+        {
+            var b = new PropBuilder("PillBottle");
+            const float radius = .36f;
+            Vector3 middle = V(0, radius, 0);
+            Vector2[] outline = { P(0, -.52f), P(radius - .04f, -.52f), P(radius, -.47f), P(radius, .36f), P(.28f, .44f), P(0, .44f) };
+            b.Add(Lathe(36, true, outline), middle, Palette.PillAmber, FaceUp, .8f).XRay(Other, 1.6f);
+            b.Hidden(Lathe(32, true, outline.Select(p => p * .9f).ToArray()), middle, FaceUp).XRay(Other, -1.6f);
+            b.Add(Lathe(36, true, P(.34f, -.43f), P(.367f, -.43f), P(.367f, .3f), P(.34f, .3f)), middle, Palette.Paper, FaceUp, .2f);
+            // A flat place to read on, because pharmacists are practical people.
+            b.Add(RoundedBox(.56f, .02f, .7f, .008f, 1), V(0, radius * 2 + .012f, -.065f), Palette.Paper, smoothness: .15f);
+            b.Add(RoundedBox(.56f, .022f, .07f, .008f, 1), V(0, radius * 2 + .013f, .25f), Palette.MetalLamp, smoothness: .15f);
+            TMPro.TMP_Text label = b.Text("Placebex", V(0, radius * 2 + .028f, -.1f), P(.52f, .56f), 1.1f, Palette.Shadow, FaceUp);
+            Transform cap = b.Pivot("Cap", middle + V(0, 0, .55f));
+            b.Add(Cylinder(.33f, .24f, 30), Vector3.zero, Palette.Paper, FaceUp, .4f, parent: cap).XRay(Other, 2);
+            for (int i = 0; i < 24; i++) b.Add(RoundedBox(.025f, .025f, .2f, .006f, 1), V(Mathf.Cos(i * Mathf.PI / 12) * .33f, Mathf.Sin(i * Mathf.PI / 12) * .33f, 0), Palette.Passenger, smoothness: .3f, parent: cap);
+            var random = new SeededRandom(5);
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = random.Range(0, 2 * Mathf.PI), out_ = .2f * Mathf.Sqrt(random.Value());
+                b.Hidden(Capsule(.055f, .19f, 10), middle + V(Mathf.Cos(angle) * out_, Mathf.Sin(angle) * out_ - .04f, random.Range(-.38f, .1f)), V(random.Range(0, 180), random.Range(0, 180), 0)).XRay(Organic, 9);
+            }
+            Transform pills = b.Pivot("Pills", V(.95f, .4f, -.1f));
+            var first = new List<Renderer>();
+            var second = new List<Renderer>();
+            for (int i = 0; i < 3; i++)
+            {
+                Transform pill = b.Pivot("Pill", V(.05f * (i % 2), 0, .36f - i * .36f), pills);
+                pill.localRotation = Quaternion.Euler(0, i * 47 % 30 - 15, 0);
+                first.Add(b.Add(Capsule(.13f, .36f, 18), V(-.09f, 0, 0), Palette.Paper, V(0, 0, 90), .8f, parent: pill).GetComponent<Renderer>());
+                second.Add(b.Add(Capsule(.137f, .36f, 18), V(.1f, 0, 0), Palette.Paper, V(0, 0, 90), .8f, parent: pill).GetComponent<Renderer>());
+            }
+            pills.gameObject.SetActive(false);
+            return Medical(b, false, label, cap, V(-.1f, .1f, .55f), pills, first.ToArray(), second.ToArray(), new Bounds(V(.45f, .36f, .15f), V(2, .9f, 1.75f)));
+        }
+
+        public static PropBuilder CoughSyrup()
+        {
+            var b = new PropBuilder("CoughSyrup");
+            b.Add(RoundedBox(.9f, .56f, 1.35f, .16f, 5), V(0, .28f, -.18f), Palette.Wood, smoothness: .9f).XRay(Other, 1);
+            b.Hidden(RoundedBox(.8f, .46f, 1.1f, .12f, 4), V(0, .28f, -.26f)).XRay(Liquid, 2.4f);
+            b.Add(Cylinder(.2f, .3f, 24), V(0, .28f, .6f), Palette.Wood, FaceUp, .9f).XRay(Other, 1);
+            b.Add(RoundedBox(.76f, .02f, .9f, .008f, 1), V(0, .566f, -.22f), Palette.Paper, smoothness: .15f);
+            b.Add(RoundedBox(.76f, .022f, .1f, .008f, 1), V(0, .567f, .2f), Palette.ClubGreen, smoothness: .15f);
+            TMPro.TMP_Text label = b.Text("Coughnomore", V(0, .582f, -.27f), P(.7f, .74f), 1.3f, Palette.Shadow, FaceUp);
+            Transform cap = b.Pivot("Cap", V(0, .28f, .8f));
+            b.Add(Cylinder(.24f, .26f, 26), Vector3.zero, Palette.Paper, FaceUp, .4f, parent: cap).XRay(Other, 2);
+            return Medical(b, true, label, cap, V(.5f, .1f, .1f), null, new Renderer[0], new Renderer[0], default);
+        }
+
+        public static PropBuilder DoctorsNote()
+        {
+            var b = new PropBuilder("DoctorsNote");
+            b.Add(RoundedBox(1.25f, .02f, 1.6f, .008f, 1), V(0, .012f, 0), Palette.Paper, smoothness: .05f).XRay(Organic, 1.4f);
+            b.Add(RoundedBox(1.25f, .022f, .1f, .008f, 1), V(0, .013f, .75f), Palette.ConsoleTeal, smoothness: .05f);
+            b.Text("DOCTOR'S NOTE", V(0, .026f, .58f), P(1.1f, .16f), 1.3f, Palette.StudioTeal, FaceUp);
+            TMPro.TMP_Text text = b.Text("Placebex", V(0, .026f, .08f), P(1.1f, .78f), 1.15f, Palette.Shadow, FaceUp);
+            b.Add(RoundedBox(.9f, .008f, .012f, .003f, 1), V(0, .024f, -.56f), Palette.MachineTrim);
+            TMPro.TMP_Text signature = b.Text("Dr. Payne", V(0, .026f, -.45f), P(.9f, .2f), 1.5f, Palette.RoyalBlue, V(90, -4, 0));
+            signature.fontStyle = TMPro.FontStyles.Italic;
+            SerializedObject data = New<DoctorsNote>(b);
+            data.FindProperty("text").objectReferenceValue = text;
+            data.FindProperty("signature").objectReferenceValue = signature;
+            return Done(b, data);
+        }
+    }
+}

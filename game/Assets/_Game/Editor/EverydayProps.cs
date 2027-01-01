@@ -95,9 +95,9 @@ namespace Wayc.EditorTools
             brand.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
         }
 
-        public static PropBuilder Sneakers()
+        public static PropBuilder Sneakers(bool hollow = false)
         {
-            var b = new PropBuilder("Sneakers");
+            var b = new PropBuilder(hollow ? "SneakersHeel" : "Sneakers");
             foreach (int side in new[] { -1, 1 })
             {
                 // Packed heel to toe, the way your mother taught you.
@@ -130,6 +130,14 @@ namespace Wayc.EditorTools
                 }
             }
             b.Dye(Palette.Denim);
+            if (hollow)
+            {
+                // The heel on the right foot turns around a screw that no shoe needs.
+                Transform heel = b.Pivot("Heel", V(.5f, .05f, 1.12f));
+                b.Add(RoundedBox(.84f, .24f, .62f, .1f), V(0, -.03f, -.3f), Palette.Passenger, smoothness: .2f, parent: heel).XRay(Other, 1.6f);
+                b.Add(Cylinder(.04f, .05f, 12), V(0, .1f, -.02f), Palette.Steel, smoothness: .8f, metallic: .9f, parent: heel).XRay(Metal, 9);
+                return Hides(b, heel, V(0, 82, 0), V(.1f, 0, .1f), V(.5f, .1f, .8f), V(0, .8f, 1.75f), .62f, 1.15f, new Bounds(V(0, .3f, .3f), V(2.8f, 1.4f, 4.1f)));
+            }
             return Shoes(b, Palette.DryHill);
         }
 

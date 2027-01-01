@@ -30,7 +30,7 @@ namespace Wayc.Game
         [SerializeField] private ItemDefinition[] contraband = Array.Empty<ItemDefinition>();
         [SerializeField, Range(0, 1)] private float contrabandChance = 0.5f;
 
-        public IEnumerable<ItemDefinition> AllItems => belongings.Select(b => b.item).Concat(contraband);
+        public IEnumerable<ItemDefinition> AllItems => belongings.Select(b => b.item).Concat(contraband).SelectMany(i => i.Paper != null ? new[] { i, i.Paper } : new[] { i });
 
         public Person CreatePerson(SeededRandom random) =>
             anyone ? Person.Random(random) : new Person(displayName, nationality, dateOfBirth, idPhrase, appearance, books);

@@ -45,13 +45,14 @@ namespace Wayc.Rules
         private const int Attempts = 48, TidyAttempts = 48;
         private const float MaxTilt = 14f;
 
-        public static PackedBag Pack(IEnumerable<ItemSpec> items, float width, float height, float depth, SeededRandom random)
+        /// <param name="important">What else goes in first, because the bag would mean something different without it.</param>
+        public static PackedBag Pack(IEnumerable<ItemSpec> items, float width, float height, float depth, SeededRandom random, ICollection<ItemSpec> important = null)
         {
             var placed = new List<Placement>();
             var leftOut = new List<ItemSpec>();
             // OrderBy is stable, so equal sizes keep their rolled order.
             // Contraband goes in first: a bag that rolled a problem must contain it.
-            foreach (ItemSpec item in items.OrderBy(i => i.Threat == Threat.None ? 1 : 0).ThenByDescending(i => i.Width * i.Depth))
+            foreach (ItemSpec item in items.OrderBy(i => i.Threat == Threat.None && (important == null || !important.Contains(i)) ? 1 : 0).ThenByDescending(i => i.Width * i.Depth))
             {
                 if (TryPlace(item, placed, width, height, depth, random, out Placement placement)) placed.Add(placement);
                 else leftOut.Add(item);

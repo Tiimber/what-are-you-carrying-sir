@@ -157,7 +157,7 @@ namespace Wayc.Game
 
         private static Color ColourOf(Stamp stamp) => stamp switch
         {
-            Stamp.Police => Palette.SodaRed, Stamp.Bin => Palette.ToyOrange, Stamp.Tray => Palette.MetalLamp, _ => Palette.LiquidLamp
+            Stamp.Police => Palette.SodaRed, Stamp.Bin => Palette.ToyOrange, Stamp.Tray => Palette.MetalLamp, Stamp.Check => Palette.BrickButton, _ => Palette.LiquidLamp
         };
 
         public void TakeBreak()

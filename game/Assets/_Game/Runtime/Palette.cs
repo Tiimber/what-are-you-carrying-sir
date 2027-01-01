@@ -37,6 +37,11 @@ namespace Wayc.Game
         public static Color BananaNeck => Hex(0xB9BE4A);
         public static Color BananaEdge => Hex(0xD8AE33);
         public static Color BananaBruise => Hex(0x5A3F22);
+        public static Color Pill(Wayc.Rules.PillColour colour) => colour switch
+        {
+            Wayc.Rules.PillColour.Red => SodaRed, Wayc.Rules.PillColour.Blue => RoyalBlue, Wayc.Rules.PillColour.Yellow => ConsoleYellow,
+            Wayc.Rules.PillColour.Green => ClubGreen, Wayc.Rules.PillColour.Pink => SlipperPink, _ => Paper
+        };
         public static Color BananaFlesh => Hex(0xFBEFC4);
         public static Color Crust => Hex(0xB98345);
         public static Color Ham => Hex(0xEE9C97);

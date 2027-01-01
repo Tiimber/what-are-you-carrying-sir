@@ -103,9 +103,9 @@ namespace Wayc.EditorTools
             return Wears(b, Effect.Kiss);
         }
 
-        public static PropBuilder TeddyBear()
+        public static PropBuilder TeddyBear(bool stuffed = false)
         {
-            var b = new PropBuilder("TeddyBear");
+            var b = new PropBuilder(stuffed ? "TeddyBearStuffed" : "TeddyBear");
             GameObject Ball(float radius, Vector3 at, Color colour, float stretch = 1) => b.Add(Capsule(radius, radius * 2 * stretch, 24), at, colour, FaceUp, .05f);
             Ball(.52f, V(0, .52f, -.25f), Palette.Teddy, 1.15f).XRay(Organic, .7f);
             Ball(.34f, V(0, .78f, -.25f), Palette.TeddyLight, 1.1f);
@@ -121,6 +121,14 @@ namespace Wayc.EditorTools
                 b.Add(Capsule(.22f, .8f), V(side * .34f, .42f, -.92f), Palette.Teddy, V(90, side * -18, 0), .05f).XRay(Organic, .7f);
             }
             b.Add(RoundedBox(.4f, .08f, .16f, .04f), V(0, .92f, .24f), Palette.ConsoleCoral, smoothness: .3f).XRay(Other, 2);
+            if (stuffed)
+            {
+                // A zip in the stomach. The bear has never mentioned it.
+                Transform flap = b.Pivot("Flap", V(-.34f, 1.02f, -.25f));
+                b.Add(Lathe(30, true, P(0, 0), P(.4f, 0), P(.36f, .08f), P(.25f, .15f), P(.12f, .185f), P(0, .195f)), V(.34f, -.06f, 0), Palette.TeddyLight, default, .05f, parent: flap);
+                for (int i = 0; i < 9; i++) b.Add(RoundedBox(.05f, .03f, .035f, .008f, 1), V(.34f, .145f - .0035f * (i - 4) * (i - 4), -.24f + i * .06f), Palette.Steel, smoothness: .8f, metallic: .8f, parent: flap).XRay(Metal, 5);
+                return Hides(b, flap, V(0, 0, 115), Vector3.zero, V(0, .5f, -.25f), V(1.35f, .9f, -.2f), .75f, 1.25f, new Bounds(V(.35f, .6f, 0), V(3.2f, 1.6f, 2.9f)));
+            }
             return Trick(b, TrinketKind.Squeeze);
         }
 

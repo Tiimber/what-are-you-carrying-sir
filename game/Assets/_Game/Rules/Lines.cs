@@ -152,6 +152,8 @@ namespace Wayc.Rules
             ["Headphones"] = new[] { "That's my own band. We've split up.", "It only knows one song.", "Louder. They can't hear it in the queue." },
             ["AlarmClock"] = new[] { "Five more minutes.", "It does that. It's never been right.", "Don't press snooze. It takes it personally." },
             ["TeddyBear"] = new[] { "He doesn't like that.", "Gently! He's older than you.", "That squeak is new." },
+            ["CoughSyrup"] = new[] { "Smell it. You won't cough again. Or smell.", "That's the good year." },
+            ["Thermos"] = new[] { "Careful, it whistles.", "That's my cup. Well, it was." },
             ["PillBottle"] = new[] { "Shaken, not stirred.", "Now they're all awake.", "I'd counted those." },
             ["BlisterPills"] = new[] { "There should be ten. There are never ten.", "Take one. You look like you need it.", "The missing one was for the taxi." },
             ["SnowGlobe"] = new[] { "It's snowing at gate 9B again.", "Now it's delayed.", "Careful, there are people in there. Small ones." },
@@ -178,6 +180,14 @@ namespace Wayc.Rules
             ["LaptopPanes"] = new[] { "It's from work. I had no say in it.", "Don't say yes to the paperclip.", "It's been updating since Easter.", "It gets warm. I use it for toast." },
             ["LaptopDummy"] = new[] { "It's only sleeping.", "The battery ran out. In 2011.", "It's heavy because of all the files.", "Please don't shake it. I mean, shake it, why would I care?" },
             ["PotPlant"] = new[] { "His name is Gerald.", "He needs a window seat.", "He's plastic. Please don't water him.", "We've been through a lot together." },
+            ["CoughSyrup"] = new[] { "I cough. Listen. No, wait. Now. No.", "It tastes of liquorice and regret.", "Two spoons. They never say how big the spoon is." },
+            ["DoctorsNote"] = new[] { "He writes like that. He's a doctor.", "It's all in there. I think. I can't read it either.", "That's the note. There's only the one." },
+            ["Thermos"] = new[] { "It's only coffee. It was hot in March.", "Would you like some? You look like you need it." },
+            ["ThermosHollow"] = new[] { "It's only coffee. Don't shake it.", "It's empty. Almost." },
+            ["SneakersHeel"] = new[] { "They're orthopaedic.", "One is heavier. So is that leg.", "Comfortable? Not at all." },
+            ["TeddyBearStuffed"] = new[] { "He has eaten too much.", "He's shy about his stomach.", "His name is Mr Carry-on. He packed the bag." },
+            ["Lining"] = new[] { "That's the bag. That's just more bag.", "I didn't know it came off. I did not know that.", "Nobody ever looks there. I mean, why would you?" },
+            ["Hat"] = new[] { "Under my hat? My head.", "I never take it off. Ask my wife.", "It's holding everything together." },
             ["PillBottle"] = new[] { "It's for my allergies.", "It's for my phobophobia.", "It's for my arithmophobia. I'm supposed to take 2 every 4 hours, but I take 3 1/2 every 5 hours instead.", "Just take a pill, and no being ill." },
             ["NailClippers"] = new[] { "My nails are way too long.", "I take care of myself.", "Careful. They clip." },
             ["SodaCan"] = new[] { "One needs to drink.", "Hydrate regularly.", "Thirsty?", "That's my favourite!" },
@@ -292,6 +302,30 @@ namespace Wayc.Rules
                     "The film on flight PU 404 is now the same film as in seat 23B, but with people coughing in it.",
                     "The premiere is cancelled. Everybody has seen it. The ending was not worth it."
                 },
+                Threat.Undocumented => new[]
+                {
+                    "Medicine without a valid note has been let through. Everybody on board feels slightly better, and nobody knows why.",
+                    "Would the doctor on flight PU 404 please stop answering questions. He is a dentist.",
+                    "The pharmacy by gate 3 has closed. It says it cannot compete with row 12."
+                },
+                Threat.Forged => new[]
+                {
+                    "Somebody has flown on somebody else's prescription. Somebody else is now looking for it.",
+                    "We remind you that \"Mum\" is not a recognised medical title.",
+                    "Everybody on flight PU 404 has the same rash. The note says that it was expected."
+                },
+                Threat.Cash => new[]
+                {
+                    "A large sum of money has left the country without saying goodbye.",
+                    "Would whoever is buying the airport please wait until we have asked the owner.",
+                    "The exchange office is closed. It has been exchanged."
+                },
+                Threat.Animal => new[]
+                {
+                    "An animal has been let through. It did not have a ticket, but it did have a seat.",
+                    "Passengers are asked not to feed the captain's headset. It is a hamster.",
+                    "There was one hamster on flight PU 404 this morning. There are now several."
+                },
                 _ => new[]
                 {
                     "Some substances were let through by mistake. Please be prepared for an additional check.",
@@ -320,6 +354,8 @@ namespace Wayc.Rules
             };
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));
             foreach (string[] lines in Surprised.Values) groups.Add((lines, Tone.Calm));
+            foreach (string[] lines in Hidden.Values) groups.Add((lines, Tone.Upset));
+            groups.Add((Empty, Tone.Calm));
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
             foreach (string airport in airports)
                 foreach (string line in Announcements) groups.Add((new[] { string.Format(line, airport) }, Tone.Loudspeaker));

@@ -11,8 +11,12 @@ namespace Wayc.Rules
         public bool ScannedAlone { get; internal set; }
         /// <summary>What is on it, for things with a screen. Null for everything else.</summary>
         public DiskFile Disk { get; internal set; }
-        /// <summary>What kind of thing it is, counting what is stored on it.</summary>
-        public Threat Threat => Disk != null && Disk.Everything.Any(f => f.IsPirated) ? Threat.Piracy : Spec.Threat;
+        /// <summary>What the label and the doctor's note say, where anybody cares. Null for everything else.</summary>
+        public Medicine Medicine { get; internal set; }
+        /// <summary>What has been hidden in it. Null when it is only what it looks like.</summary>
+        public Threat? Hidden { get; internal set; }
+        /// <summary>What kind of thing it is, counting what is stored on it, hidden in it and written about it.</summary>
+        public Threat Threat => Medicine != null ? Medicine.Threat : Hidden.HasValue ? Hidden.Value : Disk != null && Disk.Everything.Any(f => f.IsPirated) ? Threat.Piracy : Spec.Threat;
 
         internal InspectedItem(ItemSpec spec) => Spec = spec;
     }
@@ -59,6 +63,18 @@ namespace Wayc.Rules
         {
             Check(item);
             item.Disk = disk;
+        }
+
+        public void Prescribe(InspectedItem item, Medicine medicine)
+        {
+            Check(item);
+            if (Protocol.ChecksMedicine) item.Medicine = medicine;
+        }
+
+        public void Hide(InspectedItem item, Threat what)
+        {
+            Check(item);
+            item.Hidden = what;
         }
 
         public bool IsForbidden(InspectedItem item) => Protocol.For(item.Threat) != Verdict.Ok;

@@ -74,6 +74,10 @@ namespace Wayc.Rules
             new Lesson(Signal.Picked, null, "food", "food", new Prompt("Fruit. Or worse, a plant. Here it could end an entire ecosystem before lunch. Call the police.", Signal.Acknowledged, Spot.Police)),
             new Lesson(Signal.Picked, null, "laptop", "screens", new Prompt("You can look inside, too. Tap the laptop to open it, and tap again to turn it on.")),
             new Lesson(Signal.Picked, null, "Bapplephone", "phones", new Prompt("Tap the phone to turn it on. Be careful with what you press. Or don't.")),
+            new Lesson(Signal.Picked, null, "medicine", "medicine", new Prompt("Medicine. Compare the label with the passport and the doctor's note. Tap the bottle to see the pills."),
+                new Prompt("No note, or one that has expired: bin. A note that lies, or is signed by somebody's mum: police.")),
+            new Lesson(Signal.Picked, null, "DoctorsNote", "doctor's note", new Prompt("A doctor's note. There is a copy below the passport now, to compare with the medicine.")),
+            new Lesson(Signal.Picked, null, "hideout", "hideout", new Prompt("The X-ray showed something in there. Tap it. Heels, bears, hats and linings open, if you ask them.")),
             new Lesson(Signal.Picked, null, "HairDryer", "hair dryer", new Prompt("It looks like a pistol in the X-ray. It is a hair dryer. We have apologised to many people.")),
             new Lesson(Signal.Picked, null, "Lipstick", "lipstick", new Prompt("It looks like a bullet in the X-ray. That is why we open bags before we shout.")),
             new Lesson(Signal.Picked, null, "Toothpaste", "small liquid", new Prompt("75 millilitres. Under 100 is allowed. Read the label, they never lie."))

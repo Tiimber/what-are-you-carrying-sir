@@ -122,25 +122,6 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(reach * .66f, .05f, reach * 2, .015f, 1), middle, colour, smoothness: .4f);
         }
 
-        public static PropBuilder PillBottle()
-        {
-            var b = new PropBuilder("PillBottle");
-            Vector2[] outline = { P(0, -.42f), P(.22f, -.42f), P(.25f, -.38f), P(.25f, .24f), P(.18f, .3f), P(0, .3f) };
-            Vector3 middle = V(0, .28f, 0), lying = V(90, 0, 0);
-            b.Add(Lathe(28, false, outline), middle, Palette.PillAmber, lying, .8f).XRay(Other, 2);
-            b.Hidden(Lathe(28, false, outline.Select(p => p * .9f).ToArray()), middle, lying).XRay(Other, -2);
-            b.Add(Lathe(28, false, P(.24f, -.26f), P(.256f, -.26f), P(.256f, .14f), P(.24f, .14f)), middle, Palette.Paper, lying, .2f);
-            b.Add(Cylinder(.27f, .2f, 20), middle + V(0, 0, .4f), Palette.Paper, lying, .4f).XRay(Other, 2);
-            var random = new Wayc.Rules.SeededRandom(5);
-            for (int i = 0; i < 16; i++)
-            {
-                float angle = random.Range(0, 2 * Mathf.PI), radius = .14f * Mathf.Sqrt(random.Value());
-                b.Hidden(Capsule(.045f, .16f, 10), middle + V(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius - .02f, random.Range(-.3f, .1f)),
-                    V(random.Range(0, 180), random.Range(0, 180), 0)).XRay(Organic, 9);
-            }
-            return Trick(b, TrinketKind.Rattle);
-        }
-
         private static void Fill(UnityEditor.SerializedProperty list, params Object[] things)
         {
             list.arraySize = things.Length;

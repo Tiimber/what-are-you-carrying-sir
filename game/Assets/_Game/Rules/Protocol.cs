@@ -18,7 +18,7 @@ namespace Wayc.Rules
         }
     }
 
-    public enum Stamp { Ok, Tray, Bin, Police }
+    public enum Stamp { Ok, Tray, Bin, Police, Check }
 
     /// <summary>One line in the briefing before a mission.</summary>
     public readonly struct Notice
@@ -63,6 +63,9 @@ namespace Wayc.Rules
             return new Protocol(today.Concat(rules.Where(r => !gone.Contains(r.kind))), alone ?? LaptopsAlone);
         }
 
+        /// <summary>Whether anybody here reads doctors' notes.</summary>
+        public bool ChecksMedicine => For(Threat.Undocumented) != Verdict.Ok;
+
         public Verdict For(Threat kind)
         {
             foreach (Rule rule in rules) if (rule.kind == kind) return rule.verdict;
@@ -74,8 +77,9 @@ namespace Wayc.Rules
         {
             get
             {
-                foreach (Rule rule in rules)
-                    yield return new Notice(rule.title, rule.details, rule.verdict == Verdict.Police ? Stamp.Police : rule.verdict == Verdict.Bin ? Stamp.Bin : Stamp.Ok);
+                // A rule without a title belongs to the one that it came with, and is explained there.
+                foreach (Rule rule in rules.Where(r => !string.IsNullOrEmpty(r.title)))
+                    yield return new Notice(rule.title, rule.details, rule.kind == Threat.Forged ? Stamp.Check : rule.verdict == Verdict.Police ? Stamp.Police : rule.verdict == Verdict.Bin ? Stamp.Bin : Stamp.Ok);
                 if (LaptopsAlone)
                     yield return new Notice("Laptops", "Scanned alone. Pick it up, press Tray and run the belt until it comes back. A laptop hides whatever is under it.", Stamp.Tray);
             }

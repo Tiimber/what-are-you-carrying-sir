@@ -39,7 +39,8 @@ namespace Wayc.EditorTools
             ItemDefinition shirt = Item(ItemProps.Shirt(), "Shirt", V(2.1f, .36f, 2.6f));
             ItemDefinition slippers = Item(ItemProps.Slippers(), "Slippers", V(2.04f, .5f, 2.5f));
             ItemDefinition laptop = Item(ItemProps.Laptop(), "Bapple laptop", V(3.1f, .2f, 2.1f), tray: true);
-            ItemDefinition pills = Item(ItemProps.PillBottle(), "Pill bottle", V(.56f, .56f, .94f));
+            ItemDefinition pills = Item(ItemProps.PillBottle(), "Pill bottle"), syrup = Item(ItemProps.CoughSyrup(), "Cough mixture, 200 ml", default, Threat.Liquid), note = Item(ItemProps.DoctorsNote(), "Doctor's note");
+            foreach (ItemDefinition medicine in new[] { pills, syrup }) Set(medicine, ("paper", note));
             ItemDefinition clippers = Item(ItemProps.NailClippers(), "Nail clippers", V(.3f, .24f, .8f));
             ItemDefinition soda = Item(ItemProps.SodaCan(), "Can of soda", V(.68f, .68f, 1.26f), Threat.Liquid);
             ItemDefinition waterPistol = Item(ItemProps.WaterPistol(), "Water pistol", V(2f, .5f, 1.7f), Threat.Replica);
@@ -83,6 +84,11 @@ namespace Wayc.EditorTools
             // It says book on the outside, so that is what the label says too.
             ItemDefinition hollow = Item(ItemProps.HollowBook(), "Book", V(1.4f, .34f, 2.05f), Threat.Drugs);
 
+            // They look like what they look like, apart from what the machine says.
+            ItemDefinition heels = Item(ItemProps.Sneakers(true), "Trainers"), stuffed = Item(ItemProps.TeddyBear(true), "Teddy bear"), lining = Item(ItemProps.Lining(), "The bottom of the bag");
+            ItemDefinition thermos = Item(ItemProps.Thermos(false), "Thermos flask", default, Threat.Liquid), notCoffee = Item(ItemProps.Thermos(true), "Thermos flask"), hat = Item(ItemProps.Hat(), "Hat");
+            Set(hat, ("hat", true));
+
             // What nearly everybody brings, and then the few things that make somebody's bag their own.
             var normal = new[]
             {
@@ -105,6 +111,7 @@ namespace Wayc.EditorTools
                 (headphones, .8f, 1), (camera, .4f, 1), (bapplephone, .8f, 1), (slamsmug, .5f, 1), (soda, .3f, 1), (chocolate, .3f, 1), (cube, .5f, 1), (clock, .3f, 1)
             };
             var trouble = new[] { waterPistol, knife, pistol, hollow };
+            var sneaky = new[] { knife, hollow, heels, stuffed, notCoffee, lining, heels, stuffed, notCoffee, lining };
             PassengerDefinition anyone = Passenger("Anyone", usual, trouble, .6f);
             PassengerDefinition lars = Passenger("Lars Wide Mark", reader, trouble, .5f, "Norrlänning", "1980-12-31", "Modorööööv!", People.Lars,
                 new Book("ScrumBut - By the Book", "Mister Rob Bean"), new Book("Lé biblis", "Gott ze Almightie"));
@@ -122,11 +129,14 @@ namespace Wayc.EditorTools
             var films = new Rule(Threat.Piracy, Verdict.Police, "Pirated films", "Discs with handwriting, leaked scripts and downloads. Open the laptop, turn it on and look in the folders. Nobody names a home video Like.This.CAM.avi.");
             var props = new Rule(Threat.Replica, Verdict.Ok, "Toy weapons", "Those are props. Leave them alone. Last time, forty people had to wait for a rubber duck.");
             var fakes = new Rule(Threat.Dummy, Verdict.Police, "Computers that are not", "If it does not turn on, and the X-ray shows things that no computer needs, call the police. An empty battery is only sad: it still shows a sign.");
-            var fruits = new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Chocolate and crisps are fine, as nothing in them has ever been alive.");
+            var fruits = new Rule(Threat.Food, Verdict.Police, "Fruit, plants and lunch", "Bananas, sandwiches and anything with roots. One pip could end an entire ecosystem. Hamsters count as fruit. Chocolate and crisps are fine, as nothing in them has ever been alive.");
+            var animals = new Rule(Threat.Animal, Verdict.Police, null, null);
+            var papers = new Rule(Threat.Forged, Verdict.Police, "Medicine", "Compare the bottle with the doctor's note and the passport. No note, or one that has expired: bin. Wrong name, wrong colours, far too many pills, or signed by somebody's mum: police. Painkillers in a blister pack need nothing.");
+            var noPapers = new Rule(Threat.Undocumented, Verdict.Bin, null, null);
             AirportDefinition malmo = Airport("MalmoPuruts", "Malmö Puruts Airport", "MMP", 55.5f, 13.4f, "Scan-o-Matic 1", Palette.Sign, Palette.Machine, Halls.Malmo, weapons, powders, toys, drinks, downloads);
             AirportDefinition losAngeless = Airport("LosAngeless", "Los Angeless International", "LAG", 33.9f, -118.4f, "Scan-o-Rama 4K", Palette.StudioTeal, Palette.StudioWall, a => Halls.LosAngeless(a, figure), films, weapons, powders, props, drinks);
             AirportDefinition london = Airport("LondonHeathrough", "London Heathrough", "LQQ", 51.5f, -.5f, "Royal Scanner", Palette.RoyalBlue, Palette.BrickGrey, Halls.London, fakes, weapons, powders, toys, drinks);
-            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", -33.9f, 151.2f, "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, weapons, powders, toys, drinks);
+            AirportDefinition sydknee = Airport("Sydknee", "Sydknee Kingsford Myth", "SYK", -33.9f, 151.2f, "X-Roo 2000", Palette.Umbrella, Palette.Eucalyptus, Halls.Sydknee, fruits, animals, weapons, powders, toys, drinks);
 
             (ItemDefinition, float, int)[] Exactly(params ItemDefinition[] items) => items.Select(i => (i, 1f, 1)).ToArray();
             var nothing = new ItemDefinition[0];
@@ -149,7 +159,8 @@ namespace Wayc.EditorTools
             MissionDefinition turnItOn = Mission("Please turn it on", london, "We have received information. It was mostly about the weather, but also about computers.\n\nTap a line to read more about it.",
                 0, false, new[] { commuter, commuter, javier, commuter, commuter, lars, commuter }, .2f, .25f);
 
-            PassengerDefinition backpacker = Passenger("Backpacker", usual.Where(u => u.Item1 != banana && u.Item1 != sandwich && u.Item1 != cheese).Concat(new[] { (banana, .3f, 1), (sandwich, .22f, 1), (plant, .22f, 1) }).ToArray(), trouble, .25f);
+            PassengerDefinition patient = Passenger("Patient", usual.Where(u => u.Item1 != pills && u.Item1 != laptop).Concat(new[] { (pills, .75f, 1), (syrup, .5f, 1), (laptop, .35f, 1), (tissues, .8f, 1), (thermos, .2f, 1) }).ToArray(), new[] { knife, hollow }, .15f);
+            PassengerDefinition backpacker = Passenger("Backpacker", usual.Where(u => u.Item1 != banana && u.Item1 != sandwich && u.Item1 != cheese).Concat(new[] { (banana, .3f, 1), (sandwich, .22f, 1), (plant, .22f, 1), (thermos, .15f, 1) }).ToArray(), sneaky, .5f);
             MissionDefinition fruit = Mission("No fruit, mate", sydknee, "Everything here can kill you, except fruit. Fruit can kill everything else.\n\nTap a line to read more about it.",
                 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 
@@ -165,6 +176,8 @@ namespace Wayc.EditorTools
                 new[] { extra, extra, cam, extra, rob }, .45f, 0, new[] { toys });
             MissionDefinition tea = Day("Tea time", london, "There has been an incident with a lukewarm cup. Liquids are now a human right.",
                 new[] { commuter, commuter, javier, commuter, commuter, lars }, .2f, .25f, new[] { new Rule(Threat.Liquid, Verdict.Ok, "Drinks", "It could be tea. If it is not tea, it could become tea. Leave it alone and look apologetic.") });
+            MissionDefinition sick = Day("Flu season", london, "Everybody is ill, and everybody has a note. Some of the notes are even from a doctor.",
+                new[] { patient, patient, commuter, patient, patient, lars }, .2f, .1f, new[] { papers, noPapers }, new[] { Threat.Replica });
             MissionDefinition festival = Day("Film festival", sydknee, "The fruit still comes first. But the studios have opened an office here, next to the snakes.",
                 new[] { backpacker, cam, backpacker, extra, backpacker, rob }, .45f, .1f, new[] { films }, new[] { Threat.Replica });
 
@@ -173,7 +186,7 @@ namespace Wayc.EditorTools
             {
                 (malmo, "You start where everybody starts.", ordinary, new[] { first, queue, thirsty }),
                 (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, new[] { hollywood, awards }),
-                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, new[] { turnItOn, tea }),
+                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, new[] { turnItOn, tea, sick }),
                 (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, new[] { fruit, festival })
             };
             WriteStory(story, journey);

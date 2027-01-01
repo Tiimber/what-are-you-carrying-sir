@@ -48,6 +48,18 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void WhatIsImportantIsNeverLeftOut()
+        {
+            for (int seed = 0; seed < 200; seed++)
+            {
+                var random = new SeededRandom(seed);
+                PackedBag bag = BagPacker.Pack(Enumerable.Repeat(Shirt, 12).Append(Pills), Width, Height, Depth, random, new[] { Pills });
+                Assert.That(bag.LeftOut, Is.Not.Empty);
+                Assert.That(bag.Placements.Any(p => p.Item == Pills), $"seed {seed}");
+            }
+        }
+
+        [Test]
         public void ItemsStayInsideAndNeverOverlap()
         {
             for (int seed = 0; seed < 300; seed++)

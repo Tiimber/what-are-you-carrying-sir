@@ -209,7 +209,8 @@ namespace Wayc.Game
             mood = new Mood(random.Range(-.1f, .4f));
             belt.Restart();
             bag = Instantiate(bagPrefab, belt.Load);
-            inspection = bag.Pack(definition, mission, random, new BookPile(person.Books, kioskBooks, random));
+            inspection = bag.Pack(definition, mission, random, new BookPile(person.Books, kioskBooks, random), person.Name);
+            hud.ForgetNotes();
             machine.Expect(count - 1, bag.GetComponentsInChildren<BagItem>(), mission.AllItems.Select(i => i.DisplayName).Distinct().ToList(), random);
             bodyScanned = false;
             posture = Machine.Postures[random.Index(Machine.Postures.Length)];
@@ -297,6 +298,13 @@ namespace Wayc.Game
             bool wasOn = gadget.IsOn;
             gadget.Use(sounds);
             handling.Fit();
+            if (gadget is Hideout hideout)
+            {
+                if (!gadget.IsOn) return;
+                hud.ShowItem($"{item.Definition.DisplayName}, with {hideout.Inside?.name ?? "nothing in it"}");
+                Say(Lines.Found(hideout.Inside?.kind));
+                return;
+            }
             if (gadget.Surprise != null && !gadget.Surprise.Happened && item.Quirks.Surprising)
             {
                 gadget.Surprise.Appear();
@@ -363,6 +371,7 @@ namespace Wayc.Game
             turned = 0;
             sounds.Click();
             mood.Picked(inspection.IsForbidden(item.Inspected));
+            if (item.Note != null) hud.PinNote(item.Note.Medicine);
             hud.ShowItem(item.Cover != null ? $"\"{item.Cover.Book.title}\" by {item.Cover.Book.author}" : item.Definition.DisplayName);
         }
 
@@ -526,7 +535,14 @@ namespace Wayc.Game
         {
             ItemSpec item = consequence.Mistake.Item;
             string name = mission.AllItems.First(i => i.Spec == item).DisplayName;
-            if (consequence.Mistake.Threat != item.Threat) name += ", or rather what was on it";
+            if (consequence.Mistake.Threat != item.Threat) name += consequence.Mistake.Threat switch
+            {
+                Threat.Piracy => ", or rather what was on it",
+                Threat.Undocumented => ", without a valid note",
+                Threat.Forged => ", with a note that was wrong",
+                Threat.None => "",
+                _ => ", or rather what was in it"
+            };
             if (consequence.IsAnnounced)
             {
                 hud.Announce(Lines.Announcement(consequence.Mistake.Threat, consequence.Severity));
@@ -590,7 +606,7 @@ namespace Wayc.Game
 
         private void LateUpdate()
         {
-            if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view, handling.Held != null && (handling.Held.Device != null || handling.Held.Gadget is { } gadget && (gadget.Spread.HasValue || gadget.Surprise != null && gadget.Surprise.isActiveAndEnabled)));
+            if (figure != null) hud.PointBubbleAt(figure.HeadPosition + new Vector3(0, -.7f, 0), 1.8f, view, handling.Held != null && (handling.Held.Device != null || handling.Held.Note != null || handling.Held.Gadget is { } gadget && (gadget.Spread.HasValue || gadget.Surprise != null && gadget.Surprise.isActiveAndEnabled)));
         }
 
         private void PointAt(Prompt prompt)

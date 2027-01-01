@@ -12,6 +12,10 @@ namespace Wayc.Game
         [Tooltip("What kind of thing it is. The mission decides what to do with that kind.")]
         [SerializeField] private Threat threat;
         [SerializeField] private bool requiresTray;
+        [Tooltip("Sits on a head rather than in a bag, where people are scanned as well.")]
+        [SerializeField] private bool hat;
+        [Tooltip("Packed together with it, if its owner has one. A doctor's note, for medicine.")]
+        [SerializeField] private ItemDefinition paper;
         [Tooltip("The origin is the middle of the item's underside.")]
         [SerializeField] private GameObject prefab;
         private ItemSpec spec;
@@ -19,7 +23,8 @@ namespace Wayc.Game
         public string DisplayName => displayName;
         public GameObject Prefab => prefab;
         public Vector3 Size => size;
-        public ItemSpec Spec => spec ??= new ItemSpec(name, size.x, size.y, size.z, threat, requiresTray);
+        public ItemDefinition Paper => paper;
+        public ItemSpec Spec => spec ??= new ItemSpec(name, size.x, size.y, size.z, threat, requiresTray, hat);
 
         private void OnValidate() => spec = null;
     }

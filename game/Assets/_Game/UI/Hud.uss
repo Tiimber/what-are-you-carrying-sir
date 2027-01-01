@@ -149,6 +149,14 @@
 .print { width: 160px; height: 102px; margin: 0 0 6px 0; padding: 0; border-width: 5px; border-bottom-width: 14px; border-radius: 3px; border-color: rgb(251, 250, 245); background-color: rgb(251, 250, 245); -unity-background-scale-mode: stretch-to-fill; transform-origin: left center; transition-duration: 0.18s; transition-property: scale, translate; }
 .print.large { scale: 5 5; }
 
+/* Doctors' notes are pinned there first, and push the prints aside. */
+.notes { position: absolute; left: 20px; top: 458px; width: 330px; display: none; }
+.at-bag .notes { display: flex; }
+.note { background-color: rgb(251, 250, 245); border-radius: 4px; border-top-width: 6px; border-color: rgb(46, 143, 140); padding: 8px 14px 10px 14px; margin-bottom: 8px; }
+.note-title { font-size: 14px; color: rgb(46, 143, 140); }
+.note-text { font-size: 18px; white-space: normal; }
+.noted .prints { left: 362px; }
+
 .body-scan { position: absolute; left: 20px; top: 240px; align-items: center; padding: 10px 14px; width: 190px; }
 .posture { font-size: 15px; white-space: normal; -unity-text-align: middle-center; margin-top: 4px; }
 .reading .body-scan, .at-bag .body-scan { display: none; }

@@ -81,6 +81,11 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
   passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
   `MachineFault` lasts a whole mission and is told about in its briefing.
+- `Medicine` decides what the label and the doctor's note say. It is only checked where the protocol has a
+  rule about `Threat.Undocumented`. A note that is picked up is pinned below the passport.
+- A `Hideout` is an item that opens and has something in it: heels, bears, thermos flasks, hats and the lining
+  of the bag. What is in it decides the verdict. Things people carry in all innocence look the same.
+- A rule without a title is not shown on the TV, and belongs to a rule that mentions it.
 - The TV has room for six rules, so a mission may not have more. `ContentBuilder` checks it.
 - Things that do something in your hand are a `Device` (with a screen) or a `Gadget` (without): `Trinket`
   for small movements, `Garment` for what is folded, `Pages`, `Stages` (eaten step by step), `Squirter`,

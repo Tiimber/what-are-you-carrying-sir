@@ -15,7 +15,7 @@ namespace Wayc.Game
         private VisualElement root, controls, hint, verdicts, bubble, announcement, report, forward, backward, passport, reportLines;
         private Label points, passengers, itemName, bubbleText, announcementText, promptText, reportTitle, reportPoints;
         private Button open, understood, printButton, sideView;
-        private VisualElement prints, bodyScan;
+        private VisualElement prints, bodyScan, notes;
         private BodyPicture body;
         private PointerArrow arrow;
         private float bubbleUntil, messageUntil, shownPoints;
@@ -51,6 +51,7 @@ namespace Wayc.Game
             sideView = root.Q<Button>("sideView");
             prints = root.Q("prints");
             bodyScan = root.Q("bodyScan");
+            notes = root.Q("notes");
             body = root.Q<BodyPicture>("body");
             printButton.clicked += () => PrintPressed?.Invoke();
             sideView.clicked += () => SideViewPressed?.Invoke();
@@ -189,6 +190,30 @@ namespace Wayc.Game
             }
         }
 
+        /// <summary>A copy of a doctor's note, to look at while you hold something else.</summary>
+        public void PinNote(Medicine medicine)
+        {
+            string about = medicine.NoteText + "\nSigned: " + medicine.Doctor;
+            foreach (VisualElement other in notes.Children()) if (Equals(other.userData, medicine)) return;
+            var paper = new VisualElement { userData = medicine, pickingMode = PickingMode.Ignore };
+            paper.AddToClassList("note");
+            var title = new Label("DOCTOR'S NOTE") { pickingMode = PickingMode.Ignore };
+            title.AddToClassList("note-title");
+            title.AddToClassList("heavy");
+            paper.Add(title);
+            var text = new Label(about) { pickingMode = PickingMode.Ignore };
+            text.AddToClassList("note-text");
+            paper.Add(text);
+            notes.Add(paper);
+            root.AddToClassList("noted");
+        }
+
+        public void ForgetNotes()
+        {
+            notes.Clear();
+            root.RemoveFromClassList("noted");
+        }
+
         /// <summary>Null hides it.</summary>
         public void ShowBody(IEnumerable<BodyPicture.Spot> spots, string posture)
         {
@@ -214,6 +239,7 @@ namespace Wayc.Game
             ShowPassport(null, null);
             ShowPrints(Array.Empty<RenderTexture>());
             ShowBody(null, null);
+            ForgetNotes();
             ShowItem(null);
             ShowReport(null, null, 0, null);
             ShowPrompt(null);

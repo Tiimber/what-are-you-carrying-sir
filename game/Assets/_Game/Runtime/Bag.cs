@@ -9,6 +9,7 @@ namespace Wayc.Game
     public sealed class Bag : MonoBehaviour
     {
         private const int LidColumns = 5, MostInPockets = 3;
+        private const float EmptyHideouts = .15f;
 
         [Tooltip("The origin is the middle of the floor inside the bag.")]
         [SerializeField] private Transform interior;
@@ -35,19 +36,32 @@ namespace Wayc.Game
         public IReadOnlyList<(BagItem item, BodyPlace place)> Pocketed => pocketed;
         private readonly List<(BagItem, BodyPlace)> pocketed = new List<(BagItem, BodyPlace)>();
 
-        public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books)
+        public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books, string owner)
         {
             List<ItemSpec> belongings = passenger.CreatePackingList().Roll(random).ToList();
+            Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
+            var prescriptions = new List<(ItemSpec item, Medicine medicine)>();
+            foreach (ItemSpec item in belongings.ToList())
+            {
+                if (!definitions[item].Prefab.TryGetComponent(out MedicineBottle bottle)) continue;
+                var medicine = new Medicine(random, owner, bottle.IsLiquid, mission.Protocol.ChecksMedicine);
+                prescriptions.Add((item, medicine));
+                if (medicine.HasNote) belongings.Add(definitions[item].Paper.Spec);
+            }
+            // A false bottom is under everything else, so the rest lies a little higher.
+            ItemSpec lining = belongings.Find(i => definitions[i].Prefab.TryGetComponent(out Hideout h) && h.IsLining);
+            belongings.RemoveAll(i => i == lining);
+            float floor = lining?.Height ?? 0;
             var pockets = Machine.Can(mission.Airport.MachineLevel, MachineFeature.BodyScanner) ? Pockets.Fill(belongings, MostInPockets, random) : new List<(ItemSpec item, BodyPlace place)>();
             PackedBag packed = BagPacker.Pack(belongings,
-                interiorSize.x, interiorSize.y, interiorSize.z, random);
-            var inspection = new Inspection(packed.Placements.Select(p => p.Item).Concat(pockets.Select(p => p.item)), mission.Protocol);
-            Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
+                interiorSize.x, interiorSize.y - floor, interiorSize.z, random,
+                belongings.Where(i => definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _)).ToList());
+            var inspection = new Inspection(packed.Placements.Select(p => p.Item).Concat(pockets.Select(p => p.item)).Concat(lining != null ? new[] { lining } : new ItemSpec[0]), mission.Protocol);
             for (int i = 0; i < packed.Placements.Count; i++)
             {
                 Placement p = packed.Placements[i];
                 GameObject thing = Instantiate(definitions[p.Item].Prefab, interior);
-                thing.transform.SetLocalPositionAndRotation(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0, p.YawDegrees, 0));
+                thing.transform.SetLocalPositionAndRotation(new Vector3(p.X, p.Y + floor, p.Z), Quaternion.Euler(0, p.YawDegrees, 0));
                 if (thing.TryGetComponent(out BookCover cover)) cover.Print(books.Take());
                 if (thing.TryGetComponent(out Dyed cloth)) cloth.Dye(Palette.Fabrics[random.Index(Palette.Fabrics.Length)]);
                 var item = thing.AddComponent<BagItem>();
@@ -68,13 +82,47 @@ namespace Wayc.Game
                 thing.SetActive(false);
                 pocketed.Add((item, pockets[i].place));
             }
-            foreach (BagItem item in items.Concat(pocketed.Select(p => p.Item1)))
+            if (lining != null)
             {
+                var item = Instantiate(definitions[lining].Prefab, interior).AddComponent<BagItem>();
+                item.Initialise(inspection.Items[inspection.Items.Count - 1], definitions[lining]);
+                item.Touchable = false;
+                items.Add(item);
+            }
+            List<BagItem> everything = items.Concat(pocketed.Select(p => p.Item1)).ToList();
+            Prescribe(everything, prescriptions, inspection);
+            foreach (BagItem item in everything)
+            {
+                if (item.Gadget is Hideout hideout)
+                {
+                    int what = random.Chance(EmptyHideouts) ? -1 : random.Index(hideout.Choices);
+                    hideout.Hide(what);
+                    inspection.Hide(item.Inspected, hideout.Inside?.kind ?? Threat.None);
+                }
                 var garment = item.Gadget as Garment;
                 item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0);
                 if (garment != null) garment.Show(item.Quirks.Flaw);
             }
             return inspection;
+        }
+
+        /// <summary>Prints the labels and the notes, which belong together in the order they were packed.</summary>
+        private static void Prescribe(List<BagItem> everything, List<(ItemSpec item, Medicine medicine)> prescriptions, Inspection inspection)
+        {
+            var notes = new Queue<BagItem>(everything.Where(i => i.Note != null));
+            foreach (BagItem item in everything.Where(i => i.Gadget is MedicineBottle))
+            {
+                int which = prescriptions.FindIndex(p => p.item == item.Inspected.Spec);
+                Medicine medicine = prescriptions[which].medicine;
+                prescriptions.RemoveAt(which);
+                // There was no room for the note, and that is no excuse.
+                if (medicine.HasNote && notes.Count > 0) notes.Dequeue().Note.Print(medicine);
+                else if (medicine.HasNote) medicine.LoseNote();
+                ((MedicineBottle)item.Gadget).Print(medicine);
+                inspection.Prescribe(item.Inspected, medicine);
+            }
+            // Medicine that did not fit in the bag has left its note behind.
+            foreach ((BagItem note, Medicine medicine) in notes.Zip(prescriptions.Select(p => p.medicine).Where(m => m.HasNote), (n, m) => (n, m))) note.Note.Print(medicine);
         }
 
         public void SetOpen(bool open)
