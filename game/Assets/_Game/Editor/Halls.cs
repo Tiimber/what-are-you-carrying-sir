@@ -12,12 +12,13 @@ namespace Wayc.EditorTools
     /// The rooms, one for each airport. They differ in colours, signs, where the window and the TV are and where the
     /// officer stands, and each has something going on outside that nobody at the airport comments on.
     /// </summary>
-    internal static class Halls
+    internal static partial class Halls
     {
         private const float WallFront = 12.7f, Horizon = 95, Ground = -1.8f;
         private static readonly Vector3 FaceViewer = new Vector3(-90, 0, 0);
 
         private static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+        private static Vector3 V(float all) => Vector3.one * all;
         private static Vector2 P(float x, float y) => new Vector2(x, y);
 
         private sealed class Room

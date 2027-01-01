@@ -30,9 +30,9 @@ namespace Wayc.EditorTools
         /// <summary>Something only the machine can see, such as the inside of a laptop.</summary>
         public GameObject Hidden(Mesh mesh, Vector3 position, Vector3 euler = default, Transform parent = null)
         {
-            mesh.name = $"{Root.name} {meshes.Count}";
-            meshes.Add(mesh);
-            var part = new GameObject($"Part {meshes.Count}");
+            // Shapes that are shared already belong to a file of their own.
+            if (!AssetDatabase.Contains(mesh)) Keep(mesh);
+            var part = new GameObject("Part");
             part.transform.SetParent(parent != null ? parent : Root.transform, false);
             part.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(euler));
             part.AddComponent<MeshFilter>().sharedMesh = mesh;

@@ -28,6 +28,20 @@ namespace Wayc.EditorTools
 
         private static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
+        /// <summary>Only this airport gets a new hall, and the items are left as they are. Null builds everything.</summary>
+        private static string[] only;
+
+        /// <summary>Much faster, for work on the airports. Without names it makes the halls that do not exist yet.</summary>
+        [MenuItem("Wayc/Build New Airports")]
+        public static void BuildNewAirports() => BuildAirports();
+
+        public static void BuildAirports(params string[] files)
+        {
+            only = files;
+            try { Build(); }
+            finally { only = null; }
+        }
+
         [MenuItem("Wayc/Rebuild Placeholder Content")]
         public static void Build()
         {
@@ -181,6 +195,15 @@ namespace Wayc.EditorTools
             MissionDefinition festival = Day("Film festival", sydknee, "The fruit still comes first. But the studios have opened an office here, next to the snakes.",
                 new[] { backpacker, cam, backpacker, extra, backpacker, rob }, .45f, .1f, new[] { films }, new[] { Threat.Replica });
 
+            PassengerDefinition traveller = Passenger("Traveller", usual.Concat(new[] { (syrup, .1f, 1), (thermos, .1f, 1), (hat, .15f, 1), (copy, .05f, 1), (film, .05f, 1), (dummy, .06f, 1), (plant, .05f, 1) }).ToArray(), trouble.Concat(sneaky).ToArray(), .45f);
+            PassengerDefinition shady = Passenger("Shady", normal.Concat(new[] { (hat, .5f, 1), (sunglasses, .7f, 1), (thermos, .25f, 1), (teddy, .25f, 1), (laptop, .3f, 1), (dummy, .15f, 1), (bapplephone, .4f, 1), (pills, .25f, 1) }).ToArray(), sneaky, .85f);
+            PassengerDefinition collector = Passenger("Collector", usual.Concat(new[] { (waterPistol, .3f, 1), (globe, .5f, 1), (film, .35f, 1), (copy, .3f, 1), (script, .2f, 1), (cheese, .4f, 1), (plant, .25f, 1) }).ToArray(), sneaky, .3f);
+            var cast = new Cast
+            {
+                Anyone = anyone, Lars = lars, Rob = rob, Javier = javier, Extra = extra, Cam = cam, Commuter = commuter, Patient = patient, Backpacker = backpacker, Traveller = traveller, Shady = shady, Collector = collector, Norma = norma,
+                Weapons = weapons, Toys = toys, Drinks = drinks, Powders = powders, Downloads = downloads, Films = films, Props = props, Fakes = fakes, Fruits = fruits, Animals = animals, Papers = papers, NoPapers = noPapers
+            };
+
             var story = LoadOrCreate<StoryDefinition>($"{Root}/Content/Story.asset");
             var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition[] days)[]
             {
@@ -189,9 +212,10 @@ namespace Wayc.EditorTools
                 (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, new[] { turnItOn, tea, sick }),
                 (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, new[] { fruit, festival })
             };
-            WriteStory(story, journey);
+            WriteStory(story, journey.Concat(Onwards(cast)).ToArray());
 
-            BuildScene(malmo, figure, story, tutorial);
+            if (only == null) BuildScene(malmo, figure, story, tutorial);
+            else EditorSceneManager.OpenScene(ScenePath);
             AssetDatabase.SaveAssets();
         }
 
@@ -199,6 +223,11 @@ namespace Wayc.EditorTools
             Threat threat = Threat.None, bool tray = false)
         {
             string name = prop.Root.name;
+            if (only != null && AssetDatabase.LoadAssetAtPath<ItemDefinition>($"{ItemFolder}/{name}.asset") is { } made)
+            {
+                Object.DestroyImmediate(prop.Root);
+                return made;
+            }
             if (size == default) size = SizeOf(prop.Root);
             GameObject prefab = prop.Save(PrefabFolder + "/Items");
             var item = LoadOrCreate<ItemDefinition>($"{ItemFolder}/{name}.asset");
@@ -229,7 +258,7 @@ namespace Wayc.EditorTools
         {
             var airport = LoadOrCreate<AirportDefinition>($"{Root}/Content/Airports/{file}.asset");
             Set(airport, ("displayName", displayName), ("code", code), ("latitude", latitude), ("longitude", longitude), ("machineName", machineName), ("accent", accent), ("machineColour", machine));
-            Set(airport, ("hall", hall(airport).GetComponent<Hall>()));
+            if (only == null || airport.Hall == null || only.Contains(file)) Set(airport, ("hall", hall(airport).GetComponent<Hall>()));
             var data = new SerializedObject(airport);
             Fill(data.FindProperty("rules"), rules);
             data.ApplyModifiedPropertiesWithoutUndo();
