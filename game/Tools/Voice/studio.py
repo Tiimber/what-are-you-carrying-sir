@@ -14,6 +14,8 @@ import itertools
 import json
 import os
 import queue
+import subprocess
+import sys
 import threading
 import traceback
 import webbrowser
@@ -31,7 +33,9 @@ SCRIPT = HERE / "script.json"
 PRIVATE = Path(os.environ.get("WAYC_VOICE_PRIVATE", HERE / "private"))
 CLIPS = Path(os.environ.get("WAYC_VOICE_CLIPS", HERE.parents[1] / "Assets/_Game/Resources/Voices"))
 STATE = PRIVATE / "state.json"
+QUEUE = PRIVATE / "queue.json"      # what was still to be made, to go on with after a stop or a crash
 PORT = 8770
+MOST_MEMORY = 15    # gigabytes: when the process that speaks has grown past it, a new one takes over
 EFFECTS = 3         # raise it when an effect in speech.py changes: all clips are then shifted again
 
 # How lively the model speaks (0.25 calm to 1 wild), how to act it, and something to read that brings out the tone.
@@ -110,6 +114,43 @@ def finished(line: dict, d: dict, voices: list[dict]) -> bool:
         and all(clip(v["id"], line["id"]).exists() for v in voices_of(line, voices))
 
 
+class Speaker:
+    """The models, in a process of their own. When it dies a new one tries the same line once more."""
+    process: subprocess.Popen | None = None
+
+    def speak(self, **question) -> dict:
+        for _ in range(2):
+            if self.process is None:
+                self.process = subprocess.Popen([sys.executable, str(HERE / "speech.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                                text=True, start_new_session=True)
+            try:
+                self.process.stdin.write(json.dumps(question) + "\n")
+                self.process.stdin.flush()
+                answer = self.process.stdout.readline()
+            except BrokenPipeError:
+                answer = ""
+            if not answer:
+                print("The speech model stopped, probably out of memory. Starting it again.", flush=True)
+                self.close()
+                continue
+            r = json.loads(answer)
+            if r.pop("memory") > MOST_MEMORY:
+                self.close()
+            if "error" in r:
+                raise RuntimeError(r["error"])
+            return r
+        raise RuntimeError("The speech model stopped twice, probably out of memory. Close something large and try again.")
+
+    def close(self) -> None:
+        if self.process:
+            self.process.kill()
+            self.process.wait()
+            self.process = None
+
+
+speaker = Speaker()
+
+
 def make(line: dict, voices: list[dict]) -> None:
     """Speaks the line if anything it is made from has changed, and then makes its clips."""
     key, d = line["id"], load()
@@ -119,12 +160,11 @@ def make(line: dict, voices: list[dict]) -> None:
     if d["made"].get(key) != wanted or not spoken(key).exists():
         check = None
         if take(key).exists():
-            a = sp.read(take(key))
+            sp.write(spoken(key), sp.read(take(key)))
         else:
             say = d["say"].get(key) or line["text"]
-            a, points, got = sp.speak(line["text"], say, sample(line["tone"]), TONES[line["tone"]][0], d["tries"].get(key, 0))
-            check = {"score": round(points, 2), "heard": got}
-        sp.write(spoken(key), a)
+            check = speaker.speak(text=line["text"], say=say, sample=str(sample(line["tone"])), lively=TONES[line["tone"]][0],
+                                  seed=d["tries"].get(key, 0), out=str(spoken(key)))
 
         def done(d: dict) -> None:
             d["made"][key] = wanted
@@ -163,8 +203,27 @@ def add(name: str, fn, first: bool = False) -> None:
     jobs.put((0 if first else 1, number, name, fn))
 
 
+def remember() -> None:
+    with lock:
+        new = QUEUE.with_suffix(".new")
+        new.write_text(json.dumps(sorted(pending, key=pending.get)))
+        new.replace(QUEUE)
+
+
+def go_on() -> None:
+    """Puts back what was in the queue when the studio stopped."""
+    known = {l["id"] for l in script()["lines"]}
+    for key in json.loads(QUEUE.read_text()) if QUEUE.exists() else []:
+        if key in known:
+            add_line(key)
+    if pending:
+        print(f"Going on with the {len(pending)} lines that were left.", flush=True)
+
+
 def worker() -> None:
     while True:
+        if jobs.empty():
+            speaker.close()         # the models take several gigabytes, also when they have nothing to say
         _, number, name, fn = jobs.get()
         with lock:
             if pending.get(name) != number:     # stopped, or asked for again later
@@ -179,6 +238,7 @@ def worker() -> None:
             with lock:
                 if pending.get(name) == number:
                     del pending[name]
+                remember()
 
 
 def add_line(key: str, first: bool = False) -> None:
@@ -285,6 +345,7 @@ class Page(BaseHTTPRequestHandler):
             r = save_recording(body, int(q["rate"]), take(q["line"]), .3)
             if r["ok"]:
                 add_line(q["line"], True)
+                remember()
             return self.reply(200, r)
         if path == "/untake":
             take(q["line"]).unlink(missing_ok=True)
@@ -313,6 +374,7 @@ class Page(BaseHTTPRequestHandler):
                 pending.clear()
         else:
             return self.reply(404, {"error": "not found"})
+        remember()
         self.reply(200, {"ok": True})
 
 
@@ -330,11 +392,14 @@ def main() -> None:
         for i, line in enumerate(todo, 1):
             make(line, s["voices"])
             print(f"{i}/{len(todo)}  {load()['check'].get(line['id'], {}).get('score', 'own')}  {line['text']}", flush=True)
+        speaker.close()
         return
     try:
         server = ThreadingHTTPServer(("127.0.0.1", args.port), Page)
     except OSError:
         raise SystemExit(f"Port {args.port} is taken. The studio is probably already open: http://127.0.0.1:{args.port}")
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    go_on()
     threading.Thread(target=worker, daemon=True).start()
     print(f"Voice studio: http://127.0.0.1:{args.port}  (Ctrl+C stops it)", flush=True)
     if not args.quiet:
@@ -342,7 +407,10 @@ def main() -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        with lock:                  # or the line that is stopped halfway would be taken out of the queue
+            if speaker.process:
+                speaker.process.kill()
+            os._exit(0)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,12 @@
 """Sound in, sound out: speaks a text in a recorded voice, listens to the result, and shifts it to other voices."""
+import ctypes
 import difflib
 import gc
+import json
+import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -15,6 +19,7 @@ RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
 GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
 _model = None
+_tones: dict = {}            # what the model has learned from each recorded tone
 _longest = 1000              # steps for the line being made: the model sometimes babbles until it is stopped
 
 
@@ -187,7 +192,11 @@ def model():
 
         def limited(*args, **named):
             named["max_new_tokens"] = min(named.get("max_new_tokens") or 1000, _longest)
-            return inner(*args, **named)
+            try:
+                return inner(*args, **named)
+            finally:        # it listens to three layers for every line and never stops, so each line cost more memory
+                for layer in _model.t3.tfmr.layers:
+                    layer.self_attn._forward_hooks.clear()
         _model.t3.inference = limited
     return _model
 
@@ -199,9 +208,11 @@ def words(s: str) -> str:
 def heard(a: np.ndarray) -> tuple[str, float]:
     """What a listener hears, and when the last word ends."""
     import librosa
+    import mlx.core as mx
     import mlx_whisper
     r = mlx_whisper.transcribe(librosa.resample(a, orig_sr=RATE, target_sr=16000), path_or_hf_repo=WHISPER, language="en",
                                word_timestamps=True, condition_on_previous_text=False)
+    mx.clear_cache()
     last = [w["end"] for s in r["segments"] for w in s.get("words", [])]
     return r["text"].strip(), float(last[-1]) if last else 0.0
 
@@ -221,15 +232,20 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
     global _longest
     import torch
     m = model()
-    with tempfile.TemporaryDirectory() as t:
-        sf.write(f"{t}/sample.wav", clean(read(sample)), RATE, subtype="PCM_16")
-        m.prepare_conditionals(f"{t}/sample.wav", exaggeration=lively)
+    tone = (str(sample), sample.stat().st_mtime_ns, lively)
+    if tone not in _tones:                               # once per tone: learning it takes time, and memory that is not given back
+        with tempfile.TemporaryDirectory() as t:
+            sf.write(f"{t}/sample.wav", clean(read(sample)), RATE, subtype="PCM_16")
+            m.prepare_conditionals(f"{t}/sample.wav", exaggeration=lively)
+        _tones[tone] = m.conds
+    m.conds = _tones[tone]
     _longest = int(25 * (3 + .5 * syllables(say)))      # 25 steps are a second
     best = None
     for i in range(TRIES):
         torch.manual_seed(seed * 100 + i + 1)
         out = m.generate(say, language_id="en", exaggeration=lively).squeeze().detach().cpu().numpy().astype(np.float32)
         gc.collect()
+        torch.mps.synchronize()
         torch.mps.empty_cache()                          # it keeps its work memory otherwise, and grows by gigabytes
         a = trim(out)
         if a is None:
@@ -249,3 +265,31 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int) -> tuple[
     if best is None:
         raise RuntimeError("the model only made silence; record the tone again, a little louder")
     return best
+
+
+# --- a process of its own, so that the studio survives when the models run out of memory ---
+
+def memory() -> float:
+    """Gigabytes used by this process, with what it has on the graphics processor."""
+    usage = (ctypes.c_uint64 * 64)()
+    ctypes.CDLL(None).proc_pid_rusage(os.getpid(), 0, usage)
+    return usage[9] / 1e9
+
+
+def serve() -> None:
+    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, out}."""
+    answers = os.fdopen(os.dup(1), "w")
+    os.dup2(2, 1)               # the libraries print whatever they like
+    for question in sys.stdin:
+        q = json.loads(question)
+        try:
+            a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"])
+            write(Path(q["out"]), a)
+            answer = {"score": round(points, 2), "heard": got}
+        except Exception as e:
+            answer = {"error": f"{type(e).__name__}: {e}"}
+        print(json.dumps({**answer, "memory": round(memory(), 1)}), file=answers, flush=True)
+
+
+if __name__ == "__main__":
+    serve()
