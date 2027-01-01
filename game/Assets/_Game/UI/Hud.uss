@@ -15,7 +15,9 @@
     padding: 14px 18px;
 }
 .status { min-width: 270px; }
-.points { font-size: 34px; }
+/* About how long it is until you may go home. */
+.progress { height: 8px; margin: 9px 2px 2px 2px; border-radius: 4px; background-color: rgb(220, 224, 232); overflow: hidden; }
+.progress-bar { height: 8px; width: 0; border-radius: 4px; background-color: rgb(84, 57, 168); transition-property: width; transition-duration: 0.6s; }
 
 .announcement {
     position: absolute; top: 20px; left: 23%; right: 23%;
@@ -139,11 +141,18 @@
 .break { margin: 10px 0 0 0; min-height: 48px; font-size: 18px; color: rgb(42, 49, 66); background-color: rgb(220, 224, 232); border-radius: 12px; border-width: 0 0 4px 0; border-color: rgba(0, 0, 0, 0.2); }
 .break:active { translate: 0 2px; }
 
-.report-place { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
-.report { width: 620px; padding: 28px; align-items: stretch; }
-.report-title { font-size: 32px; }
-.report-line { white-space: normal; margin-top: 8px; font-size: 19px; }
-.report-points { font-size: 42px; margin-top: 12px; margin-bottom: 16px; color: rgb(84, 57, 168); }
+/* How the last passenger went. Comes in from the corner and leaves by itself. */
+.grade { position: absolute; top: 20px; right: 20px; width: 262px; translate: 320px 0; transition-duration: 0.3s; }
+.grade.shown { translate: 0 0; }
+.grade-row { flex-direction: row; align-items: center; }
+.grade-letter { width: 54px; height: 54px; border-radius: 27px; font-size: 32px; padding: 0; margin: 0 12px 0 0; flex-shrink: 0; color: rgb(251, 250, 245); -unity-text-align: middle-center; }
+.grade-name { font-size: 18px; white-space: normal; flex-shrink: 1; }
+.grade-icons { flex-direction: row; flex-wrap: wrap; }
+.mistake { width: 66px; height: 66px; margin: 10px 9px 0 0; padding: 7px; border-radius: 12px; background-color: rgb(220, 224, 232); }
+.mistake > .glyph { width: 48px; height: 48px; }
+.badge { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 15px; border-width: 2px; border-color: rgb(251, 250, 245); align-items: center; justify-content: center; }
+.badge > .glyph { width: 18px; height: 18px; }
+.times { position: absolute; left: -4px; top: -6px; font-size: 16px; padding: 0 5px; margin: 0; border-radius: 8px; background-color: rgb(251, 250, 245); }
 .hidden { display: none; }
 
 /* The key that does the same as the button it sits on. */

@@ -5,14 +5,17 @@ using Wayc.Rules;
 
 namespace Wayc.Game
 {
-    /// <summary>One passenger after another: arrive, be checked, leave, be scored.</summary>
+    /// <summary>One passenger after another: arrive, be checked, leave, be graded.</summary>
     public sealed class Checkpoint : MonoBehaviour
     {
-        private enum Phase { Arriving, Checking, Leaving, Report }
+        private enum Phase { Arriving, Checking, Leaving, Between }
 
         private const float Floor = -4.2f, TraySpacing = 5.6f;
         private static readonly Vector3 Door = new Vector3(-19, Floor, 5.2f), DropOff = new Vector3(Belt.Start, Floor, 5.2f),
             Desk = new Vector3(Belt.Desk, Floor, 5.2f), BesideBag = new Vector3(Belt.Desk + 4.7f, Floor, 5.2f), Gate = new Vector3(19, Floor, 5.2f);
+
+        /// <summary>Seconds before the next passenger comes, and how long it stays quiet before the shift is over.</summary>
+        private const float Breath = 1.2f, LastBreath = 3.5f;
 
         /// <summary>About where they have their pockets.</summary>
         private static readonly Vector3 Pocket = new Vector3(0, 3, -1);
@@ -47,14 +50,16 @@ namespace Wayc.Game
         private MissionDefinition mission;
         private Guide guide;
         private readonly List<Tray> trays = new List<Tray>();
-        private readonly List<string> consequences = new List<string>();
         private Phase phase;
         private Person person;
         private Mood mood;
         private Figure figure, officer;
         private Bag bag;
         private Inspection inspection;
-        private InspectionResult result;
+        private int[] queue;
+        private bool faulty;
+        private string notice;
+        private float nextStep;
         private Tray heldFrom;
         private bool fromPocket, bodyScanned;
         private string posture;
@@ -69,7 +74,7 @@ namespace Wayc.Game
         /// <summary>Nothing can be touched while the officer is looking at the TV.</summary>
         public bool Paused { get; set; } = true;
 
-        public event System.Action BreakWanted, MissionOver, ScoreChanged;
+        public event System.Action BreakWanted, MissionOver;
 
         private void Start()
         {
@@ -77,7 +82,6 @@ namespace Wayc.Game
             hud.OpenPressed += ToggleBag;
             hud.VerdictPressed += Judge;
             hud.TrayPressed += UseTray;
-            hud.NextPressed += Next;
             hud.Announcing += text => hud.HoldAnnouncement(sounds.Announce(text));
             pointer.VerdictPressed += verdict => { if (!Paused) Judge(verdict); };
             pointer.TrayPressed += () => { if (!Paused) UseTray(); };
@@ -105,7 +109,7 @@ namespace Wayc.Game
             machine.PeeledAway += () => Say(Lines.Peeled);
             machine.Dizzy += () => { bag.Sway(); Say(Lines.Dizzy); };
             hud.PromptRead += () => guide?.Acknowledge();
-            pointer.ContinuePressed += () => { if (Paused) return; if (phase == Phase.Report) Next(); else guide?.Acknowledge(); };
+            pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
             belt.Emptied += Leave;
             screen.Snooped += secret => { mood.Snooped(); Say(secret ? Lines.Caught : Lines.Snooping); };
             screen.AppDeleted += () => { mood.Snooped(); Say(Lines.AppDeleted); };
@@ -130,7 +134,7 @@ namespace Wayc.Game
             surroundings.Show(what.Airport);
             seed = what.Seed != 0 ? what.Seed : Random.Range(1, int.MaxValue);
             Log = new ShiftLog();
-            Log.Happened += Tell;
+            hud.ShowProgress(length > 0 ? 0 : (float?)null);
             string known = PlayerPrefs.GetString(KnownTopics);
             guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol).Concat(Lessons.About(what.Airport.MachineLevel)), known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
             guide.Learned += topic =>
@@ -139,7 +143,9 @@ namespace Wayc.Game
                 PlayerPrefs.SetString(KnownTopics, before.Length == 0 ? topic : before + "," + topic);
             };
             belt.StopsInMachine = what.IsTutorial;
-            machine.Load(what.Airport.MachineLevel, what.Fault);
+            machine.Load(what.Airport.MachineLevel, MachineFault.None);
+            faulty = false;
+            notice = null;
             arch.Show(machine.Can(MachineFeature.BodyScanner));
             arch.Report(null);
             scanner.ShowAll();
@@ -195,9 +201,7 @@ namespace Wayc.Game
 
         public void Next()
         {
-            if (Paused || mission == null || phase != Phase.Report && count > 0) return;
-            if (!again && IsLast) { MissionOver?.Invoke(); return; }
-            hud.ShowReport(null, null, 0, null);
+            if (Paused || mission == null || phase != Phase.Between && count > 0 || !again && IsLast) return;
             RemovePassenger();
             if (again) guide.Repeat(--count);
             again = false;
@@ -205,7 +209,9 @@ namespace Wayc.Game
             if (mission.IsTutorial) scanner.ShowAll();
             // Mixing with a large odd number keeps neighbouring passengers from resembling each other.
             var random = new SeededRandom(unchecked(seed + count * 7919));
-            PassengerDefinition definition = mission.Cast[count++ % mission.Cast.Count];
+            PassengerDefinition definition = mission.Cast[PlaceInCast()];
+            count++;
+            BreakMachine();
             person = definition.CreatePerson(random);
             mood = new Mood(random.Range(-.1f, .4f));
             belt.Restart();
@@ -228,8 +234,27 @@ namespace Wayc.Game
                 phase = Phase.Checking;
                 Say(Lines.Greeting);
                 Tell(Signal.Arrived);
+                if (notice != null) guide.Interrupt(notice);
+                notice = null;
                 nextRemark = Time.time + 14;
             });
+        }
+
+        private int PlaceInCast()
+        {
+            if (mission.IsTutorial) return count % mission.Cast.Count;
+            int place = queue == null ? 0 : count % queue.Length;
+            if (place == 0) queue = Lineup.Of(mission.Cast.Select(c => c.IsSomebody).ToArray(), length, unchecked(seed + count * 104729));
+            return queue[place];
+        }
+
+        /// <summary>Halfway through the shift, when everybody has just got used to it.</summary>
+        private void BreakMachine()
+        {
+            if (faulty || mission.Fault == MachineFault.None || count <= (length > 0 ? length : Lineup.Ordinary) / 2) return;
+            faulty = true;
+            machine.Load(mission.Airport.MachineLevel, mission.Fault);
+            notice = mission.FaultNotice;
         }
 
         /// <summary>Empties the checkpoint and forgets the mission.</summary>
@@ -237,6 +262,7 @@ namespace Wayc.Game
         {
             RemovePassenger();
             mission = null;
+            queue = null;
             guide = null;
             inspection = null;
             hud.Glass.Clean();
@@ -513,43 +539,27 @@ namespace Wayc.Game
 
         private void Finish()
         {
-            consequences.Clear();
-            result = inspection.Finish();
-            Log.Add(result);
-            hud.ShowProgress(Log.Points, Log.Passengers);
-            ScoreChanged?.Invoke();
+            InspectionResult result = inspection.Finish();
+            foreach (Consequence news in Log.Add(result, person.Name)) hud.Announce(Lines.Announcement(news.Mistake, news.Severity));
+            hud.ShowGrade(person.Name, result);
             Tell(Signal.Left);
             again = mission.IsTutorial && result.Mistakes.Count > 0;
+            if (length > 0) hud.ShowProgress((again ? count - 1f : count) / length);
+            if (again) notice = "Not quite. " + mission.Describe(result.Mistakes).Replace("\n", " ") + " We have asked them to come again.";
             hud.ShowPassport(null, null);
             hud.ShowBody(null, null);
             arch.Report(null);
-            phase = Phase.Report;
+            phase = Phase.Between;
+            nextStep = Time.time + (IsLast && !again ? LastBreath : Breath);
             if (result.Mistakes.Count == 0) sounds.Good(); else sounds.Bad();
-            if (result.WeaponMissed) consequences.Add("No points for this bag. Whatever else you did right, nobody will remember it.");
-            string title = result.Mistakes.Count == 0 ? $"{person.Name}: by the book" : $"{person.Name}: {result.Mistakes.Count} for the report";
-            if (consequences.Count == 0) consequences.Add(inspection.PoliceCalled ? "The police say thank you. They never do that." : "Nothing happened. That is the job.");
-            hud.ShowReport(title, consequences, result.Points,
-                again ? "Try that again" : IsLast ? "Finish" : "Next, please");
         }
 
-        private void Tell(Consequence consequence)
+        /// <summary>The next one, please. After the last one, everybody gets to hear what the loudspeaker has to say about it.</summary>
+        private void GoOn()
         {
-            ItemSpec item = consequence.Mistake.Item;
-            string name = mission.AllItems.First(i => i.Spec == item).DisplayName;
-            if (consequence.Mistake.Threat != item.Threat) name += consequence.Mistake.Threat switch
-            {
-                Threat.Piracy => ", or rather what was on it",
-                Threat.Undocumented => ", without a valid note",
-                Threat.Forged => ", with a note that was wrong",
-                Threat.None => "",
-                _ => ", or rather what was in it"
-            };
-            if (consequence.IsAnnounced)
-            {
-                hud.Announce(Lines.Announcement(consequence.Mistake.Threat, consequence.Severity));
-                consequences.Add($"{name}: should not have been let through.");
-            }
-            else consequences.Add($"{name}: {Lines.Memo(consequence.Mistake.Kind)}");
+            if (again || !IsLast) Next();
+            else if (hud.IsAnnouncing) nextStep = Time.time + LastBreath;
+            else MissionOver?.Invoke();
         }
 
         private void Say(string[] lines)
@@ -572,7 +582,7 @@ namespace Wayc.Game
             sounds.Hum(belt.Speed);
 
             rig.LookIntoBag = holding || (bag != null && bag.IsOpen);
-            if (rig.LookIntoBag || phase == Phase.Report || mission == null) rig.AtMonitor = false;
+            if (rig.LookIntoBag || phase == Phase.Between || mission == null) rig.AtMonitor = false;
             hud.MakeRoomForBag(rig.LookIntoBag);
             hud.MakeRoomForMonitor(rig.AtMonitor);
             hud.ShowControls(checking && !holding, belt.CanOpenBag, bag != null && bag.IsOpen);
@@ -598,7 +608,8 @@ namespace Wayc.Game
                 if (Time.time > nextRemark && !holding) Say(Lines.Waiting);
             }
             if (figure != null) figure.Mood = mood.Value;
-            if (mission != null && Time.time > nextNotice)
+            if (!Paused && phase == Phase.Between && Time.time > nextStep) GoOn();
+            if (mission != null && Time.time > nextNotice && !hud.IsAnnouncing && !(IsLast && phase == Phase.Between))
             {
                 nextNotice = Time.time + 70;
                 hud.Announce(Lines.Announcements[Random.Range(1, Lines.Announcements.Length)]);

@@ -29,6 +29,8 @@ namespace Wayc.Game
         public Transform Screen => screen;
         public Vector2 Size => size;
         public WorldMap Map => map;
+        /// <summary>How long a list can be.</summary>
+        public int Rows => rows.Length;
 
         /// <summary>A page with choices.</summary>
         public void ShowMenu(string heading, string text, params (string label, Action action)[] choices)

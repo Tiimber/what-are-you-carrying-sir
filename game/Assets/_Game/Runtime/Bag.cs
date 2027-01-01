@@ -38,13 +38,16 @@ namespace Wayc.Game
 
         public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books, string owner)
         {
-            List<ItemSpec> belongings = passenger.CreatePackingList().Roll(random).ToList();
+            // Whoever has nothing to hide looks like everybody else. They have only read the signs.
+            bool honest = mission.Honest > 0 && random.Chance(mission.Honest);
+            bool Allowed(Threat kind) => !honest || mission.Protocol.For(kind) == Verdict.Ok;
+            List<ItemSpec> belongings = passenger.CreatePackingList().Roll(random).Where(i => Allowed(i.Threat)).ToList();
             Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
             var prescriptions = new List<(ItemSpec item, Medicine medicine)>();
             foreach (ItemSpec item in belongings.ToList())
             {
                 if (!definitions[item].Prefab.TryGetComponent(out MedicineBottle bottle)) continue;
-                var medicine = new Medicine(random, owner, bottle.IsLiquid, mission.Protocol.ChecksMedicine);
+                var medicine = new Medicine(random, owner, bottle.IsLiquid, mission.Protocol.ChecksMedicine, honest);
                 prescriptions.Add((item, medicine));
                 if (medicine.HasNote) belongings.Add(definitions[item].Paper.Spec);
             }
@@ -55,7 +58,7 @@ namespace Wayc.Game
             var pockets = Machine.Can(mission.Airport.MachineLevel, MachineFeature.BodyScanner) ? Pockets.Fill(belongings, MostInPockets, random) : new List<(ItemSpec item, BodyPlace place)>();
             PackedBag packed = BagPacker.Pack(belongings,
                 interiorSize.x, interiorSize.y - floor, interiorSize.z, random,
-                belongings.Where(i => definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _)).ToList());
+                belongings.Where(i => definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _) || definitions[i].Prefab.TryGetComponent(out DoctorsNote _)).ToList());
             var inspection = new Inspection(packed.Placements.Select(p => p.Item).Concat(pockets.Select(p => p.item)).Concat(lining != null ? new[] { lining } : new ItemSpec[0]), mission.Protocol);
             for (int i = 0; i < packed.Placements.Count; i++)
             {
@@ -69,7 +72,7 @@ namespace Wayc.Game
                 item.Touchable = false;
                 items.Add(item);
                 if (item.Device == null || !item.Device.HasDisk) continue;
-                inspection.Store(inspection.Items[i], Disk.Create(random, random.Chance(mission.Piracy)));
+                inspection.Store(inspection.Items[i], Disk.Create(random, Allowed(Threat.Piracy) && random.Chance(mission.Piracy)));
                 item.Device.Fill(inspection.Items[i].Disk, random.Chance(mission.EmptyBatteries));
             }
             for (int i = 0; i < pockets.Count; i++)
@@ -97,6 +100,7 @@ namespace Wayc.Game
                 {
                     int what = random.Chance(EmptyHideouts) ? -1 : random.Index(hideout.Choices);
                     hideout.Hide(what);
+                    if (!Allowed(hideout.Inside?.kind ?? Threat.None)) hideout.Hide(-1);
                     inspection.Hide(item.Inspected, hideout.Inside?.kind ?? Threat.None);
                 }
                 var garment = item.Gadget as Garment;

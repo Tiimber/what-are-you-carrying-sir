@@ -179,22 +179,7 @@ namespace Wayc.EditorTools
                 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 
             const string Read = "\n\nTap a line to read more about it.";
-            MissionDefinition Day(string name, AirportDefinition where, string briefing, PassengerDefinition[] cast, float piracy, float empty, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual) =>
-                Mission(name, where, briefing + Read, 0, false, cast, piracy, empty, extra, dropped, laptops);
-            MissionDefinition first = Day("First day", malmo, "Welcome. Your badge says Kevin. So does everybody's.", new[] { anyone, anyone, lars }, .25f, .1f);
-            MissionDefinition queue = Day("The long queue", malmo, "The queue has reached the car park. Laptops may stay in the bag today. Head office does not know, and neither do you.",
-                new[] { anyone, rob, anyone }, .25f, .1f, laptops: LaptopRule.Together);
-            MissionDefinition thirsty = Day("The bin is full", malmo, "Nobody has emptied the bin since you started. Drinks are allowed until somebody does.",
-                new[] { anyone, javier, anyone }, .25f, .1f, new[] { new Rule(Threat.Liquid, Verdict.Ok, "Drinks and shampoo", "There is no room in the bin. Let them drink. This is not to be mentioned to the press, or to the bin.") });
-            MissionDefinition awards = Day("Award season", losAngeless, "Everybody is thanking somebody. An actor has been hurt by a foam sword, so props are props no longer.",
-                new[] { extra, extra, cam, extra, rob }, .45f, 0, new[] { toys });
-            MissionDefinition tea = Day("Tea time", london, "There has been an incident with a lukewarm cup. Liquids are now a human right.",
-                new[] { commuter, commuter, javier, commuter, commuter, lars }, .2f, .25f, new[] { new Rule(Threat.Liquid, Verdict.Ok, "Drinks", "It could be tea. If it is not tea, it could become tea. Leave it alone and look apologetic.") });
-            MissionDefinition sick = Day("Flu season", london, "Everybody is ill, and everybody has a note. Some of the notes are even from a doctor.",
-                new[] { patient, patient, commuter, patient, patient, lars }, .2f, .1f, new[] { papers, noPapers }, new[] { Threat.Replica });
-            MissionDefinition festival = Day("Film festival", sydknee, "The fruit still comes first. But the studios have opened an office here, next to the snakes.",
-                new[] { backpacker, cam, backpacker, extra, backpacker, rob }, .45f, .1f, new[] { films }, new[] { Threat.Replica });
-
+            MissionDefinition first = Mission("First day", malmo, "Welcome. Your badge says Kevin. So does everybody's." + Read, 0, false, new[] { anyone, rob, lars, javier }, .25f, .1f);
             PassengerDefinition traveller = Passenger("Traveller", usual.Concat(new[] { (syrup, .1f, 1), (thermos, .1f, 1), (hat, .15f, 1), (copy, .05f, 1), (film, .05f, 1), (dummy, .06f, 1), (plant, .05f, 1) }).ToArray(), trouble.Concat(sneaky).ToArray(), .45f);
             PassengerDefinition shady = Passenger("Shady", normal.Concat(new[] { (hat, .5f, 1), (sunglasses, .7f, 1), (thermos, .25f, 1), (teddy, .25f, 1), (laptop, .3f, 1), (dummy, .15f, 1), (bapplephone, .4f, 1), (pills, .25f, 1) }).ToArray(), sneaky, .85f);
             PassengerDefinition collector = Passenger("Collector", usual.Concat(new[] { (waterPistol, .3f, 1), (globe, .5f, 1), (film, .35f, 1), (copy, .3f, 1), (script, .2f, 1), (cheese, .4f, 1), (plant, .25f, 1) }).ToArray(), sneaky, .3f);
@@ -205,12 +190,12 @@ namespace Wayc.EditorTools
             };
 
             var story = LoadOrCreate<StoryDefinition>($"{Root}/Content/Story.asset");
-            var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition[] days)[]
+            var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift, int passengers)[]
             {
-                (malmo, "You start where everybody starts.", ordinary, new[] { first, queue, thirsty }),
-                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, new[] { hollywood, awards }),
-                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, new[] { turnItOn, tea, sick }),
-                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, new[] { fruit, festival })
+                (malmo, "You start where everybody starts.", ordinary, first, 25),
+                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, hollywood, 25),
+                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, turnItOn, 30),
+                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, fruit, 25)
             };
             WriteStory(story, journey.Concat(Onwards(cast)).ToArray());
 
@@ -266,8 +251,10 @@ namespace Wayc.EditorTools
         }
 
         private const int TvRows = 6, StopsPerRank = 5;
+        /// <summary>Passengers who have packed nothing that is forbidden. Others may happen to, so that in all about two of three are fine.</summary>
+        private const float Honest = .45f;
 
-        private static void WriteStory(StoryDefinition story, (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition[] days)[] journey)
+        private static void WriteStory(StoryDefinition story, (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift, int passengers)[] journey)
         {
             var ranks = new[]
             {
@@ -300,20 +287,19 @@ namespace Wayc.EditorTools
                 stop.FindPropertyRelative("rank").intValue = i / StopsPerRank;
                 // A better machine with every rank.
                 Set(journey[i].airport, ("machineLevel", 1 + i / StopsPerRank));
-                // From 3 in the beginning to 8 in the end.
-                stop.FindPropertyRelative("passengers").intValue = Mathf.RoundToInt(Mathf.Lerp(3, 8, i / 49f));
+                stop.FindPropertyRelative("passengers").intValue = journey[i].passengers;
                 stop.FindPropertyRelative("free").objectReferenceValue = journey[i].free;
-                Fill(stop.FindPropertyRelative("days"), journey[i].days);
+                stop.FindPropertyRelative("shift").objectReferenceValue = journey[i].shift;
             }
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, int seed, bool tutorial, PassengerDefinition[] cast,
-            float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual, MachineFault fault = MachineFault.None)
+            float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual, MachineFault fault = MachineFault.None, string faultNotice = "")
         {
             string file = new string(displayName.Where(char.IsLetterOrDigit).ToArray());
             var mission = LoadOrCreate<MissionDefinition>($"{Root}/Content/Missions/{file}.asset");
-            Set(mission, ("displayName", displayName), ("airport", airport), ("briefing", briefing), ("seed", seed), ("tutorial", tutorial), ("piracy", piracy), ("emptyBatteries", emptyBatteries));
+            Set(mission, ("displayName", displayName), ("airport", airport), ("briefing", briefing), ("seed", seed), ("tutorial", tutorial), ("piracy", piracy), ("emptyBatteries", emptyBatteries), ("faultNotice", faultNotice), ("honest", tutorial ? 0f : Honest));
             var data = new SerializedObject(mission);
             Fill(data.FindProperty("cast"), cast);
             SerializedProperty rules = data.FindProperty("extraRules"), gone = data.FindProperty("droppedRules");

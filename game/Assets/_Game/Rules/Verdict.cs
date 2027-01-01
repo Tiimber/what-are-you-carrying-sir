@@ -6,6 +6,9 @@ namespace Wayc.Rules
     /// <summary>What kind of thing an item is. Whether that is a problem is up to the Protocol. Add new kinds last.</summary>
     public enum Threat { None, Liquid, Replica, Drugs, Weapon, Piracy, Food, Dummy, Undocumented, Forged, Cash, Animal }
 
+    /// <summary>How well a passenger was handled, from by the book to what the book is there to prevent.</summary>
+    public enum Grade { A, B, C, D, F }
+
     public enum MistakeKind
     {
         /// <summary>A prohibited item reached the gates.</summary>

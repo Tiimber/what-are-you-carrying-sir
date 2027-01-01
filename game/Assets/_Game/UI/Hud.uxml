@@ -5,8 +5,9 @@
     <ui:VisualElement class="top" picking-mode="Ignore">
       <ui:VisualElement class="card status">
         <ui:Label name="airport" class="small" />
-        <ui:Label name="points" class="points heavy" text="0" />
-        <ui:Label name="passengers" class="small" />
+        <ui:VisualElement name="progress" class="progress">
+          <ui:VisualElement name="progressBar" class="progress-bar" />
+        </ui:VisualElement>
         <ui:Button name="break" class="break heavy" text="Break" />
       </ui:VisualElement>
     </ui:VisualElement>
@@ -87,13 +88,12 @@
     <ui:VisualElement name="announcement" class="announcement" picking-mode="Ignore">
       <ui:Label name="announcementText" class="announcement-text" picking-mode="Ignore" />
     </ui:VisualElement>
-    <ui:VisualElement name="report" class="report-place hidden" picking-mode="Ignore">
-      <ui:VisualElement class="card report">
-        <ui:Label name="reportTitle" class="report-title heavy" />
-        <ui:VisualElement name="reportLines" />
-        <ui:Label name="reportPoints" class="report-points heavy" />
-        <ui:Button name="next" class="button primary heavy" text="Next, please" />
+    <ui:VisualElement name="grade" class="card grade" picking-mode="Ignore">
+      <ui:VisualElement class="grade-row" picking-mode="Ignore">
+        <ui:Label name="gradeLetter" class="grade-letter heavy" picking-mode="Ignore" />
+        <ui:Label name="gradeName" class="grade-name" picking-mode="Ignore" />
       </ui:VisualElement>
+      <ui:VisualElement name="gradeIcons" class="grade-icons" picking-mode="Ignore" />
     </ui:VisualElement>
     <game:PointerArrow name="arrow" />
   </ui:VisualElement>

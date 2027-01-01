@@ -42,7 +42,7 @@ namespace Wayc.Rules.Tests
         {
             InspectionResult result = Result(spec, verdict);
             Assert.AreEqual(expected, result.Mistakes.Count == 0 ? (MistakeKind?)null : result.Mistakes.Single().Kind);
-            Assert.AreEqual(expected == null ? Inspection.PointsPerItem : 0, result.Points);
+            Assert.AreEqual(expected == null, result.Grade == Grade.A);
         }
 
         [Test]
@@ -65,13 +65,16 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
-        public void AMissedWeaponWipesOutThePointsOfTheBag()
+        public void EachMistakeCostsAGradeAndAMissedWeaponCostsAllOfThem()
         {
-            Assert.AreEqual(0, new Inspection(new[] { Shirt, Shirt, Knife }, Ordinary).Finish().Points);
-            Assert.AreEqual(2 * Inspection.PointsPerItem, new Inspection(new[] { Shirt, Shirt, Soda }, Ordinary).Finish().Points);
-            var binned = new Inspection(new[] { Shirt, Knife }, Ordinary);
-            binned.Judge(binned.Items[1], Verdict.Bin);
-            Assert.AreEqual(Inspection.PointsPerItem, binned.Finish().Points, "at least it did not fly");
+            Grade Of(params ItemSpec[] letThrough) => new Inspection(letThrough, Ordinary).Finish().Grade;
+            Assert.AreEqual(Grade.A, Of(Shirt, Shirt));
+            Assert.AreEqual(Grade.B, Of(Shirt, Soda));
+            Assert.AreEqual(Grade.C, Of(Soda, Soda));
+            Assert.AreEqual(Grade.D, Of(Soda, Soda, Soda, Soda, Soda));
+            Assert.AreEqual(Grade.F, Of(Shirt, Shirt, Knife));
+            Assert.AreEqual(Grade.F, Result(Shirt, Verdict.Police).Grade);
+            Assert.AreEqual(Grade.B, Result(Knife, Verdict.Bin).Grade, "at least it did not fly");
         }
 
         [Test]
@@ -91,7 +94,6 @@ namespace Wayc.Rules.Tests
             Assert.Throws<InvalidOperationException>(() => inspection.Judge(inspection.Items[2], Verdict.Bin));
             InspectionResult result = inspection.Finish();
             Assert.AreEqual(MistakeKind.WrongConfiscation, result.Mistakes.Single().Kind);
-            Assert.AreEqual(Inspection.PointsPerItem, result.Points);
         }
 
         [Test]
@@ -108,18 +110,30 @@ namespace Wayc.Rules.Tests
         public void RepeatedMistakesEscalatePerThreat()
         {
             var log = new ShiftLog();
-            var heard = new List<(Threat, int, bool)>();
-            log.Happened += c => heard.Add((c.Mistake.Item.Threat, c.Severity, c.IsAnnounced));
-            for (int i = 0; i < 4; i++) log.Add(Result(Knife, Verdict.Ok));
-            log.Add(Result(Soda, Verdict.Ok));
-            log.Add(Result(Shirt, Verdict.Bin));
+            var heard = new List<(MistakeKind, Threat, int)>();
+            void Add(InspectionResult result) { foreach (Consequence c in log.Add(result)) heard.Add((c.Mistake.Kind, c.Mistake.Threat, c.Severity)); }
+            for (int i = 0; i < 4; i++) Add(Result(Knife, Verdict.Ok));
+            Add(Result(Soda, Verdict.Ok));
+            Add(Result(Shirt, Verdict.Bin));
             CollectionAssert.AreEqual(new[]
             {
-                (Threat.Weapon, 1, true), (Threat.Weapon, 2, true), (Threat.Weapon, 3, true), (Threat.Weapon, 3, true),
-                (Threat.Liquid, 1, true), (Threat.None, 1, false)
+                (MistakeKind.LetThrough, Threat.Weapon, 1), (MistakeKind.LetThrough, Threat.Weapon, 2), (MistakeKind.LetThrough, Threat.Weapon, 3), (MistakeKind.LetThrough, Threat.Weapon, 3),
+                (MistakeKind.LetThrough, Threat.Liquid, 1), (MistakeKind.WrongConfiscation, Threat.None, 1)
             }, heard);
             Assert.AreEqual(5, log.Count(MistakeKind.LetThrough));
-            Assert.AreEqual(6, log.Passengers);
+            Assert.AreEqual((6, 4, 2), (log.Passengers, log.Count(Grade.F), log.Count(Grade.B)));
+        }
+
+        [Test]
+        public void OnlyTheWorstIsAnnouncedAndNothingTwice()
+        {
+            var log = new ShiftLog();
+            var inspection = new Inspection(new[] { Shirt, Soda, Soda, Laptop, Knife }, Ordinary);
+            inspection.Judge(inspection.Items[0], Verdict.Bin);
+            IReadOnlyList<Consequence> news = log.Add(inspection.Finish(), "Somebody");
+            Assert.AreEqual(ShiftLog.MostAnnounced, news.Count);
+            Assert.AreEqual(Threat.Weapon, news[0].Mistake.Threat);
+            Assert.AreEqual(("Somebody", 5), (log.Handled[0].Who, log.Handled[0].Result.Mistakes.Count), "the log has everything");
         }
 
         [TestCase(Verdict.Ok, false)]

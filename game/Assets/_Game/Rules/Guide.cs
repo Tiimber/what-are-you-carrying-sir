@@ -72,6 +72,13 @@ namespace Wayc.Rules
             Changed?.Invoke();
         }
 
+        /// <summary>Something that cannot wait for its turn.</summary>
+        public void Interrupt(string text)
+        {
+            queue.Insert(0, new Prompt(text));
+            Changed?.Invoke();
+        }
+
         /// <param name="passenger">Which passenger of the mission this is about, from 0.</param>
         public void Tell(Signal signal, int passenger, ItemSpec item = null)
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Wayc.Rules;
@@ -11,16 +12,16 @@ namespace Wayc.Game
     public sealed class Hud : MonoBehaviour
     {
         private const string Shown = "shown", Hidden = "hidden";
+        private const float GradeTime = 5;
         private readonly Queue<string> messages = new Queue<string>();
         private PassportLook papers;
-        private VisualElement root, controls, hint, verdicts, bubble, announcement, report, forward, backward, passport, reportLines;
-        private Label points, passengers, itemName, bubbleText, announcementText, promptText, reportTitle, reportPoints;
+        private VisualElement root, controls, hint, verdicts, bubble, announcement, grade, gradeIcons, progress, progressBar, forward, backward, passport;
+        private Label itemName, bubbleText, announcementText, promptText, gradeLetter, gradeName;
         private Button open, understood, printButton, sideView;
         private VisualElement prints, bodyScan, notes;
         private BodyPicture body;
         private PointerArrow arrow;
-        private float bubbleUntil, messageUntil, shownPoints;
-        private int targetPoints;
+        private float bubbleUntil, messageUntil, gradeUntil;
         private Rect safeArea;
 
         /// <summary>What the officer looks through.</summary>
@@ -29,7 +30,7 @@ namespace Wayc.Game
         /// <summary>1 while forward is held, -1 for backward.</summary>
         public float BeltButtons { get; private set; }
 
-        public event Action OpenPressed, TrayPressed, NextPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed;
+        public event Action OpenPressed, TrayPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed;
         /// <summary>A spot in the picture of the body scanner.</summary>
         public event Action<BodyPlace> BodyPressed;
         public event Action<Verdict> VerdictPressed;
@@ -40,9 +41,10 @@ namespace Wayc.Game
         {
             root = GetComponent<UIDocument>().rootVisualElement.Q("hud");
             controls = root.Q("controls"); hint = root.Q("hint"); verdicts = root.Q("verdicts"); bubble = root.Q("bubble");
-            announcement = root.Q("announcement"); report = root.Q("report"); passport = root.Q("passport"); reportLines = root.Q("reportLines");
+            announcement = root.Q("announcement"); passport = root.Q("passport");
+            grade = root.Q("grade"); gradeIcons = root.Q("gradeIcons"); gradeLetter = root.Q<Label>("gradeLetter"); gradeName = root.Q<Label>("gradeName");
             Glass = root.Q<Glass>("glass");
-            points = root.Q<Label>("points"); passengers = root.Q<Label>("passengers"); itemName = root.Q<Label>("itemName");
+            progress = root.Q("progress"); progressBar = root.Q("progressBar"); itemName = root.Q<Label>("itemName");
             bubbleText = root.Q<Label>("bubbleText"); announcementText = root.Q<Label>("announcementText"); promptText = root.Q<Label>("promptText");
             understood = root.Q<Button>("understood");
             arrow = root.Q<PointerArrow>("arrow");
@@ -58,14 +60,12 @@ namespace Wayc.Game
             sideView.clicked += () => SideViewPressed?.Invoke();
             root.Q<Button>("stepBack").clicked += () => StepBackPressed?.Invoke();
             body.Tapped += place => BodyPressed?.Invoke(place);
-            reportTitle = root.Q<Label>("reportTitle"); reportPoints = root.Q<Label>("reportPoints");
             open = root.Q<Button>("open");
             open.clicked += () => OpenPressed?.Invoke();
             root.Q<Button>("ok").clicked += () => VerdictPressed?.Invoke(Verdict.Ok);
             root.Q<Button>("bin").clicked += () => VerdictPressed?.Invoke(Verdict.Bin);
             root.Q<Button>("police").clicked += () => VerdictPressed?.Invoke(Verdict.Police);
             root.Q<Button>("tray").clicked += () => TrayPressed?.Invoke();
-            root.Q<Button>("next").clicked += () => NextPressed?.Invoke();
             papers = new PassportLook(passport);
             root.Q<Button>("passport").clicked += () => passport.ToggleInClassList("large");
             // Buttons should not steal the space bar from the game.
@@ -110,10 +110,24 @@ namespace Wayc.Game
             root.Q("photo").style.backgroundImage = Background.FromRenderTexture((RenderTexture)photo);
         }
 
-        public void ShowProgress(int totalPoints, int passengerCount)
+        /// <summary>Roughly how much of the shift is over, from 0 to 1. Null when it has no end.</summary>
+        public void ShowProgress(float? done)
         {
-            targetPoints = totalPoints;
-            passengers.text = passengerCount == 1 ? "1 passenger checked" : passengerCount + " passengers checked";
+            progress.EnableInClassList(Hidden, done == null);
+            progressBar.style.width = Length.Percent((done ?? 0) * 100);
+        }
+
+        /// <summary>How that went, in the corner for a moment: a letter, and a picture for each kind of mistake.</summary>
+        public void ShowGrade(string who, InspectionResult result)
+        {
+            gradeLetter.text = result.Grade.ToString();
+            gradeLetter.style.backgroundColor = Palette.Of(result.Grade);
+            gradeName.text = who;
+            gradeIcons.Clear();
+            foreach (var same in result.Mistakes.GroupBy(m => (m.Kind, m.Kind is MistakeKind.LetThrough or MistakeKind.NotReported ? m.Threat : Threat.None)))
+                gradeIcons.Add(new MistakeIcon(same.Key.Kind, same.Key.Item2, same.Count()));
+            grade.AddToClassList(Shown);
+            gradeUntil = Time.time + GradeTime + result.Mistakes.Count;
         }
 
         public void ShowControls(bool show, bool canOpen, bool isOpen)
@@ -237,14 +251,13 @@ namespace Wayc.Game
             messages.Clear();
             messageUntil = bubbleUntil = 0;
             announcement.RemoveFromClassList(Shown);
-            shownPoints = 0;
-            ShowProgress(0, 0);
+            grade.RemoveFromClassList(Shown);
+            ShowProgress(null);
             ShowPassport(null, null);
             ShowPrints(Array.Empty<RenderTexture>());
             ShowBody(null, null);
             ForgetNotes();
             ShowItem(null);
-            ShowReport(null, null, 0, null);
             ShowPrompt(null);
             PointAt(Spot.Nothing);
         }
@@ -286,31 +299,17 @@ namespace Wayc.Game
             bubble.style.top = Mathf.Clamp(right.y - size.y / 2, top, Mathf.Max(top, root.resolvedStyle.height - size.y - 200));
         }
 
+        /// <summary>Something is being said, or is about to be.</summary>
+        public bool IsAnnouncing => messages.Count > 0 || announcement.ClassListContains(Shown);
+
         public void Announce(string text) => messages.Enqueue(text);
 
         /// <summary>Keeps the current announcement up while it is being read.</summary>
         public void HoldAnnouncement(float seconds) => messageUntil = Mathf.Max(messageUntil, Time.time + seconds);
 
-        public void ShowReport(string title, IEnumerable<string> lines, int earned, string button)
-        {
-            report.EnableInClassList(Hidden, title == null);
-            if (title == null) return;
-            reportTitle.text = title;
-            reportPoints.text = "+" + earned.ToString("N0");
-            root.Q<Button>("next").text = button;
-            reportLines.Clear();
-            foreach (string line in lines)
-            {
-                var label = new Label(line);
-                label.AddToClassList("report-line");
-                reportLines.Add(label);
-            }
-        }
-
         private void Update()
         {
-            shownPoints = Mathf.MoveTowards(shownPoints, targetPoints, Time.deltaTime * Mathf.Max(1500, (targetPoints - shownPoints) * 5));
-            points.text = Mathf.RoundToInt(shownPoints).ToString("N0") + " points";
+            if (Time.time > gradeUntil) grade.RemoveFromClassList(Shown);
             if (Time.time > bubbleUntil) bubble.RemoveFromClassList(Shown);
             ShowMessages();
             KeepInSafeArea();

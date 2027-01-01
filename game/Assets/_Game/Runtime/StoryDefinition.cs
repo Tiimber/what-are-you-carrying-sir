@@ -26,9 +26,8 @@ namespace Wayc.Game
             [Tooltip("What the boss says about being sent here.")]
             [TextArea] public string letter;
             [Tooltip("How many have to be checked before you may go home.")]
-            [Min(1)] public int passengers = 4;
-            [Tooltip("One mission for each day.")]
-            public MissionDefinition[] days;
+            [Min(1)] public int passengers = Lineup.Ordinary;
+            public MissionDefinition shift;
             [Tooltip("What is played here outside the story.")]
             public MissionDefinition free;
         }
@@ -39,6 +38,6 @@ namespace Wayc.Game
         public IReadOnlyList<Rank> Ranks => ranks;
         public IReadOnlyList<Stop> Stops => stops;
 
-        public Career NewCareer() => new Career(stops.Select(s => (s.days.Length, s.rank)));
+        public Career NewCareer() => new Career(stops.Select(s => s.rank));
     }
 }

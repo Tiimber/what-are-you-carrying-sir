@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Wayc.Rules
 {
@@ -8,44 +9,53 @@ namespace Wayc.Rules
         public readonly Mistake Mistake;
         /// <summary>1 the first time this kind of thing happens, then 2, then 3 for the rest of the shift.</summary>
         public readonly int Severity;
-        /// <summary>The whole airport hears about what got through. Everything else is between the officer and the boss.</summary>
-        public bool IsAnnounced => Mistake.Kind == MistakeKind.LetThrough;
 
         public Consequence(Mistake mistake, int severity) { Mistake = mistake; Severity = severity; }
     }
 
-    /// <summary>Points and mistakes over a whole shift. Repeating a mistake makes it worse.</summary>
+    /// <summary>A passenger who has left, and how that went.</summary>
+    public sealed class Handled
+    {
+        public string Who { get; }
+        public InspectionResult Result { get; }
+
+        public Handled(string who, InspectionResult result) { Who = who; Result = result; }
+    }
+
+    /// <summary>Everybody who was handled during a shift, and the mistakes. Repeating a mistake makes it worse.</summary>
     public sealed class ShiftLog
     {
         public const int MaxSeverity = 3;
+        /// <summary>Nobody listens to more than this about one passenger. The rest can be read in the log.</summary>
+        public const int MostAnnounced = 2;
 
         private readonly Dictionary<(MistakeKind, Threat), int> counts = new Dictionary<(MistakeKind, Threat), int>();
+        private readonly List<Handled> handled = new List<Handled>();
 
-        public int Points { get; private set; }
-        public int Passengers { get; private set; }
+        public IReadOnlyList<Handled> Handled => handled;
+        public int Passengers => handled.Count;
+        /// <summary>How much went wrong. Some things are worse than others.</summary>
+        public int Trouble => handled.Sum(h => h.Result.Trouble);
 
-        public event Action<Consequence> Happened;
-
-        public void Add(InspectionResult result)
+        /// <summary>Writes it down.</summary>
+        /// <returns>What the whole airport should hear about: the worst first, and each kind of thing once.</returns>
+        public IReadOnlyList<Consequence> Add(InspectionResult result, string who = "")
         {
-            Passengers++;
-            Points += result.Points;
-            foreach (Mistake mistake in result.Mistakes)
+            handled.Add(new Handled(who, result));
+            var news = new List<Consequence>();
+            foreach (var same in result.Mistakes.GroupBy(KeyOf))
             {
-                var key = (mistake.Kind, mistake.Kind == MistakeKind.LetThrough ? mistake.Threat : Threat.None);
-                counts.TryGetValue(key, out int count);
-                counts[key] = ++count;
-                Happened?.Invoke(new Consequence(mistake, Math.Min(count, MaxSeverity)));
+                counts.TryGetValue(same.Key, out int before);
+                counts[same.Key] = before + same.Count();
+                news.Add(new Consequence(same.First(), Math.Min(before + 1, MaxSeverity)));
             }
+            return news.OrderByDescending(n => n.Mistake.Trouble).Take(MostAnnounced).ToList();
         }
 
-        public int CountLetThrough(Threat threat) => counts.TryGetValue((MistakeKind.LetThrough, threat), out int count) ? count : 0;
+        public int Count(Grade grade) => handled.Count(h => h.Result.Grade == grade);
 
-        public int Count(MistakeKind kind)
-        {
-            int total = 0;
-            foreach (var pair in counts) if (pair.Key.Item1 == kind) total += pair.Value;
-            return total;
-        }
+        public int Count(MistakeKind kind) => counts.Where(c => c.Key.Item1 == kind).Sum(c => c.Value);
+
+        private static (MistakeKind, Threat) KeyOf(Mistake mistake) => (mistake.Kind, mistake.Kind == MistakeKind.LetThrough ? mistake.Threat : Threat.None);
     }
 }

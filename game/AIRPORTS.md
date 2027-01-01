@@ -74,6 +74,6 @@ Every machine keeps what the ones before it could do, and adds one thing.
 | 46-50 | **Everything, in one machine** | The hardest bags | Needs a restart at the worst moment |
 
 - The machine belongs to the airport, never to the player. Upgrades are not bought or chosen.
-- Machines do not break at random. A fault is the theme of a day and is announced before it,
-  such as "No colours today".
+- Machines do not break at random. A fault belongs to a certain airport, strikes halfway through the shift, and
+  the supervisor tells about it then, such as "No colours today".
 - Side view and turn draw the heavy picture again: use a lower resolution on phones.

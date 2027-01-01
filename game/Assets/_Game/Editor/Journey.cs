@@ -20,7 +20,7 @@ namespace Wayc.EditorTools
             public Rule[] Medicine => new[] { Papers, NoPapers };
         }
 
-        /// <summary>A day at an airport.</summary>
+        /// <summary>The shift at an airport.</summary>
         private sealed class Shift
         {
             public string Name, Briefing;
@@ -29,16 +29,19 @@ namespace Wayc.EditorTools
             public Rule[] Extra;
             public Threat[] Without;
             public LaptopRule Laptops = LaptopRule.AsUsual;
+            public int Passengers = Lineup.Ordinary;
+            /// <summary>What happens to the machine halfway, and what the supervisor says about it.</summary>
             public MachineFault Fault = MachineFault.None;
+            public string Later = "";
         }
 
 
-        private static (AirportDefinition, string, MissionDefinition, MissionDefinition[]) At(string file, string name, string code, float latitude, float longitude, string machine, Color accent, Color housing,
-            Func<AirportDefinition, GameObject> hall, string letter, Rule[] rules, params Shift[] days)
+        private static (AirportDefinition, string, MissionDefinition, MissionDefinition, int) At(string file, string name, string code, float latitude, float longitude, string machine, Color accent, Color housing,
+            Func<AirportDefinition, GameObject> hall, string letter, Rule[] rules, Shift shift)
         {
             AirportDefinition airport = Airport(file, name, code, latitude, longitude, machine, accent, housing, hall, rules);
-            MissionDefinition[] missions = days.Select(d => Mission(d.Name, airport, d.Briefing + "\n\nTap a line to read more about it.", 0, false, d.Who, d.Films, d.Empty, d.Extra, d.Without, d.Laptops, d.Fault)).ToArray();
-            return (airport, letter, missions[0], missions);
+            MissionDefinition mission = Mission(shift.Name, airport, shift.Briefing + "\n\nTap a line to read more about it.", 0, false, shift.Who, shift.Films, shift.Empty, shift.Extra, shift.Without, shift.Laptops, shift.Fault, shift.Later);
+            return (airport, letter, mission, mission, shift.Passengers);
         }
 
         private static Rule[] Rules(params object[] rules) => rules.SelectMany(r => r is Rule one ? new[] { one } : (Rule[])r).ToArray();
@@ -46,9 +49,9 @@ namespace Wayc.EditorTools
         private static Rule Bin(Threat kind, string title, string details) => new Rule(kind, Verdict.Bin, title, details);
         private static Rule Police(Threat kind, string title, string details) => new Rule(kind, Verdict.Police, title, details);
 
-        private static IEnumerable<(AirportDefinition, string, MissionDefinition, MissionDefinition[])> Onwards(Cast c) => From5(c).Concat(From10(c)).Concat(From20(c)).Concat(From35(c));
+        private static IEnumerable<(AirportDefinition, string, MissionDefinition, MissionDefinition, int)> Onwards(Cast c) => From5(c).Concat(From10(c)).Concat(From20(c)).Concat(From35(c));
 
-        private static (AirportDefinition, string, MissionDefinition, MissionDefinition[])[] From5(Cast c) => new[]
+        private static (AirportDefinition, string, MissionDefinition, MissionDefinition, int)[] From5(Cast c) => new[]
         {
             At("Reykjavik", "Reykjavik Keflavague", "KEF?", 64f, -22.6f, "Skannsson", Palette.DeepSea, Palette.Ice, Halls.Reykjavik,
                 "Sydknee was too warm for you. We heard you say it, once, in March. This should help.",
@@ -59,8 +62,7 @@ namespace Wayc.EditorTools
             At("CapeDown", "Cape Down International", "CPD", -34f, 18.6f, "Table Scan", Palette.Leaves, Palette.Cream, Halls.CapeDown,
                 "You are a security officer now. It means the same work in better shoes. The shoes are on their way.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Food, "Packed lunches", "The mountain is being laid, and everybody is expected to eat there. Whoever brings their own food is insulting a mountain.")),
-                new Shift { Name = "Table for two million", Briefing = "New here: the machine can print. Save a picture and look at it while the bag is open. The paper costs more than you do.", Who = new[] { c.Backpacker, c.Anyone, c.Collector, c.Backpacker, c.Rob } },
-                new Shift { Name = "The colours are at lunch", Briefing = "The X-ray has no colours today. It happens when the mountain eats. Look at the shapes instead.", Fault = MachineFault.NoColours, Who = new[] { c.Traveller, c.Backpacker, c.Anyone, c.Shady } }),
+                new Shift { Name = "Table for two million", Briefing = "New here: the machine can print. Save a picture and look at it while the bag is open. The paper costs more than you do.", Passengers = 25, Fault = MachineFault.NoColours, Later = "The X-ray has no colours today. It happens when the mountain eats. Look at the shapes instead.", Who = new[] { c.Backpacker, c.Anyone, c.Collector, c.Backpacker, c.Rob } }),
 
             At("Tokyo", "Tokyo Hanedon't", "HND?", 35.5f, 139.8f, "Scan-chan", Palette.NeonPink, Palette.Paper, Halls.Tokyo,
                 "They asked for somebody punctual. We sent you four seconds ago, and have already apologised.",
@@ -78,7 +80,7 @@ namespace Wayc.EditorTools
                 new Shift { Name = "Mind the arena", Briefing = "The arena has come loose again. Take a ticket, stand where you are and do not make eye contact with it.", Films = .4f, Who = new[] { c.Lars, c.Commuter, c.Cam, c.Rob, c.Extra } })
         };
 
-        private static (AirportDefinition, string, MissionDefinition, MissionDefinition[])[] From10(Cast c) => new[]
+        private static (AirportDefinition, string, MissionDefinition, MissionDefinition, int)[] From10(Cast c) => new[]
         {
             At("Singapore", "Singapore Changeover", "SIN?", 1.4f, 104f, "Scan & Prune", Palette.Jade, Palette.PaleMint, Halls.Singapore,
                 "Your desk has been sent ahead. It was last seen in a hedge, and has since become part of it.",
@@ -88,8 +90,7 @@ namespace Wayc.EditorTools
             At("NewYolk", "New Yolk J.F. Okay", "JFK'D", 40.6f, -73.8f, "Scan-hattan", Palette.ConsoleYellow, Palette.Concrete, Halls.NewYolk,
                 "You are going to the city that never sleeps. Neither will you. The lift is next to a drummer.",
                 Rules(c.Weapons, c.Powders, c.Fakes, Ok(Threat.Replica, "Toy weapons", "Everybody here is in a film, or says so. Let them have their little pistols. Real ones are still real."), c.Drinks),
-                new Shift { Name = "Arms up, please", Briefing = "New here: the machine sees the bag from the side as well, because things like to hide under other things.", Empty = .2f, Who = new[] { c.Commuter, c.Extra, c.Commuter, c.Shady, c.Lars, c.Traveller } },
-                new Shift { Name = "Left is right", Briefing = "The lady outside holds the torch in the other hand today, and the X-ray is the wrong way round as well. We do not know who started it.", Fault = MachineFault.Mirrored, Who = new[] { c.Traveller, c.Shady, c.Anyone, c.Collector, c.Traveller } }),
+                new Shift { Name = "Arms up, please", Briefing = "New here: the machine sees the bag from the side as well, because things like to hide under other things.", Empty = .2f, Passengers = 25, Fault = MachineFault.Mirrored, Later = "The lady outside holds the torch in the other hand today, and the X-ray is the wrong way round as well. We do not know who started it.", Who = new[] { c.Commuter, c.Extra, c.Commuter, c.Shady, c.Lars, c.Traveller } }),
 
             At("Nairobee", "Nairobee Jomo", "NBZZ", -1.3f, 36.9f, "Scan-aro", Palette.ToyOrange, Palette.Sandstone, Halls.Nairobee,
                 "New Yolk says that you have a great attitude. We have looked it up, and it was not a compliment. Have some sunshine.",
@@ -114,8 +115,7 @@ namespace Wayc.EditorTools
             At("Paris", "Paris Charles de Gone", "CDGone", 49f, 2.5f, "Le Scan", Palette.Indigo, Palette.Cream, Halls.Paris,
                 "Everybody in Paris is on strike, so there is an opening. Please do not tell them why you have come.",
                 Rules(c.Weapons, c.Powders, c.Toys, Bin(Threat.Food, "Packed lunches", "A sandwich in a plastic bag? Here? In the bin with it, and close the lid so that nobody has to see it."), c.Drinks),
-                new Shift { Name = "Industrial action", Briefing = "New here: an alarm that marks whatever is very dense. It cannot tell a pistol from a good cheese. Here, neither can anybody else.", Who = new[] { c.Backpacker, c.Commuter, c.Collector, c.Extra, c.Shady, c.Backpacker } },
-                new Shift { Name = "The colours join in", Briefing = "The colours of the X-ray have gone on strike too. They have sent a list of demands, in grey.", Fault = MachineFault.NoColours, Who = new[] { c.Traveller, c.Shady, c.Collector, c.Commuter, c.Backpacker } }),
+                new Shift { Name = "Industrial action", Briefing = "New here: an alarm that marks whatever is very dense. It cannot tell a pistol from a good cheese. Here, neither can anybody else.", Passengers = 25, Fault = MachineFault.NoColours, Later = "The colours of the X-ray have gone on strike too. They have sent a list of demands, in grey.", Who = new[] { c.Backpacker, c.Commuter, c.Collector, c.Extra, c.Shady, c.Backpacker } }),
 
             At("Queuestown", "Queuestown Wakatipsy", "ZZQ", -45f, 168.7f, "Sheep Detector", Palette.Leaves, Palette.Cream, Halls.Queuestown,
                 "The French have thanked you for your work by not mentioning it. Go as far away as it is possible to go.",
@@ -133,7 +133,7 @@ namespace Wayc.EditorTools
                 new Shift { Name = "The house always scans", Briefing = "Somebody has won. We do not know how. Find them.", Who = new[] { c.Shady, c.Extra, c.Shady, c.Traveller, c.Shady, c.Commuter } })
         };
 
-        private static (AirportDefinition, string, MissionDefinition, MissionDefinition[])[] From20(Cast c) => new[]
+        private static (AirportDefinition, string, MissionDefinition, MissionDefinition, int)[] From20(Cast c) => new[]
         {
             At("Cantmandu", "Can't-mandu", "KANT", 27.7f, 85.4f, "High Ray", Palette.Mustard, Palette.Cream, Halls.Cantmandu,
                 "You lost everything in Lost Wages, including the way out. Here there is only one way, and it is up, and there is a queue.",
@@ -143,8 +143,7 @@ namespace Wayc.EditorTools
             At("Havanap", "Havanap Jose Mañana", "ZZZ", 23f, -82.4f, "El Escaner", Palette.ConsoleTeal, Palette.Cream, Halls.Havanap,
                 "The belt there was built in 1957, and is younger than the staff. Be gentle with both of them.",
                 Rules(c.Weapons, c.Powders, c.Props, Ok(Threat.Liquid, "Drinks", "We have read the rule about liquids. Then we had a small sleep, and now nobody can find it."), Bin(Threat.Piracy, "Copied films", "We have one cinema and one film. Another film would only confuse people.")),
-                new Shift { Name = "One wheel ahead", Briefing = "New here: a close-up of the picture. Hold the loupe over anything that looks odd. It was a jeweller's, and it is a little in love.", Films = .3f, Who = new[] { c.Collector, c.Extra, c.Traveller, c.Shady, c.Extra, c.Backpacker } },
-                new Shift { Name = "No picture until tomorrow", Briefing = "The screen is having a siesta. Open the bags and use your eyes. They were invented before the X-ray, and need no warming up.", Fault = MachineFault.NoPicture, Who = new[] { c.Traveller, c.Anyone, c.Shady, c.Backpacker, c.Commuter } }),
+                new Shift { Name = "One wheel ahead", Briefing = "New here: a close-up of the picture. Hold the loupe over anything that looks odd. It was a jeweller's, and it is a little in love.", Films = .3f, Passengers = 25, Fault = MachineFault.NoPicture, Later = "The screen is having a siesta. Open the bags and use your eyes. They were invented before the X-ray, and need no warming up.", Who = new[] { c.Collector, c.Extra, c.Traveller, c.Shady, c.Extra, c.Backpacker } }),
 
             At("Beijing", "Beijing Taxiing", "PEKE", 40.1f, 116.6f, "Bamboo Ray", Palette.Mustard, Palette.CarpetRed, Halls.BeijingTaxiing,
                 "Havanap says that you worked too fast, and that it was upsetting. You will like it here. They built the terminal on a Tuesday.",
@@ -169,8 +168,7 @@ namespace Wayc.EditorTools
             At("LostSeoul", "Lost Seoul Incheonvenient", "ICNT", 37.5f, 126.4f, "Scan 12 Ultra", Palette.ConsoleTeal, Palette.Paper, Halls.LostSeoul,
                 "They clean the airport every night, and they are missing three aircraft. We have told them that you look under things.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Piracy, "Copied films", "We make very good series here, and people cry at the right places. A copy makes them cry at the wrong ones.")),
-                new Shift { Name = "Emptying the bag", Briefing = "New here: the machine can take a layer off. Peel the bag, and see what was behind the first thing. Do not peel the passenger.", Films = .35f, Who = new[] { c.Extra, c.Commuter, c.Cam, c.Traveller, c.Shady, c.Extra } },
-                new Shift { Name = "Updated in the mirror", Briefing = "The machine was cleaned during the night, and put together again by the robot. Left and right have changed places. It is sorry.", Fault = MachineFault.Mirrored, Who = new[] { c.Traveller, c.Shady, c.Commuter, c.Anyone, c.Shady, c.Collector } }),
+                new Shift { Name = "Emptying the bag", Briefing = "New here: the machine can take a layer off. Peel the bag, and see what was behind the first thing. Do not peel the passenger.", Films = .35f, Passengers = 25, Fault = MachineFault.Mirrored, Later = "The machine was cleaned during the night, and put together again by the robot. Left and right have changed places. It is sorry.", Who = new[] { c.Extra, c.Commuter, c.Cam, c.Traveller, c.Shady, c.Extra } }),
 
             At("BuenosErrors", "Buenos Errors Ezeizoops", "404", -34.8f, -58.5f, "Tango & Scan", Palette.Aqua, Palette.Paper, Halls.BuenosErrors,
                 "Lost Seoul has found its aircraft, and says thank you. Buenos Errors cannot be found. Please go there and check.",
@@ -195,8 +193,7 @@ namespace Wayc.EditorTools
             At("Toronto", "Toronto Pardon", "SORY", 43.7f, -79.6f, "Scan, Eh", Palette.Tulip, Palette.Cream, Halls.TorontoPardon,
                 "We are promoting you, and we are sorry about it. They are sorry too, and have sent a card.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Ok(Threat.Animal, "Small animals", "It was here first. Apologise, put it back, and hold the door for it.")),
-                new Shift { Name = "After you", Briefing = "New here: a body scanner. People carry things in their pockets too. It draws a figure and says sorry about the posture.", Who = new[] { c.Shady, c.Commuter, c.Traveller, c.Shady, c.Lars, c.Backpacker, c.Shady } },
-                new Shift { Name = "No colours, sorry", Briefing = "The colours were asked to go first, and they would not hear of it. The picture is grey until somebody gives in.", Fault = MachineFault.NoColours, Who = new[] { c.Traveller, c.Shady, c.Backpacker, c.Collector, c.Commuter, c.Shady } }),
+                new Shift { Name = "After you", Briefing = "New here: a body scanner. People carry things in their pockets too. It draws a figure and says sorry about the posture.", Passengers = 25, Fault = MachineFault.NoColours, Later = "The colours were asked to go first, and they would not hear of it. The picture is grey until somebody gives in.", Who = new[] { c.Shady, c.Commuter, c.Traveller, c.Shady, c.Lars, c.Backpacker, c.Shady } }),
 
             At("Antananana", "Antanananananarivo", "TNRNRNR", -18.8f, 47.5f, "Scananananner", Palette.Leaves, Palette.PaleMint, Halls.Antanana,
                 "Your ticket is two tickets, taped together. That is because of the name. Do not fold it.",
@@ -214,7 +211,7 @@ namespace Wayc.EditorTools
                 new Shift { Name = "The exchange rate", Briefing = "Two bananas for a pair of glasses. Hold on to yours. Do not look at the monkey, and do not accept a receipt.", Who = new[] { c.Backpacker, c.Traveller, c.Shady, c.Backpacker, c.Collector, c.Commuter, c.Backpacker } })
         };
 
-        private static (AirportDefinition, string, MissionDefinition, MissionDefinition[])[] From35(Cast c) => new[]
+        private static (AirportDefinition, string, MissionDefinition, MissionDefinition, int)[] From35(Cast c) => new[]
         {
             At("MexiGo", "Mexi-go City", "MEXI", 19.4f, -99.1f, "El Scanador", Palette.Lagoon, Palette.ConsoleYellow, Halls.MexiGo,
                 "The monkey has your badge. We are issuing a new one, and hope that you will be allowed to keep it until Mexi-go.",
@@ -224,8 +221,7 @@ namespace Wayc.EditorTools
             At("Zurich", "Zurich Clocked-in", "ZZRH", 47.5f, 8.6f, "Scanduhr", Palette.SodaRed, Palette.Cream, Halls.Zurich,
                 "You are head of a region now, and regions open early. Be there at 06:00:00. You may come at 05:59:59, but then you will have to explain it.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Cash, "Large sums of money", "It should have been handed in at the bank, where it is quiet. Carrying it in a teddy bear is an insult to both.")),
-                new Shift { Name = "One second late", Briefing = "New here: you can turn the picture. Drag, and look at the bag from any side. Drag back when you are done, and leave it as you found it.", Who = new[] { c.Shady, c.Commuter, c.Traveller, c.Shady, c.Collector, c.Commuter, c.Lars } },
-                new Shift { Name = "The wrong way round", Briefing = "The picture is mirrored today. It has been measured, and is mirrored very exactly.", Fault = MachineFault.Mirrored, Who = new[] { c.Traveller, c.Shady, c.Commuter, c.Collector, c.Shady, c.Anyone } }),
+                new Shift { Name = "One second late", Briefing = "New here: you can turn the picture. Drag, and look at the bag from any side. Drag back when you are done, and leave it as you found it.", Passengers = 25, Fault = MachineFault.Mirrored, Later = "The picture is mirrored today. It has been measured, and is mirrored very exactly.", Who = new[] { c.Shady, c.Commuter, c.Traveller, c.Shady, c.Collector, c.Commuter, c.Lars } }),
 
             At("HongKong", "Hong Kong Check Laptop", "HKCL", 22.3f, 113.9f, "Scan 888", Palette.NeonPink, Palette.PaleMint, Halls.HongKong,
                 "Zurich thanks you for eleven days, four hours and nine seconds. In your next hotel, please take the washing in at night.",
@@ -250,8 +246,7 @@ namespace Wayc.EditorTools
             At("UlaanBarter", "Ulaan-Barter", "UBN", 47.6f, 106.8f, "Khan Scan", Palette.RoyalBlue, Palette.Ice, Halls.UlaanBarter,
                 "Every bag in the world is yours now. Most of them are here, on a horse, and they are moving.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Ok(Threat.Cash, "Large sums of money", "Nobody uses it here. Offer them a goat for it, or wish them a good journey.")),
-                new Shift { Name = "Overtaken", Briefing = "New here: an assistant. It looks at the picture and tells you what it thinks. It is very sure. That is not the same as being right.", Who = new[] { c.Shady, c.Traveller, c.Backpacker, c.Shady, c.Collector, c.Rob, c.Traveller } },
-                new Shift { Name = "No picture on the steppe", Briefing = "The screen is black. The assistant says that everything looks fine. Open the bags.", Fault = MachineFault.NoPicture, Who = new[] { c.Traveller, c.Shady, c.Commuter, c.Backpacker, c.Shady, c.Collector } }),
+                new Shift { Name = "Overtaken", Briefing = "New here: an assistant. It looks at the picture and tells you what it thinks. It is very sure. That is not the same as being right.", Passengers = 25, Fault = MachineFault.NoPicture, Later = "The screen is black. The assistant says that everything looks fine. Open the bags.", Who = new[] { c.Shady, c.Traveller, c.Backpacker, c.Shady, c.Collector, c.Rob, c.Traveller } }),
 
             At("SaintElsewhere", "Saint Elsewhere", "ELSE", -16f, -5.7f, "Napoleon 2", Palette.DeepSea, Palette.Smog, Halls.SaintElsewhere,
                 "There is an island in the middle of the sea where nobody can land. We have booked you on the next flight.",
@@ -276,8 +271,7 @@ namespace Wayc.EditorTools
             At("ElTooAlto", "El Too Alto", "LPUFF", -16.5f, -68.2f, "Scan Alto", Palette.Tulip, Palette.Sakura, Halls.ElTooAlto,
                 "There is nothing above your new title. To make that easier to see, we have put it at four thousand metres.",
                 Rules(c.Weapons, c.Powders, c.Toys, Bin(Threat.Liquid, "Drinks", "They were closed at sea level, and they remember it. In the bin, and point them away from you."), c.Papers, c.NoPapers),
-                new Shift { Name = "Above the weather", Briefing = "New here: the machine updates itself. It does that while there is a bag in it. There is nobody to call, since they are updating too.", Who = new[] { c.Patient, c.Shady, c.Traveller, c.Patient, c.Collector, c.Shady, c.Backpacker, c.Traveller } },
-                new Shift { Name = "Grey from the height", Briefing = "The machine has headache and sees no colours. Give it a moment, and give yourself one.", Fault = MachineFault.NoColours, Who = new[] { c.Traveller, c.Shady, c.Patient, c.Collector, c.Shady, c.Commuter, c.Backpacker } }),
+                new Shift { Name = "Above the weather", Briefing = "New here: the machine updates itself. It does that while there is a bag in it. There is nobody to call, since they are updating too.", Passengers = 25, Fault = MachineFault.NoColours, Later = "The machine has headache and sees no colours. Give it a moment, and give yourself one.", Who = new[] { c.Patient, c.Shady, c.Traveller, c.Patient, c.Collector, c.Shady, c.Backpacker, c.Traveller } }),
 
             At("Maldives", "Maldives Below", "GLUB", 4.2f, 73.5f, "Aqua Scan", Palette.Lagoon, Palette.Ice, Halls.Maldives,
                 "You have complained about the height. We listen to our staff. Bring rubber boots.",
@@ -297,7 +291,7 @@ namespace Wayc.EditorTools
             At("McMurky", "McMurky Field", "ICEE", -77.9f, 166.7f, "The Last Scan", Palette.ToyOrange, Palette.Paper, Halls.McMurky,
                 "This is the last airport there is. After it there is only ice, and then the other side of the same airport. Dress well.",
                 Rules(c.Weapons, c.Powders, c.Fakes, c.Animals, c.Papers, c.NoPapers, c.Drinks),
-                new Shift { Name = "All flights", Briefing = "Everybody is here. The queue outside has been told that none of them can fly. They would like to hear it from the gate.", Who = new[] { c.Patient, c.Lars, c.Shady, c.Rob, c.Javier, c.Collector, c.Extra, c.Shady } })
+                new Shift { Name = "All flights", Passengers = 30, Briefing = "Everybody is here. The queue outside has been told that none of them can fly. They would like to hear it from the gate.", Who = new[] { c.Patient, c.Lars, c.Shady, c.Rob, c.Javier, c.Collector, c.Extra, c.Shady } })
         };
     }
 }

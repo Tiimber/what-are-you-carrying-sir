@@ -45,10 +45,12 @@ possible from the start:
    items do something when inspected.
 5. Each item gets a verdict: **OK**, **bin**, **tray** (scan it again
    separately) or **police**.
-6. A bag that leaves the belt is scored. An item that was never inspected counts
-   as OK.
-7. Mistakes have consequences: loudspeaker announcements that escalate each time,
-   warnings for wrong confiscations, and false arrests.
+6. A bag that leaves the belt is graded, A to F. An item that was never inspected counts
+   as OK. The next passenger comes by itself.
+7. Mistakes have consequences: loudspeaker announcements that escalate each time. They are
+   the main feedback. The grade pops up in the corner with a picture per kind of mistake
+   (`MistakeIcon`), and "What happened" on the TV has all of it in words (`ShiftLog`).
+   There are no points, and the shift does not end before everything has been announced.
 
 What is allowed depends on the airport, never on the item: an item only says what kind of
 thing it is, and the airport's `Protocol` says what to do with that kind. A mission can add,
@@ -70,17 +72,19 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   airport's, with the mission's own changes. The tutorial has three fixed passengers: one
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
-- The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every
-  airport with one mission per day). A day with more than one mistake per passenger is a warning
-  and is done again. Three warnings lead back to where the rank began. Weapons and false arrests
-  count extra. After the last airport it all goes round again.
+- The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every airport with one
+  shift each). A shift is 20 passengers, and 25 or 30 at some airports. More than one mistake for every second passenger is a
+  warning, and the shift is done again. Three warnings lead back to where the rank began. Weapons and false arrests
+  count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
+- `Lineup` decides who comes: everybody with a name once, in a random place, and random people in between. Nearly half
+  of all passengers are `honest` and have nothing forbidden at all; with those who happen not to, it is about 70 %.
 - Airports are chosen on the `WorldMap` on the TV. Its land is dots in `Editor/WorldMap.txt`, made
   from Natural Earth (public domain). Only airports that the career has reached are open.
 - The X-ray machine belongs to the airport and has a level from 1 to 10 (`MachineFeature`, table in
   `game/AIRPORTS.md`). `XRayScanner` draws the picture, `XRayMachine` does what better machines can:
   prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
   passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
-  `MachineFault` lasts a whole mission and is told about in its briefing.
+  `MachineFault` strikes halfway through the shift, and the supervisor tells about it then.
 - `Medicine` decides what the label and the doctor's note say. It is only checked where the protocol has a
   rule about `Threat.Undocumented`. A note that is picked up is pinned below the passport.
 - A `Hideout` is an item that opens and has something in it: heels, bears, thermos flasks, hats and the lining

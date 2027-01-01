@@ -361,18 +361,51 @@ namespace Wayc.Rules
                 foreach (string line in Announcements) groups.Add((new[] { string.Format(line, airport) }, Tone.Loudspeaker));
             foreach (Threat threat in System.Enum.GetValues(typeof(Threat)))
                 for (int severity = 1; severity <= 3; severity++) groups.Add((new[] { Announcement(threat, severity) }, Tone.Loudspeaker));
+            foreach (string[] lines in Oversights.Values) groups.Add((lines, Tone.Loudspeaker));
             foreach ((IEnumerable<string> texts, Tone tone) in groups)
                 foreach (SpokenLine line in New(texts, tone)) yield return line;
         }
 
-        /// <summary>What the boss writes about mistakes nobody else needs to hear about.</summary>
-        public static string Memo(MistakeKind kind) => kind switch
+        /// <summary>What the loudspeaker says about any mistake at security.</summary>
+        public static string Announcement(Mistake mistake, int severity) =>
+            mistake.Kind == MistakeKind.LetThrough ? Announcement(mistake.Threat, severity) : Oversights[mistake.Kind][System.Math.Clamp(severity, 1, 3) - 1];
+
+        private static readonly Dictionary<MistakeKind, string[]> Oversights = new Dictionary<MistakeKind, string[]>
         {
-            MistakeKind.WrongConfiscation => "You threw away something harmless. The complaint form is 14 pages.",
-            MistakeKind.FalseArrest => "The police would like you to look up the word \"police\".",
-            MistakeKind.NotReported => "That was one for the police, not for the bin. The bin has quit.",
-            MistakeKind.SkippedTray => "Laptops are scanned alone. See protocol, page 3, the big letters.",
-            _ => "Something got through."
+            [MistakeKind.NotReported] = new[]
+            {
+                "Something for the police has been found in the bin at security. Would whoever put it there please call the police.",
+                "The bin at security now has more in it than the police have. Please keep your distance, and your litter.",
+                "The police have heard about it from the bin. They are a little hurt."
+            },
+            [MistakeKind.WrongConfiscation] = new[]
+            {
+                "Security has thrown away something harmless. The complaint form is 14 pages. Please bring your own pen.",
+                "Would everybody who misses something harmless please form a queue. There is already a queue. Please join the end of it.",
+                "The bin at security has opened a second-hand shop. Passengers may buy their things back at gate 2."
+            },
+            [MistakeKind.FalseArrest] = new[]
+            {
+                "The police have let an innocent passenger go, and apologised. It took them a while to find the word.",
+                "The police kindly ask security to look up the word police.",
+                "The cells are full of people who have done nothing. They have started a choir."
+            },
+            [MistakeKind.SkippedTray] = new[]
+            {
+                "A reminder to security. Laptops are scanned alone. See the protocol, page 3, the big letters.",
+                "A laptop has travelled together with a pair of shoes. The laptop has complained.",
+                "Page 3 of the protocol will now be read out loud at every gate. Laptops are scanned alone. Thank you."
+            }
+        };
+
+        /// <summary>What it says in the log, for those who want to know what they did wrong.</summary>
+        public static string Log(MistakeKind kind, Verdict correct) => kind switch
+        {
+            MistakeKind.LetThrough => correct == Verdict.Police ? "let through. That was one for the police." : "let through. It belonged in the bin.",
+            MistakeKind.NotReported => "binned. That was one for the police.",
+            MistakeKind.WrongConfiscation => "binned. It was allowed.",
+            MistakeKind.FalseArrest => correct == Verdict.Bin ? "the police were called. The bin would have done." : "the police were called. It was allowed.",
+            _ => "not scanned alone in a tray."
         };
     }
 }

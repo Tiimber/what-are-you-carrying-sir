@@ -46,10 +46,11 @@ namespace Wayc.Rules
 
         /// <param name="owner">The name in the passport.</param>
         /// <param name="strict">Somebody will check, so somebody has cheated.</param>
-        public Medicine(SeededRandom random, string owner, bool liquid, bool strict)
+        /// <param name="honest">But not this one.</param>
+        public Medicine(SeededRandom random, string owner, bool liquid, bool strict, bool honest = false)
         {
             IsLiquid = liquid;
-            Paperwork = strict ? Roll(random) : random.Chance(.5f) ? Paperwork.Fine : Paperwork.Missing;
+            Paperwork = honest ? Paperwork.Fine : strict ? Roll(random) : random.Chance(.5f) ? Paperwork.Fine : Paperwork.Missing;
             if (liquid && Paperwork is Paperwork.OtherPills or Paperwork.FarTooMany) Paperwork = Paperwork.SomebodyElse;
             Name = Pick(random, liquid ? Syrups : Pills);
             PerDay = random.Index(3) + 1;

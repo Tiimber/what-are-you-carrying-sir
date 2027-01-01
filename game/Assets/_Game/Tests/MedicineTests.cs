@@ -69,9 +69,13 @@ namespace Wayc.Tests
             inspection.Hide(inspection.Items[0], Threat.Weapon);
             inspection.Hide(inspection.Items[1], Threat.Cash);
             InspectionResult result = inspection.Finish();
-            Assert.That(result.WeaponMissed);
+            Assert.That(result.Grade, Is.EqualTo(Grade.F));
             Assert.That(result.Mistakes.Count, Is.EqualTo(1));
         }
+
+        [Test]
+        public void HonestPeopleHaveTheirPapersInOrder() =>
+            Assert.That(Enumerable.Range(0, 200).All(i => new Medicine(new SeededRandom(i), "Norma Lee Honest", i % 4 == 0, true, true).Threat == Threat.None));
 
         [Test]
         public void AHatIsWornOnTheHead()

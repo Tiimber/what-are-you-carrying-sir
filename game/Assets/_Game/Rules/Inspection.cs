@@ -26,25 +26,25 @@ namespace Wayc.Rules
         public readonly MistakeKind Kind;
         public readonly ItemSpec Item;
         public readonly Threat Threat;
+        /// <summary>A weapon on board is the worst there is, and then a false arrest. Everything else is 1.</summary>
+        public int Trouble => Kind == MistakeKind.LetThrough && Threat == Threat.Weapon ? 3 : Kind == MistakeKind.FalseArrest ? 2 : 1;
 
         public Mistake(MistakeKind kind, InspectedItem item) { Kind = kind; Item = item.Spec; Threat = item.Threat; }
     }
 
     public sealed class InspectionResult
     {
-        public int Points { get; }
         public IReadOnlyList<Mistake> Mistakes { get; }
-        /// <summary>A weapon went on board. Nothing else that was done right counts after that.</summary>
-        public bool WeaponMissed => Mistakes.Any(m => m.Kind == MistakeKind.LetThrough && m.Threat == Threat.Weapon);
+        public int Trouble => Mistakes.Sum(m => m.Trouble);
+        /// <summary>After something really bad, nothing else that was done right counts.</summary>
+        public Grade Grade => Mistakes.Any(m => m.Trouble > 1) ? Grade.F : (Grade)Math.Min(Mistakes.Count, (int)Grade.D);
 
-        public InspectionResult(int points, IReadOnlyList<Mistake> mistakes) { Mistakes = mistakes; Points = WeaponMissed ? 0 : points; }
+        public InspectionResult(IReadOnlyList<Mistake> mistakes) => Mistakes = mistakes;
     }
 
     /// <summary>Everything one passenger brought, from the first scan until they walk away or are walked away.</summary>
     public sealed class Inspection
     {
-        public const int PointsPerItem = 1000;
-
         private readonly List<InspectedItem> items = new List<InspectedItem>();
 
         public Protocol Protocol { get; }
@@ -99,20 +99,18 @@ namespace Wayc.Rules
         {
             if (Finished) throw new InvalidOperationException("This passenger has already left.");
             Finished = true;
-            int points = 0;
             var mistakes = new List<Mistake>();
             foreach (InspectedItem item in items)
             {
                 // Once the police take over, whatever was not judged is their problem.
                 if (PoliceCalled && item.Verdict == Verdict.Undecided) continue;
-                MistakeKind? mistake = Grade(item);
+                MistakeKind? mistake = MistakeWith(item);
                 if (mistake.HasValue) mistakes.Add(new Mistake(mistake.Value, item));
-                else points += PointsPerItem;
             }
-            return new InspectionResult(points, mistakes);
+            return new InspectionResult(mistakes);
         }
 
-        private MistakeKind? Grade(InspectedItem item)
+        private MistakeKind? MistakeWith(InspectedItem item)
         {
             Verdict verdict = item.Verdict == Verdict.Undecided ? Verdict.Ok : item.Verdict;
             Verdict correct = Protocol.For(item.Threat);

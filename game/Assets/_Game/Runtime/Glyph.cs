@@ -3,9 +3,9 @@ using UnityEngine.UIElements;
 
 namespace Wayc.Game
 {
-    public enum GlyphKind { Folder, Film, Page, Photo, Bapple, Sun, Camera, Clock, Heart, House, Mail, Note, Bin, Battery, Play, Panes, Clip }
+    public enum GlyphKind { Folder, Film, Page, Photo, Bapple, Sun, Camera, Clock, Heart, House, Mail, Note, Bin, Battery, Play, Panes, Clip, Pistol, Squirt, Bottle, Powder, Disc, Banana, Trick, Pills, Prescription, Cash, Paw, Cuffs, Plane, LaptopTray, Cross }
 
-    /// <summary>Small pictures for the screens in the game, drawn in its own style.</summary>
+    /// <summary>Small pictures for the screens in the game and what went wrong in it, drawn in its own style.</summary>
     public sealed class Glyph : VisualElement
     {
         private readonly GlyphKind kind;
@@ -157,10 +157,112 @@ namespace Wayc.Game
                     Line(second, .035f, (.26f, .2f), (.42f, .15f));
                     Line(second, .035f, (.56f, .15f), (.72f, .2f));
                     break;
+                case GlyphKind.Pistol:
+                    Box(colour, .06f, .24f, .88f, .2f);
+                    Shape(colour, (.1f, .42f), (.38f, .42f), (.3f, .86f), (.04f, .86f));
+                    Line(colour, .055f, (.36f, .44f), (.4f, .6f), (.54f, .6f), (.58f, .44f));
+                    Line(second, .035f, (.14f, .3f), (.3f, .3f));
+                    break;
+                case GlyphKind.Squirt:
+                    Box(colour, .06f, .32f, .62f, .2f);
+                    Box(second, .2f, .14f, .3f, .2f);
+                    Shape(colour, (.1f, .5f), (.34f, .5f), (.28f, .88f), (.06f, .88f));
+                    Dot(second, .78f, .42f, .05f);
+                    Dot(second, .91f, .48f, .06f);
+                    break;
+                case GlyphKind.Bottle:
+                    Box(second, .41f, .05f, .18f, .12f);
+                    Shape(colour, (.42f, .18f), (.58f, .18f), (.72f, .38f), (.72f, .95f), (.28f, .95f), (.28f, .38f));
+                    Box(second, .28f, .52f, .44f, .2f);
+                    break;
+                case GlyphKind.Powder:
+                    Shape(colour, (.26f, .06f), (.74f, .06f), (.62f, .24f), (.86f, .9f), (.14f, .9f), (.38f, .24f));
+                    Line(second, .07f, (.35f, .25f), (.65f, .25f));
+                    foreach ((float x, float y) in new[] { (.4f, .6f), (.56f, .7f), (.48f, .48f), (.66f, .56f), (.34f, .76f) }) Dot(second, x, y, .035f);
+                    break;
+                case GlyphKind.Disc:
+                    Dot(colour, .5f, .5f, .43f);
+                    Shape(second, (.5f, .5f), (.62f, .1f), (.8f, .2f));
+                    Shape(second, (.5f, .5f), (.38f, .9f), (.2f, .8f));
+                    Dot(second, .5f, .5f, .12f);
+                    Dot(colour, .5f, .5f, .05f);
+                    break;
+                case GlyphKind.Banana:
+                    Line(colour, .22f, Ring(.5f, .12f, .55f, 35, 145));
+                    Line(second, .1f, (.07f, .36f), (.05f, .26f));
+                    break;
+                case GlyphKind.Trick:
+                    // A computer with a fuse. No computer needs one.
+                    Box(colour, .16f, .3f, .68f, .4f);
+                    Shape(colour, (.06f, .74f), (.94f, .74f), (.98f, .88f), (.02f, .88f));
+                    Box(Palette.Paper, .22f, .36f, .56f, .28f);
+                    Line(second, .05f, (.3f, .42f), (.42f, .58f), (.54f, .42f), (.7f, .56f));
+                    Line(colour, .04f, (.7f, .3f), (.74f, .16f), (.86f, .14f));
+                    Dot(second, .88f, .13f, .07f);
+                    break;
+                case GlyphKind.Pills:
+                    Box(second, .26f, .06f, .48f, .17f);
+                    Box(colour, .22f, .27f, .56f, .66f);
+                    Box(Palette.Paper, .22f, .43f, .56f, .32f);
+                    Box(second, .44f, .47f, .12f, .24f);
+                    Box(second, .38f, .53f, .24f, .12f);
+                    break;
+                case GlyphKind.Prescription:
+                    Box(colour, .16f, .06f, .68f, .88f);
+                    Box(second, .28f, .15f, .09f, .25f);
+                    Box(second, .2f, .23f, .25f, .09f);
+                    Box(Palette.Steel, .26f, .5f, .48f, .05f);
+                    // Nobody signs like that.
+                    Line(second, .05f, (.26f, .8f), (.34f, .66f), (.42f, .82f), (.52f, .66f), (.6f, .82f), (.74f, .7f));
+                    break;
+                case GlyphKind.Cash:
+                    Box(colour, .14f, .2f, .82f, .46f);
+                    Box(second, .07f, .31f, .86f, .5f);
+                    Box(colour, .04f, .34f, .86f, .46f);
+                    Dot(second, .47f, .57f, .14f);
+                    break;
+                case GlyphKind.Paw:
+                    Dot(colour, .5f, .68f, .23f);
+                    Dot(colour, .19f, .46f, .1f);
+                    Dot(colour, .39f, .25f, .11f);
+                    Dot(colour, .61f, .25f, .11f);
+                    Dot(colour, .81f, .46f, .1f);
+                    break;
+                case GlyphKind.Cuffs:
+                    Line(colour, .09f, Ring(.27f, .6f, .2f, 0, 360));
+                    Line(colour, .09f, Ring(.73f, .6f, .2f, 0, 360));
+                    Line(second, .07f, (.36f, .38f), (.5f, .28f), (.64f, .38f));
+                    break;
+                case GlyphKind.Plane:
+                    Line(colour, .15f, (.14f, .5f), (.88f, .5f));
+                    Shape(colour, (.66f, .5f), (.38f, .05f), (.26f, .05f), (.38f, .5f), (.26f, .95f), (.38f, .95f));
+                    Shape(colour, (.26f, .5f), (.12f, .24f), (.03f, .24f), (.1f, .5f), (.03f, .76f), (.12f, .76f));
+                    break;
+                case GlyphKind.LaptopTray:
+                    Box(colour, .24f, .1f, .52f, .34f);
+                    Box(Palette.Paper, .29f, .15f, .42f, .24f);
+                    Shape(colour, (.16f, .47f), (.84f, .47f), (.88f, .56f), (.12f, .56f));
+                    Shape(second, (.02f, .64f), (.98f, .64f), (.86f, .9f), (.14f, .9f));
+                    break;
+                case GlyphKind.Cross:
+                    Line(colour, .2f, (.2f, .2f), (.8f, .8f));
+                    Line(colour, .2f, (.8f, .2f), (.2f, .8f));
+                    break;
                 case GlyphKind.Play:
                     Shape(colour, (.25f, .15f), (.85f, .5f), (.25f, .85f));
                     break;
             }
+        }
+
+        private static (float x, float y)[] Ring(float x, float y, float radius, float from, float to)
+        {
+            var points = new (float x, float y)[25];
+            for (int i = 0; i < points.Length; i++)
+            {
+                float a = Mathf.Lerp(from, to, i / (points.Length - 1f)) * Mathf.Deg2Rad;
+                points[i] = (x + Mathf.Cos(a) * radius, y + Mathf.Sin(a) * radius);
+            }
+            return points;
         }
     }
 }

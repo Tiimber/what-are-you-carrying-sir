@@ -24,9 +24,13 @@ namespace Wayc.Game
         [SerializeField, Range(0, 1)] private float piracy;
         [Tooltip("How many of the laptops show an empty battery instead of starting.")]
         [SerializeField, Range(0, 1)] private float emptyBatteries;
-        [Tooltip("What is wrong with the machine all day. Tell about it in the briefing.")]
+        [Tooltip("What goes wrong with the machine halfway through the shift.")]
         [SerializeField] private MachineFault fault;
-        [Tooltip("Who comes, in order.")]
+        [Tooltip("What the supervisor says when it does.")]
+        [SerializeField, TextArea] private string faultNotice;
+        [Tooltip("How many of the passengers have nothing with them that is forbidden here, whatever they usually pack.")]
+        [SerializeField, Range(0, 1)] private float honest;
+        [Tooltip("Who comes. In a tutorial in this order, otherwise mixed: people with a name of their own come once.")]
         [SerializeField] private PassengerDefinition[] cast;
         [Tooltip("The same seed gives the same people and bags. 0 is different every time.")]
         [SerializeField] private int seed;
@@ -42,10 +46,29 @@ namespace Wayc.Game
         public float Piracy => piracy;
         public float EmptyBatteries => emptyBatteries;
         public MachineFault Fault => fault;
+        public string FaultNotice => faultNotice;
+        public float Honest => honest;
         public IReadOnlyList<PassengerDefinition> Cast => cast;
         public int Seed => seed;
         public bool IsTutorial => tutorial;
         public IEnumerable<ItemDefinition> AllItems => cast.SelectMany(c => c.AllItems);
+
+        /// <summary>Mistakes in words, for the log. Those of the same kind share a line.</summary>
+        public string Describe(IEnumerable<Mistake> mistakes) =>
+            string.Join("\n", mistakes.GroupBy(m => Lines.Log(m.Kind, Protocol.For(m.Threat)), NameOf).Select(g => $"{string.Join(", ", g)}: {g.Key}"));
+
+        private string NameOf(Mistake mistake)
+        {
+            string name = AllItems.First(i => i.Spec == mistake.Item).DisplayName.Split(',')[0];
+            return mistake.Threat == mistake.Item.Threat ? name : name + mistake.Threat switch
+            {
+                Threat.Piracy => " (or what was on it)",
+                Threat.Undocumented => " (without a valid note)",
+                Threat.Forged => " (with a false note)",
+                Threat.None => "",
+                _ => " (or what was in it)"
+            };
+        }
 
         private void OnValidate() => protocol = null;
     }

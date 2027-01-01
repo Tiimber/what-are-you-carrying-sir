@@ -25,8 +25,19 @@ namespace Wayc.Tests
         public void EveryToneIsUsed() => Assert.That(All.Select(l => l.Tone).Distinct().Count(), Is.EqualTo(5));
 
         [Test]
-        public void AnnouncementsAboutMistakesAreSpoken() =>
-            Assert.That(All.Select(l => l.Text), Does.Contain(Lines.Announcement(Threat.Weapon, 3)));
+        public void EveryMistakeHasThreeAnnouncementsAndAllAreSpoken()
+        {
+            string[] spoken = All.Where(l => l.Tone == Tone.Loudspeaker).Select(l => l.Text).ToArray();
+            var shirt = new ItemSpec("shirt", 1, 1, 1);
+            var nobody = new Protocol(new Rule[0], true);
+            foreach (MistakeKind kind in System.Enum.GetValues(typeof(MistakeKind)))
+            {
+                var mistake = new Mistake(kind, new Inspection(new[] { shirt }, nobody).Items[0]);
+                string[] said = Enumerable.Range(1, ShiftLog.MaxSeverity).Select(s => Lines.Announcement(mistake, s)).ToArray();
+                Assert.That(said.Distinct().Count(), Is.EqualTo(3));
+                Assert.That(said, Is.SubsetOf(spoken));
+            }
+        }
 
         [Test]
         public void NobodySpeaksInTheRecordedVoiceItself() => Assert.That(Voice.All.All(v => v.Pitch != 0 && v.HeadSize != 0));

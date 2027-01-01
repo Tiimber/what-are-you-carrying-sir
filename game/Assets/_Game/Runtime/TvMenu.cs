@@ -38,7 +38,6 @@ namespace Wayc.Game
             hud.BreakPressed += TakeBreak;
             checkpoint.BreakWanted += TakeBreak;
             checkpoint.MissionOver += ShowResult;
-            checkpoint.ScoreChanged += ShowScore;
             career = story.NewCareer();
             career.Load(PlayerPrefs.GetString(SavedCareer));
             rig.Watch(tv, true);
@@ -81,9 +80,8 @@ namespace Wayc.Game
             onBreak = false;
             atWork = true;
             current = null;
-            MissionDefinition today = Stop.days[career.Day];
-            string day = Stop.days.Length > 1 ? $"Day {career.Day + 1} of {Stop.days.Length}: " : "";
-            string text = $"{RankTitle}. {day}{today.DisplayName}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Points: {career.Points:N0}. Days worked: {career.Worked}.";
+            MissionDefinition today = Stop.shift;
+            string text = $"{RankTitle}. {today.DisplayName}, {Stop.passengers} passengers.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Days worked: {career.Worked}.";
             ShowJourney(career.Stop);
             if (career.Worked == 0) tv.ShowMap(Stop.airport.DisplayName, text, null, ("Menu", ShowMain), ("Go to work", () => Brief(today, -1)));
             else tv.ShowMap(Stop.airport.DisplayName, text, null, ("Resign", AskToResign), ("Menu", ShowMain), ("Go to work", () => Brief(today, -1)));
@@ -106,7 +104,7 @@ namespace Wayc.Game
         private void ShowJourney(int chosen) =>
             tv.Map.Show(story.Stops.Select(s => s.airport).ToList(), career.IsOpen, atWork ? career.Stop : career.Farthest, chosen);
 
-        private void AskToResign() => tv.ShowMenu("Resign?", "You will lose your rank, your points and your parking space.\n\nYou can apply again at once. We are always hiring.",
+        private void AskToResign() => tv.ShowMenu("Resign?", "You will lose your rank, your chair and your parking space.\n\nYou can apply again at once. We are always hiring.",
             ("Stay", ShowCareer), ("Resign", () => { career.Restart(); SaveCareer(); ShowMain(); }));
 
         private void SaveCareer()
@@ -119,7 +117,7 @@ namespace Wayc.Game
         private void ShowDay()
         {
             string summary = Summary(), rank = RankTitle;
-            int trouble = Career.Trouble(checkpoint.Log), tolerated = Career.Tolerated(checkpoint.Log), warnings = career.Warnings;
+            int trouble = checkpoint.Log.Trouble, tolerated = Career.Tolerated(checkpoint.Log);
             DayResult result = career.Finish(checkpoint.Log);
             SaveCareer();
             GoToTv();
@@ -131,11 +129,12 @@ namespace Wayc.Game
                 DayResult.Promoted => ("Promoted: " + RankTitle, $"{story.Ranks[career.Rank].letter}\n\nYour next airport is {place}."),
                 DayResult.Finished => ("You have seen everything", $"There are no more airports. We have counted.\n\nYou are now {RankTitle.ToLowerInvariant()}, and may go round again, for ever. Congratulations, and we are sorry."),
                 DayResult.Demoted => ("Demoted", $"That was warning number {Career.MaxWarnings}. Please leave your chair and the good pen.\n\nYou are still {rank.ToLowerInvariant()}, but you will start it again at {place}."),
-                DayResult.Repeat => ("Warning", $"{summary}\n\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow."),
-                _ => ("Shift over", summary + (career.Warnings < warnings ? "\n\nNot one mistake. We have lost one of your warnings." : "\n\nThat will do."))
+                _ => ("Warning", $"{summary}\n\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow.")
             };
             bool flies = result is DayResult.Moved or DayResult.Promoted && career.Stop > 0;
-            tv.ShowMenu(heading, text, flies ? ("To the gate", Travel) : ("Next day", ShowCareer), ("Main menu", ShowMain));
+            MissionDefinition mission = current;
+            void Page() => tv.ShowMenu(heading, text, flies ? ("To the gate", Travel) : ("Next day", ShowCareer), ("What happened", () => ShowLog(mission, 0, -1, Page)), ("Main menu", ShowMain));
+            Page();
         }
 
         /// <summary>The flight to the next airport. The buttons work all the time, for those who have flown before.</summary>
@@ -173,9 +172,10 @@ namespace Wayc.Game
         {
             MissionDefinition mission = current;
             // There is no starting over at work, only going home.
-            if (atWork) tv.ShowMenu("Coffee break", Summary(), ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)), ("Leave early", Leave));
+            if (atWork) tv.ShowMenu("Coffee break", Summary(), ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)), ("What happened", () => ShowLog(mission, 0, -1, ShowBreak)), ("Leave early", Leave));
             else tv.ShowMenu("Coffee break", Summary(),
-                ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)), ("Start over", () => Play(mission)), ("Main menu", Leave));
+                ("Back to work", Resume), ("What to look out for", () => Brief(mission, -1)),
+                mission.IsTutorial ? ("Start over", () => Play(mission)) : ("What happened", () => ShowLog(mission, 0, -1, ShowBreak)), ("Main menu", Leave));
         }
 
         private void Leave()
@@ -188,16 +188,33 @@ namespace Wayc.Game
         {
             ShiftLog log = checkpoint.Log;
             string Line(string what, MistakeKind kind) => $"\n{what}: {log.Count(kind)}";
-            return $"{current.DisplayName}\n{current.Airport.DisplayName}\n\nPoints: {log.Points:N0}\nPassengers: {log.Passengers}" + Line("Let through", MistakeKind.LetThrough) +
+            string grades = string.Join("   ", Enum.GetValues(typeof(Grade)).Cast<Grade>().Where(g => log.Count(g) > 0).Select(g => $"{g}: {log.Count(g)}"));
+            return $"{current.DisplayName}\n{current.Airport.DisplayName}\n\nPassengers: {log.Passengers}\n{grades}\n" + Line("Let through", MistakeKind.LetThrough) +
                 Line("Wrongly binned", MistakeKind.WrongConfiscation) + Line("Not reported", MistakeKind.NotReported) +
                 Line("Not scanned alone", MistakeKind.SkippedTray) + Line("False arrests", MistakeKind.FalseArrest);
+        }
+
+        /// <summary>Everybody who was handled, the last one first. Tap a name to read what went wrong.</summary>
+        /// <param name="chosen">Which of them, or -1 for the first on the page with something to read about.</param>
+        private void ShowLog(MissionDefinition mission, int page, int chosen, Action back)
+        {
+            Handled[] all = checkpoint.Log.Handled.Reverse().ToArray();
+            if (all.Length == 0) { tv.ShowList("What happened", "Nothing yet. Enjoy it.", Array.Empty<(string, string, Color, bool, Action)>(), ("Back", back)); return; }
+            int pages = (all.Length + tv.Rows - 1) / tv.Rows, first = page * tv.Rows;
+            Handled[] shown = all.Skip(first).Take(tv.Rows).ToArray();
+            if (chosen < 0) chosen = Mathf.Max(0, Array.FindIndex(shown, h => h.Result.Mistakes.Count > 0));
+            InspectionResult result = shown[chosen].Result;
+            string text = result.Mistakes.Count == 0 ? "By the book. There is nothing to read here, and nobody will thank you." : mission.Describe(result.Mistakes);
+            var list = shown.Select((h, i) => (h.Who, h.Result.Grade.ToString(), Palette.Of(h.Result.Grade), i == chosen, (Action)(() => ShowLog(mission, page, i, back)))).ToArray();
+            if (pages > 1) tv.ShowList("What happened", text, list, ($"Page {page + 1} of {pages}", () => ShowLog(mission, (page + 1) % pages, -1, back)), ("Back", back));
+            else tv.ShowList("What happened", text, list, ("Back", back));
         }
 
         private void Resume()
         {
             if (loading) return;
             onBreak = false;
-            ShowScore();
+            ShowSign();
             LeaveTv();
             hud.Show(true);
             checkpoint.Paused = false;
@@ -216,7 +233,7 @@ namespace Wayc.Game
             tv.ShowSign(mission.Airport.DisplayName, "Checking in...");
             checkpoint.Load(mission, atWork ? Stop.passengers : 0);
             yield return new WaitForSecondsRealtime(CheckingIn);
-            ShowScore();
+            ShowSign();
             LeaveTv();
             while (!rig.Settled) yield return null;
             hud.Show(true);
@@ -225,7 +242,7 @@ namespace Wayc.Game
             checkpoint.Next();
         }
 
-        private void ShowScore() => tv.ShowSign($"{checkpoint.Log.Points:N0} points", "Tap for a break");
+        private void ShowSign() => tv.ShowSign(current.DisplayName, "Tap for a break");
 
         private void ShowResult()
         {

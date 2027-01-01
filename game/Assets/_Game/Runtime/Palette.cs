@@ -146,6 +146,10 @@ namespace Wayc.Game
         public static Color Lips => Hex(0xB4544F);
         public static Color Mouth => Hex(0x4A1C20);
         public static Color Flush => Hex(0xD9402F);
+        public static Color Of(Wayc.Rules.Grade grade) => grade switch
+        {
+            Wayc.Rules.Grade.A => Leaves, Wayc.Rules.Grade.B => Turtle, Wayc.Rules.Grade.C => Mustard, Wayc.Rules.Grade.D => ToyOrange, _ => SodaRed
+        };
         public static Color PoliceUniform => Hex(0x1F3358);
 
         private static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
