@@ -55,3 +55,25 @@ agreed. Airports marked "built" have a hall.
 | 48 | Longqueuebyen (Svalbard) | A polar bear at the bus stop, and everybody else at a different one |
 | 49 | Victoria Stumbles | Hippos going down the waterfall on a baggage slide |
 | 50 | McMurky Field (Antarctica) | Penguins queueing for a flight, though they can't fly |
+
+## X-ray machines
+
+Every machine keeps what the ones before it could do, and adds one thing.
+
+| Airports | New feature | What it's for | The catch |
+|---|---|---|---|
+| 1-5 | Today's machine: layers and zoom | Learning the job | None, it's just old |
+| 6-10 | **Freeze:** save up to three pictures and look at them while the bag is open | Remembering where the odd shape was | Prints them on paper, and the paper runs out |
+| 11-15 | **Side view:** a second, smaller picture | Things hidden under or behind other things | The side camera shows a bit of the operator's lunch |
+| 16-20 | **Density alarm:** marks very dense spots | Lead boxes and false bottoms | Just as alarmed by cheese |
+| 21-25 | **Sharp picture:** finer outlines, deeper zoom | Small things: blades, pills, memory cards | You can now read people's diaries |
+| 26-30 | **Peel:** drag to remove the picture layer by layer, from the top down | Items inside items | Sometimes peels the bag's owner |
+| 31-35 | **Body scanner:** the passenger walks through too | Things in pockets and under hats | Shows a cartoon figure, never a body, and comments on posture |
+| 36-40 | **Turn:** rotate the whole bag in 3D | Shapes that only make sense from one angle | The bag comes out dizzy |
+| 41-45 | **Assistant:** names what it sees | Speed, with long queues | Wrong one time in five, and never in doubt |
+| 46-50 | **Everything, in one machine** | The hardest bags | Needs a restart at the worst moment |
+
+- The machine belongs to the airport, never to the player. Upgrades are not bought or chosen.
+- Machines do not break at random. A fault is the theme of a day and is announced before it,
+  such as "No colours today".
+- Side view and turn draw the heavy picture again: use a lower resolution on phones.
