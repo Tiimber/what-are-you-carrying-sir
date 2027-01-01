@@ -19,6 +19,8 @@ RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
 GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
 SPOILED = 0.6                # the most a line can get when something is said after it
+STRAY, SHORT, LONG = .22, .1, 1.0    # seconds: a pause between two words, one between two sentences, and one that is too long anywhere
+QUIET = .03                  # of the loudest: less than this is a pause
 LINGER = .45                 # seconds: sound that goes on for longer after the last word is something else. Usually it is .15
 _model = _converter = None
 _target = None                # whose voice the converter has now
@@ -232,17 +234,66 @@ def belonging(text: str, got: list[str]) -> int:
     return many
 
 
-def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str]:
-    """Cuts off what is said after the line → (sound, what was heard, "clean", "cut" or "spoiled" when it could not be cut)."""
+def silences(a: np.ndarray) -> list[tuple[float, float]]:
+    """Where nothing is heard between the first and the last sound, in seconds. Compared with how loud the voice is, and
+    not with how quiet the room is as in `speech`, so that it does not matter how much silence there is around it."""
+    hop = RATE // 100
+    level = np.sqrt(np.mean(a[:len(a) // hop * hop].reshape(-1, hop) ** 2, axis=1) + 1e-12)
+    sound = np.flatnonzero(level > np.percentile(level, 95) * QUIET)
+    return [(x / 100, y / 100) for x, y in zip(sound[:-1] + 1, sound[1:]) if y - x > 4]
+
+
+def odd_pauses(a: np.ndarray, text: str, each: list[tuple[str, float, float]]) -> list[str]:
+    """Pauses that are not where the text has them. After a comma both are fine."""
+    shown = text.split()
+    wanted, so = "".join(map(words, shown)), "".join(words(w) for w, *_ in each)
+    blocks = difflib.SequenceMatcher(None, wanted, so, autojunk=False).get_matching_blocks()
+    places, at = [], 0                      # between two words of the text: how many letters come before it, and the word
+    for word in shown[:-1]:
+        at += len(words(word))
+        places.append((at, word))
+    if not places:
+        return []
+    between, at = [], 0                     # the same for what was heard, but when, and counted in the letters of the text
+    for (word, _, end), (_, start, _) in zip(each, each[1:]):
+        at += len(words(word))
+        before = [b for b in blocks if b.b < at]
+        between.append(((end + start) / 2, before[-1].a + min(at - before[-1].b, before[-1].size) if before else 0))
+    longest = [0.0] * len(places)
+    for start, end in silences(a):
+        if between:
+            _, letters = min(between, key=lambda b: abs(b[0] - (end + start) / 2))
+            n = min(range(len(places)), key=lambda n: abs(places[n][0] - letters))
+            longest[n] = max(longest[n], end - start)
+    bares = [word.rstrip("\"')") for _, word in places]
+    for n, bare in enumerate(bares):        # a pause that seems to be one word off is only heard a little wrong
+        if bare[-1:] in "!?." and longest[n] < SHORT:
+            for near in (n - 1, n + 1):
+                if 0 <= near < len(bares) and longest[near] >= STRAY and bares[near][-1:].isalnum():
+                    longest[n], longest[near] = longest[near], 0
+                    break
+    odd = []
+    for (_, word), bare, pause in zip(places, bares, longest):
+        if pause > LONG:
+            odd.append(f'a long pause after "{word}"')
+        elif pause >= STRAY and bare[-1:] not in ".!?,;:-\u2026\u2013\u2014":
+            odd.append(f'a pause after "{word}"')
+        elif pause < SHORT and bare[-1:] in "!?." and bare.lower() not in ("mr.", "mrs.", "ms.", "dr.", "no.", "st."):
+            odd.append(f'no pause after "{word}"')
+    return odd
+
+
+def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str, list[str]]:
+    """Cuts off what is said after the line → (sound, what was heard, "clean", "cut" or "spoiled" when it could not be cut, odd pauses)."""
     result = "clean"
     for _ in range(3):
         got, each = heard(a)
         if not each:
-            return a, got, result
+            return a, got, result, []
         many = max(belonging(t, [w for w, *_ in each]) for t in (text, say))
         end, parts = each[many - 1][2], speech(a, .06)
         if many == len(each) and (not parts or parts[-1][1] / RATE - end < LINGER):
-            return a, got, result
+            return a, got, result, odd_pauses(a, text, each)
         # In the quietest place after the last word, if it is quiet there.
         hop = RATE // 100
         level = np.sqrt(np.mean(a[:len(a) // hop * hop].reshape(-1, hop) ** 2, axis=1) + 1e-12)
@@ -258,7 +309,7 @@ def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str]:
         soft = min(len(a), RATE // 25)
         a[-soft:] *= np.linspace(1, 0, soft, dtype=np.float32)
         a = np.concatenate([a, np.zeros(int(.1 * RATE), np.float32)])
-    return a, got, "spoiled"
+    return a, got, "spoiled", odd_pauses(a, text, each)
 
 
 def score(text: str, got: str, seconds: float) -> float:
@@ -271,8 +322,8 @@ def syllables(text: str) -> int:
     return max(1, len(re.findall(r"[aeiouyåäö]+|\d", text.lower())))
 
 
-def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: str = "en") -> tuple[np.ndarray, float, str]:
-    """Says `say` in the voice and tone of the sample. English that is read as if it were another language gets its accent. Tries again when it can't be understood → (sound, score, what was heard)."""
+def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: str = "en") -> tuple[np.ndarray, float, str, list[str]]:
+    """Says `say` in the voice and tone of the sample. English that is read as if it were another language gets its accent. Tries again when it can't be understood → (sound, score, what was heard, odd pauses)."""
     global _longest
     import torch
     m = model()
@@ -296,12 +347,12 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
         a = trim(out)
         if a is None:
             continue
-        a, got, result = ending(without_ghost(a, say), text, say)
+        a, got, result, odd = ending(without_ghost(a, say), text, say)
         points = max(score(text, got, len(a) / RATE), score(say, got, len(a) / RATE))
         if result == "spoiled":
             points = min(points, SPOILED)
         if best is None or points > best[1]:
-            best = (a, points, got)
+            best = (a, points, got, odd)
         if points >= GOOD:
             break
     if best is None:
@@ -348,17 +399,17 @@ def serve() -> None:
                 answer = {}
             elif "check" in q:
                 file = Path(q["check"])
-                a, got, result = ending(read(file), q["text"], q["say"])
+                a, got, result, odd = ending(read(file), q["text"], q["say"])
                 points = max(score(t, got, len(a) / RATE) for t in (q["text"], q["say"]))
                 if result == "cut" and points < .75:        # there was not much of the line itself
                     result = "spoiled"
                 elif result == "cut":
                     write(file, a)
-                answer = {"result": result, "score": round(points, 2), "heard": got}
+                answer = {"result": result, "score": round(points, 2), "heard": got, "pauses": odd}
             else:
-                a, points, got = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"], q.get("reading", "en"))
+                a, points, got, odd = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"], q.get("reading", "en"))
                 write(Path(q["out"]), a)
-                answer = {"score": round(points, 2), "heard": got}
+                answer = {"score": round(points, 2), "heard": got, "pauses": odd}
         except Exception as e:
             answer = {"error": f"{type(e).__name__}: {e}"}
         print(json.dumps({**answer, "memory": round(memory(), 1)}), file=answers, flush=True)

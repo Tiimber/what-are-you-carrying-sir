@@ -26,8 +26,8 @@ progress{width:100%;height:12px;accent-color:var(--brand)}
 <section><h2>3. Make the lines</h2><p>Only lines that are missing or have changed are made, never the finished ones. Small portions go before what is already in the queue.</p><p id="progressText"></p><progress id="progress" value="0" max="1"></progress>
 <div class="row" style="margin-top:12px"><button id="few">Try 2 lines per tone</button><button id="one">Make 1</button><button id="chunk">Make 100</button><button id="all" class="main">Make all missing</button><button id="stop">Stop</button></div></section>
 <section><h2>4. Accents</h2><p>People from some places speak English the way it is spoken there. These lines are not acted by you, but read by somebody from there. An accent is used in the game when nearly all of its lines are made. "Play" starts with the newest. To go through them one by one, choose the accent as the voice in part 5.</p><div id="accents"></div></section>
-<section><h2>5. Listen and fix</h2><p>"Make" makes only that line, right away. "Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound.</p>
-<div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label>Show <select id="show"><option value="all">all</option><option value="missing">not made</option><option value="made">made</option><option value="doubtful">doubtful</option></select></label></div>
+<section><h2>5. Listen and fix</h2><p>"Make" makes only that line, right away. "Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound. Lines that were hard to understand, or have a pause in the wrong place, are marked in red. "Later" keeps them in a list of their own, and "Dismiss" says that they are fine.</p>
+<div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label>Show <select id="show"><option value="all">all</option><option value="missing">not made</option><option value="made">made</option><option value="odd">to look at</option><option value="later">kept for later</option></select></label><button id="these" hidden></button><span id="count"></span></div>
 <div id="lines" style="margin-top:12px"></div></section>
 </main><div id="now" hidden></div><div id="msg" role="status">Ready.</div>
 <script>
@@ -63,11 +63,12 @@ async function record(path,q){
 function recButton(label,path,q){const on=rec&&rec.key===path+JSON.stringify(q);return el('button',{textContent:on?'Stop':label,className:on?'rec':'',disabled:saving||(rec&&!on),onclick:()=>record(path,q)})}
 
 const turn={};
-const doubtful=l=>l.check&&l.check.score<.8;
+const faults=l=>!l.check||l.take?[]:[...l.check.score<.8?['sounds like: '+l.check.heard]:[],...l.check.pauses||[]];
+const odd=l=>!l.mark&&faults(l).length>0,later=l=>l.mark==='later';
 const nameOf=a=>({southafrican:'South African'}[a.id]||a.id[0].toUpperCase()+a.id.slice(1));
 // The accent that is chosen as the voice, and a line the way it is in that accent.
 const accentOf=()=>S.accents.find(a=>['-man','-woman'].some(w=>$('voice').value===a.id+w));
-const inAccent=(a,l)=>({...l,key:a.id+'/'+l.id,check:a.checks[l.id],made:a.made[l.id],done:!!a.made[l.id],take:false,ready:true});
+const inAccent=(a,l)=>({...l,key:a.id+'/'+l.id,check:a.checks[l.id],mark:a.marks[l.id],made:a.made[l.id],done:!!a.made[l.id],take:false,ready:true});
 function draw(force){
   if(!S||editing&&!force)return;
   if(!S.noises||S.accents.some(a=>!a.checks))return say('The studio has been updated. Stop it with Ctrl+C and start it again: it goes on where it was.',true);
@@ -86,12 +87,18 @@ function draw(force){
   $('progressText').textContent=!ready.length?`${S.lines.length} lines are waiting for a recording.`:`${done.length} of ${ready.length} lines are made`+(ready.length<S.lines.length?`. ${S.lines.length-ready.length} more need a tone that is not recorded.`:'.')+(S.busy.length?` ${S.busy.length} in the queue.`:'');
   const left=ready.filter(l=>!l.done&&!S.busy.includes(l.id)).length;for(const id of['few','one','chunk','all'])$(id).disabled=!left;$('all').textContent=left?`Make all missing (${left})`:'Make all missing';$('stop').disabled=!S.busy.length;
   if(!$('voice').options.length){$('voice').append(...S.voices.map(v=>el('option',{textContent:v.id,selected:v.id==='middle'})),...S.accents.flatMap(a=>['man','woman'].map(w=>el('option',{value:a.id+'-'+w,textContent:nameOf(a)+' '+w}))));$('filter').append(el('option',{textContent:'all'}),...S.tones.map(t=>el('option',{textContent:t.id})))}
-  const accent=accentOf(),show={all:()=>true,missing:l=>!l.done,made:l=>l.made,doubtful}[$('show').value];
-  $('lines').replaceChildren(...S.lines.filter(l=>!accent||l.tone!=='loudspeaker').map(l=>accent?inAccent(accent,l):{...l,key:l.id}).filter(l=>($('filter').value==='all'||l.tone===$('filter').value)&&show(l)).map(l=>{
-    const busy=S.busy.includes(l.key),which=accent?{line:l.id,accent:accent.id}:{line:l.id},note=S.errors[l.key]?S.errors[l.key]:busy?'in the queue':doubtful(l)?`sounds like: ${l.check.heard}`:l.take?'your own recording':l.done?'':l.ready?'not made':'tone not recorded';
-    const row=el('div',{className:'line'},el('div',{},l.text+' ',el('small',{className:S.errors[l.key]||doubtful(l)?'bad':'',textContent:`${l.tone}${note?', '+note:''}`})),
+  const accent=accentOf(),show={all:()=>true,missing:l=>!l.done,made:l=>l.made,odd,later}[$('show').value];
+  const every=S.lines.filter(l=>!accent||l.tone!=='loudspeaker').map(l=>accent?inAccent(accent,l):{...l,key:l.id}),which=l=>accent?{line:l.id,accent:accent.id}:{line:l.id};
+  const again=every.filter(l=>($('filter').value==='all'||l.tone===$('filter').value)&&show(l)&&!S.busy.includes(l.key)&&!l.take);
+  $('count').textContent=`${every.filter(odd).length} to look at, ${every.filter(later).length} kept for later`;
+  $('these').hidden=!['odd','later'].includes($('show').value)||!again.length;$('these').textContent=`Make these ${again.length} again`;
+  $('these').onclick=async()=>{$('these').disabled=true;try{for(const l of again)await post('/again',which(l));say(again.length+' lines are made again.')}catch(e){say(e.message,true)}$('these').disabled=false;await load()};
+  $('lines').replaceChildren(...every.filter(l=>($('filter').value==='all'||l.tone===$('filter').value)&&show(l)).map(l=>{
+    const busy=S.busy.includes(l.key),red=S.errors[l.key]||odd(l)||later(l),note=S.errors[l.key]?S.errors[l.key]:busy?'in the queue':odd(l)?faults(l).join(', '):later(l)?'kept for later: '+faults(l).join(', '):l.take?'your own recording':l.done?'':l.ready?'not made':'tone not recorded';
+    const row=el('div',{className:'line'},el('div',{},l.text+' ',el('small',{className:red?'bad':'',textContent:`${l.tone}${note?', '+note:''}`})),
       el('div',{className:'row'},el('button',{textContent:'Play',disabled:!l.made,onclick:()=>play('/clip?'+new URLSearchParams({line:l.id,voice:l.tone==='loudspeaker'?'loudspeaker':$('voice').value,v:l.made}))}),
-        l.done?el('button',{textContent:'Again',disabled:busy||l.take,onclick:()=>act('/again',which)}):el('button',{textContent:'Make',disabled:!l.ready,onclick:()=>act('/one',which)}),
+        l.done?el('button',{textContent:'Again',disabled:busy||l.take,onclick:()=>act('/again',which(l))}):el('button',{textContent:'Make',disabled:!l.ready,onclick:()=>act('/one',which(l))}),
+        ...odd(l)&&!busy?[el('button',{textContent:'Later',onclick:()=>act('/mark',{...which(l),as:'later'})})]:[],...(odd(l)||later(l))&&!busy?[el('button',{textContent:'Dismiss',onclick:()=>act('/mark',{...which(l),as:'fine'})})]:[],
         ...accent?[]:[recButton('Act it','/take',{line:l.id}),l.take?el('button',{textContent:'Remove mine',onclick:()=>act('/untake',{line:l.id})}):el('button',{textContent:'Spelling',disabled:!l.ready,onclick:()=>{editing=editing===l.id?null:l.id;draw(true)}})]));
     if(editing===l.id){const i=el('input',{value:l.say||l.text,ariaLabel:'How to say it'});i.onkeydown=e=>{if(e.key==='Escape'){editing=null;draw(true)}if(e.key==='Enter'){editing=null;act('/say',{line:l.id},i.value.trim()===l.text?'':i.value)}};row.append(i);setTimeout(()=>i.focus())}
     return row}))}

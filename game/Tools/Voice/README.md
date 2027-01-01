@@ -20,7 +20,8 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
    reads as if it were French still sounds British. An accent is used in the game when nine tenths of its lines are made (`accents.txt`).
    The model likes to go on after a line with something of its own. `ending` in `speech.py` listens for it and cuts it
    off, or the line is spoken again. Raise `ENDINGS` in `studio.py` when it gets better, and every line is checked again.
-5. **Listen and fix**: another attempt, another spelling, or your own acting of a single line.
+5. **Listen and fix**: another attempt, another spelling, or your own acting of a single line. Lines that were hard to
+   understand, or have a pause where the text has none (`odd_pauses`), are shown as "to look at". Keep them for later, or dismiss them.
 
 The voices belong to speakers in the CSTR VCTK Corpus, recorded for this kind of use and free to use with credit: see
 `CREDITS.md`. Native speakers of other languages come from FLEURS, on the same terms. `speakers.py` fetches them all. Who has which voice is decided in `Voice.cs` and `Accent.cs`.

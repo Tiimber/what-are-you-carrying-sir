@@ -46,7 +46,7 @@ EFFECTS = 4         # raise it when an effect in speech.py changes: all clips ar
 # The officer's noises: whom they are converted to, and semitones of pitch and head for those that are only shifted.
 OFFICERS = [{"id": "officer", "speaker": "p334", "tune": 0, "pitch": -4, "headSize": 3},
             {"id": "officer-2", "speaker": "p232", "tune": 0, "pitch": -4, "headSize": 3}]
-ENDINGS = 1         # raise it when speech.py gets better at hearing what does not belong: all lines are then listened to again
+ENDINGS = 2         # raise it when speech.py gets better at hearing what does not belong: all lines are then listened to again
 NOISES = 1          # raise it when the noises are made in another way
 LONGEST = 4         # seconds that a noise may last
 ANNOUNCER = {"id": "loudspeaker", "speaker": "p374", "tune": -1}
@@ -81,7 +81,7 @@ def script() -> dict:
 
 def load() -> dict:
     d = json.loads(STATE.read_text()) if STATE.exists() else {}
-    return {k: d.get(k, {}) for k in ("made", "clips", "tries", "say", "check", "convert")}
+    return {k: d.get(k, {}) for k in ("made", "clips", "tries", "say", "check", "convert", "mark")}
 
 
 def change(fn) -> None:
@@ -210,6 +210,7 @@ def make(line: dict, voices: list[dict]) -> None:
         def checked(d: dict) -> None:
             d["check"][key] = {**r, "endings": ENDINGS}
             if result != "clean":
+                d["mark"].pop(key, None)
                 d["clips"].pop(key, None)       # they have to be converted again
             if result == "spoiled":
                 d["made"].pop(key, None)        # and this one spoken again
@@ -230,6 +231,7 @@ def make(line: dict, voices: list[dict]) -> None:
         def done(d: dict) -> None:
             d["made"][key] = wanted
             d["check"].pop(key, None)
+            d["mark"].pop(key, None)            # it is another attempt now
             if check:
                 d["check"][key] = {**check, "endings": ENDINGS}
         change(done)
@@ -267,7 +269,9 @@ def make_accent(accent: dict, line: dict) -> None:
         checks.append(speaker.ask(text=line["text"], say=d["say"].get(line["id"]) or line["text"], sample=str(speaker_sample(accent[who])),
                                   lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), reading=accent["reading"], out=str(file)))
         sp.write(clip(voice, line["id"]), sp.clean(sp.read(file)))
-    change(lambda d: d["check"].__setitem__(key, min(checks, key=lambda c: c["score"])))
+    worst = min(checks, key=lambda c: c["score"])
+    odd = list(dict.fromkeys(p for c in checks for p in c["pauses"]))
+    change(lambda d: (d["check"].__setitem__(key, {**worst, "pauses": odd}), d["mark"].pop(key, None)))
     change(lambda d: (d["clips"].pop(key, None), d["clips"].__setitem__(key, target)))       # last, as the newest
     list_accents()
 
@@ -464,9 +468,10 @@ def view() -> dict:
         "tones": [{"id": t, "how": how, "text": text, "sample": stamp(sample(t)) if sample(t).exists() else ""} for t, (_, how, text) in TONES.items()],
         "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""), "converts": converts(g["id"], d),
                     "parts": sum(clip("officer", f"{g['id']}-{n}").exists() for n in range(1, ATTEMPTS + 1))} for g in s["grunts"]],
-        "accents": [{"id": a["id"], "made": {i: d["clips"][f"{a['id']}/{i}"] for i in made[a["id"]]},        # the newest last
+        "accents": [{"id": a["id"], "marks": {i: d["mark"][f"{a['id']}/{i}"] for i in made[a["id"]] if f"{a['id']}/{i}" in d["mark"]},
+                     "made": {i: d["clips"][f"{a['id']}/{i}"] for i in made[a["id"]]},        # the newest last
                      "checks": {i: d["check"].get(f"{a['id']}/{i}") for i in made[a["id"]]}} for a in s["accents"]],
-        "lines": [{**l, "say": d["say"].get(l["id"], ""), "check": d["check"].get(l["id"]), "take": take(l["id"]).exists(), "ready": bool(recipe(l, d)),
+        "lines": [{**l, "say": d["say"].get(l["id"], ""), "check": d["check"].get(l["id"]), "mark": d["mark"].get(l["id"]), "take": take(l["id"]).exists(), "ready": bool(recipe(l, d)),
                    "done": finished(l, d, s["voices"]), "made": d["clips"].get(l["id"], "")} for l in s["lines"]],
     }
 
@@ -588,6 +593,9 @@ class Page(BaseHTTPRequestHandler):
         elif path == "/convert":                    # a noise: turned into somebody else, or only shifted
             change(lambda d: d["convert"].__setitem__(q["noise"], q["on"] == "1"))
             add_line(q["noise"], NOW)
+        elif path == "/mark":                       # something odd about it: to come back to, or not a problem
+            key = f"{q['accent']}/{q['line']}" if "accent" in q else q["line"]
+            change(lambda d: d["mark"].__setitem__(key, q["as"]) if q["as"] in ("later", "fine") else d["mark"].pop(key, None))
         elif path == "/one":                        # before everything else, also when it was already waiting
             add_line(f"{q['accent']}/{q['line']}" if "accent" in q else q["line"], NOW)
         elif path == "/make":
