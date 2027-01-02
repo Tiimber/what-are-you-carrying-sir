@@ -5,7 +5,7 @@ namespace Wayc.Rules
     public enum PillColour { White, Red, Blue, Yellow, Green, Pink }
 
     /// <summary>What is wrong with the paperwork.</summary>
-    public enum Paperwork { Fine, Missing, Expired, SomebodyElse, OtherPills, FarTooMany, NotADoctor }
+    public enum Paperwork { Fine, Missing, Expired, SomebodyElse, OtherPills, FarTooMany, NotADoctor, Swapped }
 
     /// <summary>What it says on a bottle, and what it says on the doctor's note that came with it. They should agree.</summary>
     public sealed class Medicine
@@ -27,6 +27,8 @@ namespace Wayc.Rules
         public int ValidUntil { get; }
         public string Doctor { get; }
 
+        private const float Swapped = .2f;
+
         private string Spoons => PerDay == 1 ? "1 spoon" : PerDay + " spoons";
 
         public bool HasNote => Paperwork != Paperwork.Missing;
@@ -37,6 +39,8 @@ namespace Wayc.Rules
             Paperwork.Fine => Threat.None,
             Paperwork.Missing => Threat.Undocumented,
             Paperwork.Expired => Threat.Undocumented,
+            // All the papers are right, and the bottle is full of something else.
+            Paperwork.Swapped => Threat.Drugs,
             _ => Threat.Forged
         };
 
@@ -47,10 +51,11 @@ namespace Wayc.Rules
         /// <param name="owner">The name in the passport.</param>
         /// <param name="strict">Somebody will check, so somebody has cheated.</param>
         /// <param name="honest">But not this one.</param>
-        public Medicine(SeededRandom random, string owner, bool liquid, bool strict, bool honest = false)
+        /// <param name="tested">There is a machine that can tell what is in the bottle, so now and then it is not what it says.</param>
+        public Medicine(SeededRandom random, string owner, bool liquid, bool strict, bool honest = false, bool tested = false)
         {
             IsLiquid = liquid;
-            Paperwork = honest ? Paperwork.Fine : strict ? Roll(random) : random.Chance(.5f) ? Paperwork.Fine : Paperwork.Missing;
+            Paperwork = honest ? Paperwork.Fine : strict ? tested && random.Chance(Swapped) ? Paperwork.Swapped : Roll(random) : random.Chance(.5f) ? Paperwork.Fine : Paperwork.Missing;
             if (liquid && Paperwork is Paperwork.OtherPills or Paperwork.FarTooMany) Paperwork = Paperwork.SomebodyElse;
             Name = Pick(random, liquid ? Syrups : Pills);
             PerDay = random.Index(3) + 1;

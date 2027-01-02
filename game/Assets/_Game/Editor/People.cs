@@ -19,6 +19,13 @@ namespace Wayc.EditorTools
             hairStyle = HairStyle.Fringe, beard = BeardStyle.Full, glasses = GlassesStyle.Square, voicePitch = 1
         };
 
+        /// <summary>Has worked at the lost property office for so long that somebody should have asked for her.</summary>
+        public static Appearance Placed => new Appearance
+        {
+            height = .98f, girth = 1.02f, eyeSize = 1.05f, noseWidth = .95f, mouthWidth = 1.05f, browThickness = .8f, alertness = .62f,
+            skin = 2, hair = 6, eyes = 2, top = 5, trousers = 5, topStyle = TopStyle.Shirt, hairStyle = HairStyle.Bun, glasses = GlassesStyle.Square, voicePitch = 1.2f
+        };
+
         /// <summary>Has nothing to hide.</summary>
         public static Appearance Norma => new Appearance
         {

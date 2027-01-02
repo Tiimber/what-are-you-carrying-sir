@@ -20,7 +20,7 @@ namespace Wayc.Game
         public event Action<Vector2> Tapped;
         /// <summary>Movement as a part of the screen's height.</summary>
         public event Action<Vector2> Dragged;
-        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed, TrayPressed, PrintPressed, SideViewPressed;
+        public event Action OpenPressed, BackPressed, ContinuePressed, ShowAllPressed, ZoomPressed, TrayPressed, TestPressed, PrintPressed, SideViewPressed;
         public event Action<Verdict> VerdictPressed;
         public event Action<XRayMaterial> FilterPressed;
 
@@ -42,6 +42,7 @@ namespace Wayc.Game
             map.FindAction("Print", true).performed += _ => PrintPressed?.Invoke();
             map.FindAction("Side view", true).performed += _ => SideViewPressed?.Invoke();
             map.FindAction("Tray", true).performed += _ => TrayPressed?.Invoke();
+            map.FindAction("Test", true).performed += _ => TestPressed?.Invoke();
             foreach (Verdict verdict in new[] { Verdict.Ok, Verdict.Bin, Verdict.Police })
                 map.FindAction(verdict.ToString(), true).performed += _ => VerdictPressed?.Invoke(verdict);
             foreach (XRayMaterial material in Enum.GetValues(typeof(XRayMaterial)))
@@ -52,7 +53,7 @@ namespace Wayc.Game
         {
             // A phone has none of these.
             if (Keyboard.current == null) return;
-            foreach (string name in new[] { "Ok", "Tray", "Bin", "Police", "Open" })
+            foreach (string name in new[] { "Ok", "Tray", "Test", "Bin", "Police", "Open" })
                 hud.ShowKey(name.ToLowerInvariant(), actions.FindAction(name).GetBindingDisplayString());
             hud.ShowKey("forward", "Space");
             hud.ShowKey("print", actions.FindAction("Print").GetBindingDisplayString());

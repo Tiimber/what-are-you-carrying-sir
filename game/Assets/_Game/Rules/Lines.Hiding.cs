@@ -17,6 +17,6 @@ namespace Wayc.Rules
 
         /// <summary>When you have found what they thought nobody would.</summary>
         /// <param name="found">Null when there was nothing at all.</param>
-        public static string[] Found(Threat? found) => found.HasValue ? Hidden[found.Value] : Empty;
+        public static string[] Hiding(Threat? found) => found.HasValue ? Hidden[found.Value] : Empty;
     }
 }

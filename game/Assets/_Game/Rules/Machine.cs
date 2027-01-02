@@ -3,15 +3,15 @@ using System.Linq;
 
 namespace Wayc.Rules
 {
-    /// <summary>What an X-ray machine can do. The number is the level it comes with, and every machine can do what the ones before it could.</summary>
-    public enum MachineFeature { Print = 2, SideView = 3, DensityAlarm = 4, SharpPicture = 5, Peel = 6, BodyScanner = 7, Turn = 8, Assistant = 9, Updates = 10 }
+    /// <summary>What an X-ray machine, and what stands beside it, can do. The number is the level it comes with, and every machine can do what the ones before it could.</summary>
+    public enum MachineFeature { Print = 2, SideView = 3, DensityAlarm = 4, Analyser = 5, SharpPicture = 6, Peel = 7, BodyScanner = 8, Turn = 9, Assistant = 10, Updates = 11 }
 
     /// <summary>What is wrong with the machine all day. Always announced before it, never a surprise.</summary>
     public enum MachineFault { None, NoColours, Mirrored, NoPicture }
 
     public static class Machine
     {
-        public const int Levels = 10, Paper = 3;
+        public const int Levels = 11, Paper = 3;
         /// <summary>The one with updates installs them for every third passenger, always while there is a bag in it.</summary>
         private const int UpdateEvery = 3;
 

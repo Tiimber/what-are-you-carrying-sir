@@ -8,6 +8,7 @@
         <ui:VisualElement name="progress" class="progress">
           <ui:VisualElement name="progressBar" class="progress-bar" />
         </ui:VisualElement>
+        <game:QueuePicture name="queue" />
         <ui:Button name="break" class="break heavy" text="Break" />
       </ui:VisualElement>
     </ui:VisualElement>
@@ -37,6 +38,7 @@
             <ui:Label name="nationality" class="passport-fact" picking-mode="Ignore" />
             <ui:Label name="born" class="passport-fact" picking-mode="Ignore" />
             <ui:Label name="phrase" class="passport-phrase" picking-mode="Ignore" />
+            <ui:Label name="seen" class="passport-seen heavy hidden" picking-mode="Ignore" />
           </ui:VisualElement>
         </ui:VisualElement>
         <ui:Label name="machineFirst" class="passport-machine" picking-mode="Ignore" />
@@ -72,6 +74,10 @@
           <ui:Label class="verdict-title heavy" text="Tray" picking-mode="Ignore" />
           <ui:Label class="verdict-hint" text="Scan it alone" picking-mode="Ignore" />
         </ui:Button>
+        <ui:Button name="test" class="button verdict test hidden">
+          <ui:Label class="verdict-title heavy" text="Test" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Take a sample" picking-mode="Ignore" />
+        </ui:Button>
         <ui:Button name="bin" class="button verdict bin">
           <ui:Label class="verdict-title heavy" text="Bin" picking-mode="Ignore" />
           <ui:Label class="verdict-hint" text="Not on this flight" picking-mode="Ignore" />
@@ -94,6 +100,13 @@
         <ui:Label name="gradeName" class="grade-name" picking-mode="Ignore" />
       </ui:VisualElement>
       <ui:VisualElement name="gradeIcons" class="grade-icons" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="report" class="card report hidden" picking-mode="Ignore">
+      <ui:Label name="reportTitle" class="report-title heavy" picking-mode="Ignore" />
+      <ui:Label name="reportText" class="report-text" picking-mode="Ignore" />
+      <ui:VisualElement class="progress" picking-mode="Ignore">
+        <ui:VisualElement name="reportBar" class="progress-bar report-bar" picking-mode="Ignore" />
+      </ui:VisualElement>
     </ui:VisualElement>
     <game:PointerArrow name="arrow" />
   </ui:VisualElement>

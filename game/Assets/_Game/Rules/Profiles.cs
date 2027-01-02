@@ -14,7 +14,16 @@ namespace Wayc.Rules
         /// <summary>What has been explained, so that it is only said once.</summary>
         public IReadOnlyCollection<string> Topics => topics;
         /// <summary>Whether there is nothing to lose.</summary>
-        public bool IsEmpty => topics.Count == 0 && Career.All(c => c == '0' || c == ';');
+        public bool IsEmpty => topics.Count == 0 && Career.Split(';').Take(5).All(n => n == "" || n == "0");
+
+        /// <summary>People who have met this officer, the latest last.</summary>
+        public IReadOnlyList<Regular> Regulars { get; private set; } = Array.Empty<Regular>();
+
+        public void Meet(IEnumerable<Regular> people)
+        {
+            List<Regular> all = people.ToList();
+            Regulars = all.Skip(Math.Max(0, all.Count - Regular.Most)).ToList();
+        }
 
         public void Learn(IEnumerable<string> learned) => topics.UnionWith(learned.Where(t => t.Length > 0));
 
@@ -22,6 +31,7 @@ namespace Wayc.Rules
         {
             Career = "";
             topics.Clear();
+            Regulars = Array.Empty<Regular>();
         }
     }
 
@@ -42,7 +52,7 @@ namespace Wayc.Rules
             set => chosen = value >= 0 && value < Count ? value : throw new ArgumentOutOfRangeException(nameof(value));
         }
 
-        public string Save() => string.Join("\n", new[] { Heading, chosen.ToString() }.Concat(all.Select(p => p.Career + "|" + string.Join(",", p.Topics)))) + "\n";
+        public string Save() => string.Join("\n", new[] { Heading, chosen.ToString() }.Concat(all.Select(p => p.Career + "|" + string.Join(",", p.Topics) + "|" + Regular.Save(p.Regulars)))) + "\n";
 
         /// <summary>Null when it is not something that was saved, or only a part of it.</summary>
         public static Profiles Load(string saved)
@@ -53,9 +63,11 @@ namespace Wayc.Rules
             for (int i = 0; i < Count; i++)
             {
                 string[] parts = lines[i + 2].Split('|');
-                if (parts.Length != 2) return null;
+                // There were no regulars at first.
+                if (parts.Length is < 2 or > 3) return null;
                 profiles.all[i].Career = parts[0];
                 profiles.all[i].Learn(parts[1].Split(','));
+                if (parts.Length == 3) profiles.all[i].Meet(Regular.Load(parts[2]));
             }
             return profiles;
         }

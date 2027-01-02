@@ -73,6 +73,8 @@
 .passport-facts { -unity-text-align: upper-left; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .passport-name { font-size: 20px; white-space: normal; }
 .passport-fact { font-size: 14px; white-space: normal; margin-top: 2px; }
+/* Somebody has met them before, and has written it down. */
+.passport-seen { font-size: 13px; white-space: normal; margin-top: 5px; padding: 2px 6px; color: rgb(200, 45, 50); border-width: 2px; border-color: rgb(200, 45, 50); border-radius: 5px; rotate: -2deg; align-self: flex-start; }
 .passport-phrase { font-size: 14px; white-space: normal; margin-top: 5px; color: rgb(84, 57, 168); -unity-font-style: italic; }
 
 .bubble {
@@ -114,6 +116,7 @@
 .verdict-note { font-size: 14px; }
 .ok { background-color: rgb(60, 180, 100); color: white; }
 .tray { background-color: rgb(63, 107, 215); color: white; }
+.test { background-color: rgb(251, 250, 245); }
 .bin { background-color: rgb(235, 140, 45); color: rgb(42, 30, 16); }
 .police { background-color: rgb(200, 45, 50); color: white; }
 .verdict-title { font-size: 26px; -unity-text-align: middle-center; }
@@ -153,6 +156,17 @@
 .badge { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 15px; border-width: 2px; border-color: rgb(251, 250, 245); align-items: center; justify-content: center; }
 .badge > .glyph { width: 18px; height: 18px; }
 .times { position: absolute; left: -4px; top: -6px; font-size: 16px; padding: 0 5px; margin: 0; border-radius: 8px; background-color: rgb(251, 250, 245); }
+/* Those who wait, below how long it is until you may go home. */
+.queue { height: 30px; margin: 9px 0 0 0; }
+
+/* What the analyser thinks. Beside the bag, so that there is something to do meanwhile. */
+.report { position: absolute; top: 20px; right: 20px; width: 300px; border-left-width: 10px; border-color: rgb(46, 143, 140); }
+.report.forbidden { border-color: rgb(200, 45, 50); }
+.report-title { font-size: 14px; color: rgb(46, 143, 140); }
+.report.forbidden .report-title { color: rgb(200, 45, 50); }
+.report-text { font-size: 18px; white-space: normal; }
+.report-bar { background-color: rgb(46, 143, 140); transition-duration: 0s; }
+.reading .report { display: none; }
 .hidden { display: none; }
 
 /* The key that does the same as the button it sits on. */

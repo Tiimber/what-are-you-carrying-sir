@@ -24,10 +24,10 @@ namespace Wayc.Rules.Tests
         [Test]
         public void ShiftsBeginShortAndGrowSlowly()
         {
-            int[] lengths = Enumerable.Range(0, 50).Select(stop => Lineup.Length(stop, Lineup.Ordinary)).ToArray();
-            Assert.AreEqual((12, Lineup.Ordinary), (lengths[0], lengths[49]));
-            for (int i = 1; i < 50; i++) Assert.That(lengths[i] - lengths[i - 1], Is.InRange(0, 1));
-            Assert.Less(lengths[10], 17);
+            int[] lengths = Enumerable.Range(0, 15).Select(stop => Lineup.Length(stop, Lineup.Ordinary)).ToArray();
+            Assert.AreEqual((12, Lineup.Ordinary), (lengths[0], lengths[14]));
+            for (int i = 1; i < 15; i++) Assert.That(lengths[i] - lengths[i - 1], Is.InRange(0, 1));
+            Assert.Less(lengths[5], 17);
         }
 
         [Test]

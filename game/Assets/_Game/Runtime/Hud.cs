@@ -20,6 +20,10 @@ namespace Wayc.Game
         private Button open, understood, printButton, sideView;
         private VisualElement prints, bodyScan, notes;
         private BodyPicture body;
+        private QueuePicture queue;
+        private VisualElement report, reportBar;
+        private Label reportTitle, reportText;
+        private Button test;
         private PointerArrow arrow;
         private float bubbleUntil, messageUntil, gradeUntil;
         private Rect safeArea;
@@ -30,7 +34,7 @@ namespace Wayc.Game
         /// <summary>1 while forward is held, -1 for backward.</summary>
         public float BeltButtons { get; private set; }
 
-        public event Action OpenPressed, TrayPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed;
+        public event Action OpenPressed, TrayPressed, TestPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed;
         /// <summary>A spot in the picture of the body scanner.</summary>
         public event Action<BodyPlace> BodyPressed;
         public event Action<Verdict> VerdictPressed;
@@ -56,6 +60,10 @@ namespace Wayc.Game
             bodyScan = root.Q("bodyScan");
             notes = root.Q("notes");
             body = root.Q<BodyPicture>("body");
+            queue = root.Q<QueuePicture>("queue");
+            report = root.Q("report"); reportBar = root.Q("reportBar"); reportTitle = root.Q<Label>("reportTitle"); reportText = root.Q<Label>("reportText");
+            test = root.Q<Button>("test");
+            test.clicked += () => TestPressed?.Invoke();
             printButton.clicked += () => PrintPressed?.Invoke();
             sideView.clicked += () => SideViewPressed?.Invoke();
             root.Q<Button>("stepBack").clicked += () => StepBackPressed?.Invoke();
@@ -97,7 +105,8 @@ namespace Wayc.Game
 
         public void ShowAirport(AirportDefinition airport) => root.Q<Label>("airport").text = airport.DisplayName;
 
-        public void ShowPassport(Person person, Texture photo)
+        /// <param name="seen">Where they have met the officer before, or null.</param>
+        public void ShowPassport(Person person, Texture photo, string seen = null)
         {
             passport.EnableInClassList(Shown, person != null);
             passport.RemoveFromClassList("large");
@@ -107,6 +116,9 @@ namespace Wayc.Game
             root.Q<Label>("nationality").text = person.Nationality;
             root.Q<Label>("born").text = "Born " + person.DateOfBirth;
             root.Q<Label>("phrase").text = "\"" + person.IdPhrase + "\"";
+            Label stamp = root.Q<Label>("seen");
+            stamp.EnableInClassList(Hidden, seen == null);
+            stamp.text = seen;
             root.Q("photo").style.backgroundImage = Background.FromRenderTexture((RenderTexture)photo);
         }
 
@@ -115,6 +127,33 @@ namespace Wayc.Game
         {
             progress.EnableInClassList(Hidden, done == null);
             progressBar.style.width = Length.Percent((done ?? 0) * 100);
+        }
+
+        /// <summary>Those who wait for their turn. Null when nobody is counting.</summary>
+        public void ShowQueue(WaitingLine line)
+        {
+            queue.EnableInClassList(Hidden, line == null);
+            if (line != null) queue.Show(line);
+        }
+
+        /// <summary>Whether there is anything to test with, and whether it has time.</summary>
+        public void ShowTest(bool installed, bool free)
+        {
+            test.EnableInClassList(Hidden, !installed);
+            test.SetEnabled(free);
+        }
+
+        /// <summary>What is in the analyser. Nothing when there is neither a sample nor a report.</summary>
+        public void ShowReport(Analyser analyser, Report ready)
+        {
+            bool busy = analyser != null && analyser.IsBusy;
+            report.EnableInClassList(Hidden, !busy && ready == null);
+            report.EnableInClassList("forbidden", !busy && ready != null && ready.Forbidden);
+            if (!busy && ready == null) return;
+            reportTitle.text = busy ? "TESTING" : ready.Forbidden ? "FORBIDDEN" : "TESTED";
+            reportText.text = busy ? analyser.Sample : $"{ready.Sample.Split(',')[0]}: {ready.Finding}";
+            reportBar.parent.EnableInClassList(Hidden, !busy);
+            if (busy) reportBar.style.width = Length.Percent(analyser.Progress * 100);
         }
 
         /// <summary>How that went, in the corner for a moment: a letter, and a picture for each kind of mistake.</summary>
@@ -256,6 +295,8 @@ namespace Wayc.Game
             ShowPassport(null, null);
             ShowPrints(Array.Empty<RenderTexture>());
             ShowBody(null, null);
+            ShowQueue(null);
+            ShowReport(null, null);
             ForgetNotes();
             ShowItem(null);
             ShowPrompt(null);

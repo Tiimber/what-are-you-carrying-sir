@@ -28,15 +28,25 @@ namespace Wayc.Game
             [Tooltip("How many have to be checked before you may go home.")]
             [Min(1)] public int passengers = Lineup.Ordinary;
             public MissionDefinition shift;
-            [Tooltip("What is played here outside the story.")]
+            [Tooltip("The machine behaves, because there is something else that is new today.")]
+            public bool calm;
+        }
+
+        /// <summary>An airport that anybody can visit, whether the career ever leads there or not.</summary>
+        [Serializable]
+        public sealed class Destination
+        {
+            public AirportDefinition airport;
             public MissionDefinition free;
         }
 
         [SerializeField] private Rank[] ranks;
         [SerializeField] private Stop[] stops;
+        [SerializeField] private Destination[] world;
 
         public IReadOnlyList<Rank> Ranks => ranks;
         public IReadOnlyList<Stop> Stops => stops;
+        public IReadOnlyList<Destination> World => world;
 
         public Career NewCareer() => new Career(stops.Select(s => s.rank));
     }

@@ -100,7 +100,7 @@ namespace Wayc.Game
             file.Save(profiles);
             checkpoint.Player = profiles.Current;
             career = CareerOf(profiles.Current);
-            visiting = 0;
+            visiting = WhereAt(career.Stop);
             ShowMain();
         }
 
@@ -115,6 +115,9 @@ namespace Wayc.Game
                 ("Your career", ShowCareer), ("Visit an airport", () => ShowWorld(visiting)), ("Tutorial", () => Play(tutorial)), ("Change locker", () => ShowProfiles(profiles.Chosen)), ("Quit", Application.Quit));
         }
 
+        /// <summary>The place of a stop among all the airports in the world.</summary>
+        private int WhereAt(int stop) => Mathf.Max(0, story.World.ToList().FindIndex(w => w.airport == story.Stops[stop].airport));
+
         private StoryDefinition.Stop Stop => story.Stops[career.Stop];
         private string RankTitle => story.Ranks[career.Rank].title;
 
@@ -125,31 +128,28 @@ namespace Wayc.Game
             atWork = true;
             current = null;
             MissionDefinition today = Stop.shift;
-            string text = $"{RankTitle}. {today.DisplayName}, {Stop.passengers} passengers.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Days worked: {career.Worked}.";
-            ShowJourney(career.Stop);
+            string text = $"{RankTitle}. {today.DisplayName}, {Stop.passengers} passengers.{(career.Laps == 0 && career.Stop > 0 ? " Your suitcase was last seen here." : "")}\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Days worked: {career.Worked}.";
+            tv.Map.Show(story.Stops.Select(s => s.airport).ToList(), career.IsOpen, career.Stop, career.Stop);
             if (career.Worked == 0) tv.ShowMap(Stop.airport.DisplayName, text, null, ("Menu", ShowMain), ("Go to work", () => Brief(today, -1)));
             else tv.ShowMap(Stop.airport.DisplayName, text, null, ("Resign", AskToResign), ("Menu", ShowMain), ("Go to work", () => Brief(today, -1)));
         }
 
-        /// <summary>Any airport that the career has reached, without the career.</summary>
+        /// <summary>Any airport there is, without the career.</summary>
         private void ShowWorld(int stop)
         {
             onBreak = atWork = false;
             current = null;
-            visiting = Mathf.Clamp(stop, 0, career.Farthest);
-            StoryDefinition.Stop there = story.Stops[visiting];
-            int locked = story.Stops.Count - career.Farthest - 1;
-            ShowJourney(visiting);
-            tv.ShowMap(there.airport.DisplayName, $"{there.free.DisplayName}. As long as you like, and nobody is counting." + (locked > 0 ? $"\nAirports your career has yet to reach: {locked}." : ""),
-                career.Farthest > 0 ? step => ShowWorld((visiting + step + career.Farthest + 1) % (career.Farthest + 1)) : null,
+            visiting = stop;
+            StoryDefinition.Destination there = story.World[stop];
+            int all = story.World.Count;
+            tv.Map.Show(story.World.Select(w => w.airport).ToList(), _ => true, 0, stop);
+            tv.ShowMap(there.airport.DisplayName, $"{there.free.DisplayName}. As long as you like, and nobody is counting." + (story.Stops.Any(s => s.airport == there.airport) ? "" : "\nYour career never goes here. You can."),
+                step => ShowWorld((stop + step + all) % all),
                 ("Menu", ShowMain), ("Start", () => Brief(there.free, -1)));
         }
 
-        private void ShowJourney(int chosen) =>
-            tv.Map.Show(story.Stops.Select(s => s.airport).ToList(), career.IsOpen, atWork ? career.Stop : career.Farthest, chosen);
-
         private void AskToResign() => tv.ShowMenu("Resign?", "You will lose your rank, your chair and your parking space.\n\nYou can apply again at once. We are always hiring.",
-            ("Stay", ShowCareer), ("Resign", () => { career.Restart(); SaveCareer(); ShowMain(); }));
+            ("Stay", ShowCareer), ("Resign", () => { career.Restart(); profiles.Current.Meet(Array.Empty<Regular>()); SaveCareer(); ShowMain(); }));
 
         private void SaveCareer()
         {
@@ -163,6 +163,7 @@ namespace Wayc.Game
             string summary = Summary(), rank = RankTitle;
             int trouble = checkpoint.Log.Trouble, tolerated = Career.Tolerated(checkpoint.Log);
             DayResult result = career.Finish(checkpoint.Log);
+            profiles.Current.Meet(checkpoint.Met);
             SaveCareer();
             GoToTv();
             checkpoint.Clear();
@@ -170,10 +171,10 @@ namespace Wayc.Game
             (string heading, string text) = result switch
             {
                 DayResult.Moved => ("Transferred", $"{Stop.letter}\n\nYour next airport is {place}. We have booked the cheapest flight."),
-                DayResult.Promoted => ("Promoted: " + RankTitle, $"{story.Ranks[career.Rank].letter}\n\nYour next airport is {place}."),
-                DayResult.Finished => ("You have seen everything", $"There are no more airports. We have counted.\n\nYou are now {RankTitle.ToLowerInvariant()}, and may go round again, for ever. Congratulations, and we are sorry."),
+                DayResult.Promoted => ("Promoted: " + RankTitle, $"{story.Ranks[career.Rank].letter}\n\n{Stop.letter}"),
+                DayResult.Finished => ("You have seen everything", $"That was your suitcase. Fourteen airports have searched it, and none of them read the label.\n\nYou are {RankTitle.ToLowerInvariant()}, and there is nothing left to find. You may go round again. So may the suitcase."),
                 DayResult.Demoted => ("Demoted", $"That was warning number {Career.MaxWarnings}. Please leave your chair and the good pen.\n\nYou are still {rank.ToLowerInvariant()}, but you will start it again at {place}."),
-                _ => ("Warning", $"{summary}\n\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow.")
+                _ => ("Warning", $"{summary}\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow.")
             };
             bool flies = result is DayResult.Moved or DayResult.Promoted && career.Stop > 0;
             MissionDefinition mission = current;
@@ -235,7 +236,7 @@ namespace Wayc.Game
             string grades = string.Join("   ", Enum.GetValues(typeof(Grade)).Cast<Grade>().Where(g => log.Count(g) > 0).Select(g => $"{g}: {log.Count(g)}"));
             return $"{current.DisplayName}\n{current.Airport.DisplayName}\n\nPassengers: {log.Passengers}\n{grades}\n" + Line("Let through", MistakeKind.LetThrough) +
                 Line("Wrongly binned", MistakeKind.WrongConfiscation) + Line("Not reported", MistakeKind.NotReported) +
-                Line("Not scanned alone", MistakeKind.SkippedTray) + Line("False arrests", MistakeKind.FalseArrest);
+                Line("Not scanned alone", MistakeKind.SkippedTray) + Line("False arrests", MistakeKind.FalseArrest) + $"\nMissed flights: {log.MissedFlights}";
         }
 
         /// <summary>Everybody who was handled, the last one first. Tap a name to read what went wrong.</summary>
@@ -275,7 +276,7 @@ namespace Wayc.Game
             onBreak = false;
             current = mission;
             tv.ShowSign(mission.Airport.DisplayName, "Checking in...");
-            checkpoint.Load(mission, atWork ? Stop.passengers : 0);
+            checkpoint.Load(mission, atWork ? Stop.passengers : 0, atWork ? career.Stop : (int?)null, atWork && Stop.calm);
             yield return new WaitForSecondsRealtime(CheckingIn);
             ShowSign();
             LeaveTv();

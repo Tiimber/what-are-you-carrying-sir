@@ -76,7 +76,15 @@ namespace Wayc.Rules
             "I have never won anything.", "The seat was like that.", "I am here for the sandwiches.", "I boarded group 9 and lived.",
             "Somebody is meeting me. I hope.", "I still have the receipt.", "I collect small soaps.", "I know a shortcut. It isn't.",
             "My bag has seen more than I have.", "I would like to speak to the sky.", "I was young when I joined this queue.", "Please don't wake me for the meal.",
-            "I said aisle.", "I took the stairs once.", "The dog is staying with my sister.", "I water my neighbour's plants. Usually."
+            "I said aisle.", "I took the stairs once.", "The dog is staying with my sister.", "I water my neighbour's plants. Usually.",
+            "I fold my maps wrong on purpose.", "My suitcase and I are taking a break.", "I always sit next to the baby.", "I wave at the ground crew. They know me.", "I have a loyalty card for a loyalty card.",
+            "I ask for tomato juice. Only up there.", "I have been to the lounge. By accident.", "My ears will pop next week.", "I can sleep in any chair but mine.", "I bring my own fork.",
+            "I am allergic to small talk. And nuts.", "The armrest is mine.", "I have read the terms and conditions.", "I packed for the wrong weather, both ways.", "My umbrella has seen Paris. I have not.",
+            "I am older than this airport.", "I never learned to whistle.", "I know what the pilot said.", "The middle seat has a name. It is mine.", "I count the emergency exits. Then I count them again.",
+            "I have one good story. Ask me.", "I keep my change in a sock.", "I was first in line. In 1998.", "I left the oven on, as a light.", "I travel for the pretzels.",
+            "I have never seen the wing.", "I speak to my luggage.", "It was cheaper with two stops.", "My neighbour thinks I am a spy.", "I am only here to change shoes.",
+            "I have a spare of everything but time.", "I own a boat. In theory.", "I like queues. They go somewhere.", "I do my own stunts.", "I was told to act natural.",
+            "I brought a jumper. It is never enough.", "I have met my seat before.", "I still print my tickets.", "I am on my way home from a shortcut.", "Nobody has asked me about the weather yet."
         };
     }
 

@@ -14,15 +14,15 @@ namespace Wayc.Rules.Tests
         {
             Assert.IsFalse(Machine.Can(1, MachineFeature.Print));
             Assert.IsTrue(Machine.Can(2, MachineFeature.Print));
-            Assert.IsFalse(Machine.Can(6, MachineFeature.BodyScanner));
+            Assert.IsFalse(Machine.Can(7, MachineFeature.BodyScanner));
             foreach (MachineFeature feature in System.Enum.GetValues(typeof(MachineFeature))) Assert.IsTrue(Machine.Can(Machine.Levels, feature));
         }
 
         [Test]
         public void OnlyTheLastMachineInstallsUpdates()
         {
-            Assert.IsFalse(Enumerable.Range(0, 20).Any(p => Machine.UpdatesDuring(9, p)));
-            Assert.AreEqual(2, Enumerable.Range(0, 20).First(p => Machine.UpdatesDuring(10, p)));
+            Assert.IsFalse(Enumerable.Range(0, 20).Any(p => Machine.UpdatesDuring(10, p)));
+            Assert.AreEqual(2, Enumerable.Range(0, 20).First(p => Machine.UpdatesDuring(Machine.Levels, p)));
         }
 
         [Test]

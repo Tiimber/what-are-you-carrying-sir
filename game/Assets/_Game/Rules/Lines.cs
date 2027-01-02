@@ -8,19 +8,25 @@ namespace Wayc.Rules
         public static readonly string[] Greeting =
         {
             "Hi.", "Hello.", "I hope everything is OK.", "Good morning.", "This is taking forever.",
-            "What is taking so long?", "Airtight security.", "Here we go again."
+            "What is taking so long?", "Airtight security.", "Here we go again.",
+            "Lovely day for it. Whatever it is.", "I've been practising for this.", "Is this the queue for the toilet?", "My wife packed it. Ask her.", "I took everything out at home. Then I put it back.",
+            "You look new. Are you new?", "Be gentle. It's vintage.", "I was told there would be a smaller bag.", "Nobody has looked at me this closely for years.", "Shoes on or off? I've done both.",
+            "I'm not nervous. This is my face.", "It closes if you sit on it.", "Afternoon. Or is it still Monday?", "Please don't judge the folding."
         };
 
         public static readonly string[] Waiting =
         {
             "Come on!", "Can you please hurry up?", "I have a plane to catch.", "No need to check more, I'm clean.",
             "There's nothing hidden in my stuff.", "Why do you guys always go through my stuff?",
-            "I would never bring anything dangerous.", "Will you be done anytime soon?", "Are you finished soon?"
+            "I would never bring anything dangerous.", "Will you be done anytime soon?", "Are you finished soon?",
+            "Are you reading it or checking it?", "I can hear my plane from here.", "My ice cream is in there. Was.", "Is this a search or a hobby?", "I've started to miss that bag.",
+            "If you find my other glove, tell me.", "Take your time. I did. That was my mistake.", "Do you do this to your friends too?", "I should have taken the train."
         };
 
         public static readonly string[] Approved =
         {
-            "Told you.", "Thank you!", "See? Harmless.", "Finally, some common sense.", "You have good taste.", "Eagle eyes!"
+            "Told you.", "Thank you!", "See? Harmless.", "Finally, some common sense.", "You have good taste.", "Eagle eyes!",
+            "It's innocent, like me.", "It was nervous, but it did well.", "Careful with the corner. Thank you.", "One down. How many to go?", "I'll tell it you said so.", "And that was the dangerous one!"
         };
 
         public static readonly string[] Tray =
@@ -46,8 +52,16 @@ namespace Wayc.Rules
             "It's criminal to do something illegal!", "What you are doing is illegal!"
         };
 
-        public static readonly string[] GoodbyeHappy = { "Have a nice day!", "That went well.", "Best checkpoint this week." };
-        public static readonly string[] GoodbyeSour = { "This security is stupid.", "I start to not like you anymore.", "I'm reporting you!", "Never again. Until Thursday." };
+        public static readonly string[] GoodbyeHappy = 
+        {
+            "Have a nice day!", "That went well.", "Best checkpoint this week.", "I'd queue for you again.", "You fold better than I do.", "I'll recommend you to my enemies. And my friends.",
+            "That was almost pleasant.", "Same time next week?", "You missed nothing. I think.", "I'm going to buy a very large coffee.", "It's lighter now. How did you do that?"
+        };
+        public static readonly string[] GoodbyeSour = 
+        {
+            "This security is stupid.", "I start to not like you anymore.", "I'm reporting you!", "Never again. Until Thursday.", "I hope your shoes are always a little wet.", "I've had warmer welcomes from a fridge.",
+            "One star. And that's for the belt.", "I'll swim home.", "My bag wants to speak to your manager.", "You've touched everything I own. Goodbye.", "I've aged. Look at me."
+        };
 
         /// <summary>When somebody looks through their files.</summary>
         public static readonly string[] Snooping =
@@ -342,8 +356,10 @@ namespace Wayc.Rules
                 (GameLost, Tone.Upset), (Photographed, Tone.Annoyed), (Pocketed, Tone.Calm), (Peeled, Tone.Annoyed), (Dizzy, Tone.Annoyed),
                 (Stained, Tone.Upset), (OldStain, Tone.Annoyed), (Soaked, Tone.Upset), (Squirted, Tone.Upset),
                 (Again, Tone.Annoyed), (Encore, Tone.Annoyed), (Shaken, Tone.Upset), (Stared, Tone.Annoyed), (Drunk, Tone.Annoyed), (Emptied, Tone.Annoyed), (Wired, Tone.Cheerful),
-                (Snowed, Tone.Upset), (Misted, Tone.Upset), (Woozy, Tone.Calm), (Noticed, Tone.Loudspeaker)
+                (Snowed, Tone.Upset), (Misted, Tone.Upset), (Woozy, Tone.Calm), (Noticed, Tone.Loudspeaker),
+                (LongQueue, Tone.Annoyed), (Sampled, Tone.Annoyed), (Found, Tone.Calm), (Missed, Tone.Loudspeaker)
             };
+            foreach (KeyValuePair<Past, string[]> lines in Returning) groups.Add((lines.Value, lines.Key is Past.Fine or Past.LetThrough ? Tone.Cheerful : Tone.Upset));
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));
             foreach (string[] lines in Surprised.Values) groups.Add((lines, Tone.Calm));
             foreach (string[] lines in Hidden.Values) groups.Add((lines, Tone.Upset));

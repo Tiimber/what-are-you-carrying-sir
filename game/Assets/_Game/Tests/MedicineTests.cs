@@ -43,6 +43,16 @@ namespace Wayc.Tests
                 Assert.That(new[] { m.First, m.Second }.Intersect(new[] { m.NoteFirst, m.NoteSecond }), Is.Empty);
         }
 
+        [Test]
+        public void OnlyWhatCanBeTestedIsSwapped()
+        {
+            Medicine[] tested = Enumerable.Range(0, 400).Select(i => new Medicine(new SeededRandom(i), "Norma Lee Honest", false, true, false, true)).ToArray();
+            Medicine swapped = tested.First(m => m.Paperwork == Paperwork.Swapped);
+            Assert.That((swapped.NotePatient, swapped.NoteFirst, swapped.Amount), Is.EqualTo(("Norma Lee Honest", swapped.First, swapped.PerDay * swapped.NoteDays)), "nothing can be seen");
+            Assert.That(swapped.Threat, Is.EqualTo(Threat.Drugs));
+            Assert.That(Strict.Any(m => m.Paperwork == Paperwork.Swapped), Is.False);
+        }
+
         [TestCase(Paperwork.Fine, Verdict.Ok), TestCase(Paperwork.Missing, Verdict.Bin), TestCase(Paperwork.Expired, Verdict.Bin), TestCase(Paperwork.SomebodyElse, Verdict.Police), TestCase(Paperwork.NotADoctor, Verdict.Police)]
         public void TheNoteDecides(Paperwork paperwork, Verdict right)
         {
@@ -89,8 +99,8 @@ namespace Wayc.Tests
         [Test]
         public void EverythingHiddenIsTalkedAbout()
         {
-            foreach (Threat threat in new[] { Threat.None, Threat.Weapon, Threat.Drugs, Threat.Cash, Threat.Animal }) Assert.That(Lines.Found(threat), Is.Not.Empty);
-            Assert.That(Lines.Found(null), Is.Not.Empty);
+            foreach (Threat threat in new[] { Threat.None, Threat.Weapon, Threat.Drugs, Threat.Cash, Threat.Animal }) Assert.That(Lines.Hiding(threat), Is.Not.Empty);
+            Assert.That(Lines.Hiding(null), Is.Not.Empty);
             foreach (Threat threat in new[] { Threat.Undocumented, Threat.Forged, Threat.Cash, Threat.Animal })
                 Assert.That(Enumerable.Range(1, 3).Select(s => Lines.Announcement(threat, s)).Distinct().Count(), Is.EqualTo(3));
         }

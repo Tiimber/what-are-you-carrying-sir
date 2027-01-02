@@ -35,7 +35,11 @@ namespace Wayc.Rules
         public IReadOnlyList<Handled> Handled => handled;
         public int Passengers => handled.Count;
         /// <summary>How much went wrong. Some things are worse than others.</summary>
-        public int Trouble => handled.Sum(h => h.Result.Trouble);
+        public int Trouble => handled.Sum(h => h.Result.Trouble) + MissedFlights;
+        /// <summary>People who never got as far as to the checkpoint, because of those who did. Each is as bad as an ordinary mistake.</summary>
+        public int MissedFlights { get; private set; }
+
+        public void Miss() => MissedFlights++;
 
         /// <summary>Writes it down.</summary>
         /// <returns>What the whole airport should hear about: the worst first, and each kind of thing once.</returns>

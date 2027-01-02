@@ -73,20 +73,25 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
 - The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every airport with one
-  shift each). The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
+  shift each). It goes to 15 of the 50 airports: the list is `Editor/Route.cs`, and changing a line there is all it takes to swap one. Your own lost suitcase is always one airport ahead, until the last passenger of the last shift (`MissionDefinition.Finale`). The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
   warning, and the shift is done again. Three warnings lead back to where the rank began. Weapons and false arrests
   count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
+- A `WaitingLine` is the price of every opened bag: it grows while somebody is checked and shrinks with everybody who leaves. It makes people irritated, and when it is full
+  somebody misses their flight, which is announced and counts as one ordinary mistake. It is shown as faces, never a number, stands still during breaks and does not exist in the tutorial.
+- Labels describe and never reveal: "white powder in it", "heavy pistol". What it really is has to be found out, and the `Analyser` (from machine level 5) tells powders and pills apart. Look-alikes that
+  are innocent (`Hideout` contents that are `onlyTested`, a hollow book with flour) and pills that are not what the papers say (`Paperwork.Swapped`) only exist where there is one. It never tells that something is hidden.
+- A `Regular` has met the officer before and remembers how it went. The profile keeps the last 12, as the number that everything about a person comes from, and up to three come back in a shift.
 - `Lineup` decides who comes: everybody with a name once, in a random place, and random people in between. Nearly half
   of all passengers are `honest` and have nothing forbidden at all; with those who happen not to, it is about 70 %.
 - Airports are chosen on the `WorldMap` on the TV. Its land is dots in `Editor/WorldMap.txt`, made
-  from Natural Earth (public domain). Only airports that the career has reached are open.
-- The X-ray machine belongs to the airport and has a level from 1 to 10 (`MachineFeature`, table in
+  from Natural Earth (public domain). Every airport is open outside the career (`StoryDefinition.World`), and the career shows where it has been.
+- The X-ray machine belongs to the airport and has a level from 1 to 11 (`MachineFeature`, table in
   `game/AIRPORTS.md`). `XRayScanner` draws the picture, `XRayMachine` does what better machines can:
   prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
   passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
   `MachineFault` strikes halfway through the shift, and the supervisor tells about it then.
 - Three players can share a game (`Profiles`): staff lockers on the first page of the TV, each with a career and what has been explained. `ProfileFile` saves them after
-  every shift, with the file before as a backup. Nothing about a player goes in `PlayerPrefs`. An unfinished shift is not saved.
+  every shift, with the file before as a backup. Nothing about a player goes in `PlayerPrefs`. An unfinished shift is not saved. A career is saved with the number of stops, and is moved to about the same place when the journey gets another length.
 - Announcements are drawn from a `Deck`: everything is said once before anything is said again. They are in `Lines.Airport.cs`.
 - People come with one of 25 kinds of bag (`Editor/Suitcases.cs`), in different sizes and ways to open (`Bag.Panel`). Whoever owns something important that does
   not fit gets the first kind. All bags look about the same in the X-ray picture, and the bag never gives anything away.
@@ -135,7 +140,7 @@ a symbol is really needed, draw one in the game's own style.
 
 ## Long run, not now
 
-- All 50 airports are built, spread over the whole world. A map shows where they are and
+- All 50 airports are built, spread over the whole world. The career goes to 15 and the rest are for free play. A map shows where they are and
   the flight path travelled in the story. Promotions never lead to the nearest airport: the
   journey goes back and forth over the globe. The list is in `game/AIRPORTS.md`.
 - Several airports, each with its own X-ray machine. Better machines get better
@@ -216,7 +221,7 @@ unity test game --mode EditMode                             # the same, editor c
   `Scenery.cs` has shapes, people, animals, vehicles and landscape, and `Act` plays what they do: a script of
   moments that repeats. Their halls are in `Halls.05.cs` and up, their rules, letters and days in `Journey.cs`.
   Menu Wayc > Build New Airports builds only what is missing.
-- From level 7 the body scanner stands in front of the left fifth of most windows. Keep what matters to the right of it.
+- From level 8 the body scanner stands in front of the left fifth of most windows. Keep what matters to the right of it.
 - Every airport has its own hall, built in `Halls.cs`: colours, signs and texts, where the
   window, the TV and the officer are (which moves the machine in the picture), and an
   animated scene outside. `Surroundings` swaps them. No two halls should look alike, and

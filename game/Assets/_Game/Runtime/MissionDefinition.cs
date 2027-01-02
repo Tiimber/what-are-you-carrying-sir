@@ -32,6 +32,8 @@ namespace Wayc.Game
         [SerializeField, Range(0, 1)] private float honest;
         [Tooltip("Who comes. In a tutorial in this order, otherwise mixed: people with a name of their own come once.")]
         [SerializeField] private PassengerDefinition[] cast;
+        [Tooltip("Comes last of all when it is part of the career. Usually nobody.")]
+        [SerializeField] private PassengerDefinition finale;
         [Tooltip("The same seed gives the same people and bags. 0 is different every time.")]
         [SerializeField] private int seed;
         [Tooltip("Ends after the last passenger. A passenger who was handled wrongly comes again.")]
@@ -49,9 +51,10 @@ namespace Wayc.Game
         public string FaultNotice => faultNotice;
         public float Honest => honest;
         public IReadOnlyList<PassengerDefinition> Cast => cast;
+        public PassengerDefinition Finale => finale;
         public int Seed => seed;
         public bool IsTutorial => tutorial;
-        public IEnumerable<ItemDefinition> AllItems => cast.SelectMany(c => c.AllItems);
+        public IEnumerable<ItemDefinition> AllItems => (finale != null ? cast.Append(finale) : cast).SelectMany(c => c.AllItems);
 
         /// <summary>Mistakes in words, for the log. Those of the same kind share a line.</summary>
         public string Describe(IEnumerable<Mistake> mistakes) =>
@@ -63,6 +66,7 @@ namespace Wayc.Game
             return mistake.Threat == mistake.Item.Threat ? name : name + mistake.Threat switch
             {
                 Threat.Piracy => " (or what was on it)",
+                Threat.Drugs when mistake.Item.Id is "PillBottle" or "CoughSyrup" => " (which was not what it said)",
                 Threat.Undocumented => " (without a valid note)",
                 Threat.Forged => " (with a false note)",
                 Threat.None => "",

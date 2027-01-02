@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using Wayc.Rules;
 
@@ -15,6 +16,12 @@ namespace Wayc.Game
             [Tooltip("As in: trainers, with this.")]
             public string name;
             public bool alive;
+            [Tooltip("What its owner says it is, which is the same for two things that look the same.")]
+            public Threat looks;
+            [Tooltip("What the analyser says about it.")]
+            [TextArea] public string report;
+            [Tooltip("Looks just like something forbidden, so it is only there where it can be tested.")]
+            public bool onlyTested;
         }
 
         [SerializeField] private Transform hatch;
@@ -33,6 +40,9 @@ namespace Wayc.Game
 
         public bool IsLining => lining;
         public int Choices => contents.Length;
+        /// <summary>Everything that can be in it.</summary>
+        /// <param name="tested">Whether there is anything to test it with.</param>
+        public int[] Possible(bool tested) => Enumerable.Range(0, contents.Length).Where(i => tested || !contents[i].onlyTested).ToArray();
         /// <summary>Null when it is empty.</summary>
         public Content? Inside => chosen < 0 ? (Content?)null : contents[chosen];
         public override Bounds? Spread => IsOn ? opened : (Bounds?)null;
@@ -47,8 +57,10 @@ namespace Wayc.Game
         public void Hide(int which)
         {
             chosen = which;
-            for (int i = 0; i < contents.Length; i++) contents[i].thing.SetActive(i == which);
+            // Two of them may be the same thing.
+            foreach (Content content in contents) content.thing.SetActive(false);
             if (which < 0) return;
+            contents[which].thing.SetActive(true);
             inside = contents[which].thing.transform.localPosition;
             thingTurn = contents[which].thing.transform.localRotation;
             contents[which].thing.transform.localScale = Vector3.one * sizeInside;

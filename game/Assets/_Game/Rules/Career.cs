@@ -64,17 +64,23 @@ namespace Wayc.Rules
 
         public void Restart() => Stop = Warnings = Worked = Farthest = Laps = 0;
 
-        public string Save() => string.Join(";", Stop, Warnings, Worked, Farthest, Laps);
+        /// <summary>The last number is how many stops there are, so that the journey can be changed without anybody losing their job.</summary>
+        public string Save() => string.Join(";", Stop, Warnings, Worked, Farthest, Laps, ranks.Length);
 
-        /// <summary>Anything that cannot be understood, or no longer exists, means starting over.</summary>
+        /// <summary>How long the journey was before that was saved.</summary>
+        private const int StopsAtFirst = 50;
+
+        /// <summary>Anything that cannot be understood means starting over. When the journey has another length now, you are as far along it as you were.</summary>
         public void Load(string saved)
         {
             Restart();
             int[] n = (saved ?? "").Split(';').Select(s => int.TryParse(s, out int number) ? number : -1).ToArray();
             // From when a stop had several days, and there were points.
             if (n.Length == 7) n = new[] { n[0], n[2], n[3], n[5], n[6] };
-            if (n.Length != 5 || n.Any(v => v < 0) || n[0] >= ranks.Length || n[1] >= MaxWarnings || n[3] >= ranks.Length) return;
-            (Stop, Warnings, Worked, Farthest, Laps) = (n[0], n[1], n[2], n[3], n[4]);
+            if (n.Length == 5) n = n.Append(StopsAtFirst).ToArray();
+            if (n.Length != 6 || n.Any(v => v < 0) || n[5] == 0 || n[0] >= n[5] || n[1] >= MaxWarnings || n[3] >= n[5]) return;
+            int Now(int stop) => (int)((long)stop * ranks.Length / n[5]);
+            (Stop, Warnings, Worked, Farthest, Laps) = (Now(n[0]), n[1], n[2], Now(n[3]), n[4]);
         }
     }
 }

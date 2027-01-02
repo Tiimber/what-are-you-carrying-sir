@@ -11,7 +11,9 @@ namespace Wayc.Rules
 
         public Mood(float start) => Value = Clamp(start);
 
-        public void Wait(float seconds) => Change(-seconds * PatiencePerSecond);
+        /// <param name="irritation">How long the queue behind them is, from 0 to 1. Everybody in it is looking at their back.</param>
+        /// <param name="open">Somebody is going through their things meanwhile.</param>
+        public void Wait(float seconds, float irritation = 0, bool open = false) => Change(-seconds * PatiencePerSecond * (1 + irritation) * (open ? 1.6f : 1));
 
         public void BagOpened() => Change(-0.12f);
 

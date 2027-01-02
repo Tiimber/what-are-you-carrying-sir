@@ -33,6 +33,8 @@ namespace Wayc.Game
 
         private const int MostInPockets = 3, FewestItems = 5;
         private const float EmptyHideouts = .15f;
+        /// <summary>How many hollow books have something in them that is only flour, where somebody can tell.</summary>
+        private const float Flour = .45f;
 
         [Tooltip("The origin is the middle of the floor inside the bag.")]
         [SerializeField] private Transform interior;
@@ -61,15 +63,16 @@ namespace Wayc.Game
         public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books, string owner)
         {
             // Whoever has nothing to hide looks like everybody else. They have only read the signs.
-            bool honest = mission.Honest > 0 && random.Chance(mission.Honest);
+            bool honest = mission.Honest > 0 && passenger != mission.Finale && random.Chance(mission.Honest);
             bool Allowed(Threat kind) => !honest || mission.Protocol.For(kind) == Verdict.Ok;
             List<ItemSpec> belongings = passenger.CreatePackingList().Roll(random).Where(i => Allowed(i.Threat)).ToList();
             Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
+            bool tested = Machine.Can(mission.Airport.MachineLevel, MachineFeature.Analyser);
             var prescriptions = new List<(ItemSpec item, Medicine medicine)>();
             foreach (ItemSpec item in belongings.ToList())
             {
                 if (!definitions[item].Prefab.TryGetComponent(out MedicineBottle bottle)) continue;
-                var medicine = new Medicine(random, owner, bottle.IsLiquid, mission.Protocol.ChecksMedicine, honest);
+                var medicine = new Medicine(random, owner, bottle.IsLiquid, mission.Protocol.ChecksMedicine, honest, tested);
                 prescriptions.Add((item, medicine));
                 if (medicine.HasNote) belongings.Add(definitions[item].Paper.Spec);
             }
@@ -121,11 +124,13 @@ namespace Wayc.Game
             {
                 if (item.Gadget is Hideout hideout)
                 {
-                    int what = random.Chance(EmptyHideouts) ? -1 : random.Index(hideout.Choices);
+                    int[] possible = hideout.Possible(tested);
+                    int what = random.Chance(EmptyHideouts) ? -1 : possible[random.Index(possible.Length)];
                     hideout.Hide(what);
                     if (!Allowed(hideout.Inside?.kind ?? Threat.None)) hideout.Hide(-1);
                     inspection.Hide(item.Inspected, hideout.Inside?.kind ?? Threat.None);
                 }
+                if (tested && item.Inspected.Spec.Id == "HollowBook" && random.Chance(Flour)) inspection.Hide(item.Inspected, Threat.None);
                 var garment = item.Gadget as Garment;
                 item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0, garment != null ? garment.Designs : 0);
                 if (garment != null) { garment.Show(item.Quirks.Flaw); garment.Wear(item.Quirks.Design); }

@@ -81,16 +81,34 @@ namespace Wayc.Rules.Tests
         public void ACareerFromWhenThereWereDaysAndPointsGoesOn()
         {
             Career career = New;
-            career.Load("2;1;1;9;125000;3;0");
-            Assert.AreEqual("2;1;9;3;0", career.Save());
+            career.Load("25;1;1;9;125000;38;0");
+            Assert.AreEqual("2;1;9;3;0;4", career.Save());
         }
 
-        [TestCase(null), TestCase(""), TestCase("nonsense"), TestCase("9;0;0;0;0"), TestCase("0;7;0;0;0"), TestCase("0;-1;0;0;0"), TestCase("1;0;4;9000")]
+        [TestCase(null), TestCase(""), TestCase("nonsense"), TestCase("50;0;0;0;0"), TestCase("9;0;0;0;0;4"), TestCase("0;0;0;0;0;0"), TestCase("0;7;0;0;0"), TestCase("0;-1;0;0;0"), TestCase("1;0;4;9000")]
         public void ABrokenSaveMeansStartingOver(string saved)
         {
             Career career = New;
             career.Load(saved);
-            Assert.AreEqual("0;0;0;0;0", career.Save());
+            Assert.AreEqual("0;0;0;0;0;4", career.Save());
+        }
+
+        [Test]
+        public void AnotherJourneyGoesOnAboutAsFarAlong()
+        {
+            Career career = New;
+            career.Load("5;2;30;7;1;8");
+            Assert.AreEqual("2;2;30;3;1;4", career.Save());
+        }
+
+        [Test]
+        public void AMissedFlightIsAMistake()
+        {
+            ShiftLog log = Perfect;
+            log.Miss();
+            Assert.AreEqual(DayResult.Moved, New.Finish(log));
+            log.Miss();
+            Assert.AreEqual(DayResult.Repeat, New.Finish(log));
         }
 
         [Test]

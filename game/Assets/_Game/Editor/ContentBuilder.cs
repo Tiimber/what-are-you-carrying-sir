@@ -57,9 +57,9 @@ namespace Wayc.EditorTools
             foreach (ItemDefinition medicine in new[] { pills, syrup }) Set(medicine, ("paper", note));
             ItemDefinition clippers = Item(ItemProps.NailClippers(), "Nail clippers", V(.3f, .24f, .8f));
             ItemDefinition soda = Item(ItemProps.SodaCan(), "Can of soda", V(.68f, .68f, 1.26f), Threat.Liquid);
-            ItemDefinition waterPistol = Item(ItemProps.WaterPistol(), "Water pistol", V(2f, .5f, 1.7f), Threat.Replica);
+            ItemDefinition waterPistol = Item(ItemProps.WaterPistol(), "Light pistol", V(2f, .5f, 1.7f), Threat.Replica);
             ItemDefinition knife = Item(ItemProps.ChefKnife(), "Kitchen knife", V(3.1f, .2f, .5f), Threat.Weapon);
-            ItemDefinition pistol = Item(ItemProps.Pistol(), "Pistol", V(2.05f, .34f, 1.5f), Threat.Weapon);
+            ItemDefinition pistol = Item(ItemProps.Pistol(), "Heavy pistol", V(2.05f, .34f, 1.5f), Threat.Weapon);
 
             ItemDefinition book = Item(ItemProps.Book(), "Book", V(1.4f, .34f, 2.05f));
 
@@ -179,7 +179,7 @@ namespace Wayc.EditorTools
                 0, false, new[] { backpacker, backpacker, backpacker, rob, backpacker, backpacker }, .2f, .1f);
 
             const string Read = "\n\nTap a line to read more about it.";
-            MissionDefinition first = Mission("First day", malmo, "Welcome. Your badge says Kevin. So does everybody's." + Read, 0, false, new[] { anyone, rob, lars, javier }, .25f, .1f);
+            MissionDefinition first = Mission("First day", malmo, "Welcome. Your badge says Kevin. So does everybody's. Your own suitcase was put on the belt by mistake. It will be back by lunch." + Read, 0, false, new[] { anyone, rob, lars, javier }, .25f, .1f);
             PassengerDefinition traveller = Passenger("Traveller", usual.Concat(new[] { (syrup, .1f, 1), (thermos, .1f, 1), (hat, .15f, 1), (copy, .05f, 1), (film, .05f, 1), (dummy, .06f, 1), (plant, .05f, 1) }).ToArray(), trouble.Concat(sneaky).ToArray(), .45f);
             PassengerDefinition shady = Passenger("Shady", normal.Concat(new[] { (hat, .5f, 1), (sunglasses, .7f, 1), (thermos, .25f, 1), (teddy, .25f, 1), (laptop, .3f, 1), (dummy, .15f, 1), (bapplephone, .4f, 1), (pills, .25f, 1) }).ToArray(), sneaky, .85f);
             PassengerDefinition collector = Passenger("Collector", usual.Concat(new[] { (waterPistol, .3f, 1), (globe, .5f, 1), (film, .35f, 1), (copy, .3f, 1), (script, .2f, 1), (cheese, .4f, 1), (plant, .25f, 1) }).ToArray(), sneaky, .3f);
@@ -190,14 +190,18 @@ namespace Wayc.EditorTools
             };
 
             var story = LoadOrCreate<StoryDefinition>($"{Root}/Content/Story.asset");
-            var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift, int passengers)[]
+            var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift)[]
             {
-                (malmo, "You start where everybody starts.", ordinary, first, Lineup.Ordinary),
-                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, hollywood, Lineup.Ordinary),
-                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, turnItOn, Lineup.Ordinary),
-                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, fruit, Lineup.Ordinary)
+                (malmo, "You start where everybody starts.", ordinary, first),
+                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, hollywood),
+                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, turnItOn),
+                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, fruit)
             };
-            WriteStory(story, journey.Concat(Onwards(cast)).ToArray());
+            var world = journey.Concat(Onwards(cast)).ToArray();
+            PassengerDefinition lost = Passenger("Miss Placed", Exactly(shampoo, teddy, socks, toothbrush, sweater, slippers, notebook, clock), nothing, 0, "Lost property", "Handed in 1974", "Is this yours?", People.Placed,
+                new Book("The Owner's Manual to Somebody Else's Things", "Miss Placed"));
+            Set(world.Single(w => w.Item1.name == Route.Last().Airport).Item4, ("finale", lost));
+            WriteStory(story, world);
 
             if (only == null) BuildScene(malmo, figure, story, tutorial);
             else EditorSceneManager.OpenScene(ScenePath);
@@ -250,11 +254,11 @@ namespace Wayc.EditorTools
             return airport;
         }
 
-        private const int TvRows = 6, StopsPerRank = 5;
+        private const int TvRows = 6;
         /// <summary>Passengers who have packed nothing that is forbidden. Others may happen to, so that in all about two of three are fine.</summary>
         private const float Honest = .45f;
 
-        private static void WriteStory(StoryDefinition story, (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift, int passengers)[] journey)
+        private static void WriteStory(StoryDefinition story, (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift)[] journey)
         {
             var ranks = new[]
             {
@@ -264,8 +268,6 @@ namespace Wayc.EditorTools
                 ("Supervisor", "You are now in charge of yourself. We expect you to be strict, but fair."),
                 ("Deputy manager", "You may now use the word \"synergy\". Please do not."),
                 ("Assistant to the deputy manager", "This is a step up. It only sounds like a step down. We have checked with the deputy manager, who is no longer here."),
-                ("Manager of managers", "There are more managers than officers now. Somebody has to manage that. It is you, and you still check the bags."),
-                ("Head of a region", "We have not decided which region. Keep travelling, and we will let you know when you are in it."),
                 ("Global head of bags", "Every bag in the world is now your responsibility. Statistically, one of them is open right now."),
                 ("Head of security for everything", "There is nothing above this. We have looked.")
             };
@@ -277,19 +279,47 @@ namespace Wayc.EditorTools
                 list.GetArrayElementAtIndex(i).FindPropertyRelative("title").stringValue = ranks[i].Item1;
                 list.GetArrayElementAtIndex(i).FindPropertyRelative("letter").stringValue = ranks[i].Item2;
             }
-            list = data.FindProperty("stops");
+            list = data.FindProperty("world");
             list.arraySize = journey.Length;
             for (int i = 0; i < journey.Length; i++)
             {
+                SerializedProperty place = list.GetArrayElementAtIndex(i);
+                place.FindPropertyRelative("airport").objectReferenceValue = journey[i].airport;
+                place.FindPropertyRelative("free").objectReferenceValue = journey[i].free;
+                // The further down the list, the better the machine. Airports in the career have the one that is new there.
+                int level = Route.FirstOrDefault(l => l.Airport == journey[i].airport.name)?.Level ?? 1 + i * (Wayc.Rules.Machine.Levels - 1) / (journey.Length - 1);
+                Set(journey[i].airport, ("machineLevel", level));
+                if (Wayc.Rules.Machine.Can(level, MachineFeature.Analyser)) ExplainTests(journey[i].airport);
+            }
+            list = data.FindProperty("stops");
+            list.arraySize = Route.Length;
+            for (int i = 0; i < Route.Length; i++)
+            {
+                var there = journey.Single(j => j.airport.name == Route[i].Airport);
                 SerializedProperty stop = list.GetArrayElementAtIndex(i);
-                stop.FindPropertyRelative("airport").objectReferenceValue = journey[i].airport;
-                stop.FindPropertyRelative("letter").stringValue = journey[i].letter;
+                stop.FindPropertyRelative("airport").objectReferenceValue = there.airport;
+                stop.FindPropertyRelative("letter").stringValue = Route[i].Letter ?? there.letter;
                 stop.FindPropertyRelative("rank").intValue = i / StopsPerRank;
-                // A better machine with every rank.
-                Set(journey[i].airport, ("machineLevel", 1 + i / StopsPerRank));
-                stop.FindPropertyRelative("passengers").intValue = Lineup.Length(i, journey[i].passengers);
-                stop.FindPropertyRelative("free").objectReferenceValue = journey[i].free;
-                stop.FindPropertyRelative("shift").objectReferenceValue = journey[i].shift;
+                stop.FindPropertyRelative("passengers").intValue = Lineup.Length(i, Route[i].Passengers);
+                stop.FindPropertyRelative("shift").objectReferenceValue = there.shift;
+                stop.FindPropertyRelative("calm").boolValue = !Route[i].Breaks;
+            }
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Where there is an analyser, not everything that looks forbidden is.</summary>
+        private static void ExplainTests(AirportDefinition airport)
+        {
+            var data = new SerializedObject(airport);
+            SerializedProperty rules = data.FindProperty("rules");
+            for (int i = 0; i < rules.arraySize; i++)
+            {
+                SerializedProperty rule = rules.GetArrayElementAtIndex(i), details = rule.FindPropertyRelative("details");
+                var kind = (Threat)rule.FindPropertyRelative("kind").intValue;
+                if (kind == Threat.Drugs)
+                    details.stringValue = "White powder and loose pills can be anything. Some of it is flour. Hold it, press Test and go on with the bag. Police if it is forbidden. Flour goes back, with an apology.";
+                else if (kind == Threat.Forged)
+                    details.stringValue = "Compare the bottle with the doctor's note and the passport. No note, or an old one: bin. Wrong name or colours, far too many pills, or signed by somebody's mum: police. If all of it is right, test the pills too.";
             }
             data.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -435,6 +465,36 @@ namespace Wayc.EditorTools
             b.Text("Please do\nnot pose", V(0, 5.9f, -half - .2f), new Vector2(width - .3f, .8f), 2.4f, Palette.Shadow);
             GameObject lamp = b.Add(Capsule(.2f, .35f), V(0, height + .45f, -half + .3f), Palette.MachineTrim, smoothness: .7f, glow: .5f);
             Set(b.Root.AddComponent<Arch>(), ("lamp", lamp.GetComponent<Renderer>()));
+            return b.Save(PrefabFolder);
+        }
+
+        /// <summary>A coffee machine, more or less, for everything that is not coffee.</summary>
+        private static GameObject AnalyserBox()
+        {
+            var b = new PropBuilder("Analyser");
+            b.Add(RoundedBox(3, 6, 1.9f, .2f), V(0, -3.1f, 0), Palette.MachineTrim, smoothness: .4f);
+            b.Add(RoundedBox(3.1f, 2.7f, 2, .3f), V(0, 1.3f, 0), Palette.Machine, smoothness: .5f);
+            Paint(b.Add(RoundedBox(3.16f, .34f, 2.06f, .12f), V(0, 2.25f, 0), Palette.Sign, smoothness: .5f), false);
+            b.Text("ANALYSER", V(0, 2.25f, -1.05f), new Vector2(2.6f, .3f), 2.2f, Palette.Paper);
+            b.Add(RoundedBox(1.7f, .74f, .08f, .05f), V(-.45f, 1.45f, -1.01f), Palette.Shadow, smoothness: .8f);
+            TMP_Text screen = b.Text("", V(-.45f, 1.45f, -1.07f), new Vector2(1.55f, .6f), 2.6f, Palette.LiquidLamp);
+            GameObject lamp = b.Add(Capsule(.2f, .46f), V(1, 2.75f, 0), Palette.MachineTrim, smoothness: .7f, glow: .5f);
+            // Where the sample goes, and a drum with little glasses that spins while it thinks.
+            b.Add(RoundedBox(.72f, .5f, .1f, .06f), V(.95f, 1.45f, -1.02f), Palette.Steel, smoothness: .7f, metallic: .6f);
+            b.Add(RoundedBox(.5f, .1f, .06f, .02f), V(.95f, 1.45f, -1.08f), Palette.Shadow);
+            b.Add(Cylinder(.86f, .1f, 36), V(-.3f, 2.7f, 0), Palette.Steel, smoothness: .7f, metallic: .6f);
+            Transform drum = b.Pivot("Drum", V(-.3f, 2.78f, 0));
+            b.Add(Cylinder(.7f, .22f, 32), V(0, .08f, 0), Palette.Paper, smoothness: .5f, parent: drum);
+            for (int i = 0; i < 8; i++)
+            {
+                float turn = i * Mathf.PI / 4;
+                b.Add(Capsule(.1f, .42f, 14), V(Mathf.Cos(turn) * .5f, .3f, Mathf.Sin(turn) * .5f), i == 0 ? Palette.SodaRed : i % 2 == 0 ? Palette.ConsoleTeal : Palette.ConsoleYellow, smoothness: .9f, parent: drum);
+            }
+            b.Text("One sample at a time.\nNo soup.", V(0, .62f, -1.05f), new Vector2(2.5f, .5f), 1.7f, Palette.Shadow);
+            var touch = b.Root.AddComponent<BoxCollider>();
+            touch.center = V(0, 1.6f, 0);
+            touch.size = V(3.2f, 3.4f, 2.1f);
+            Set(b.Root.AddComponent<AnalyserBox>(), ("lamp", lamp.GetComponent<Renderer>()), ("drum", drum), ("screen", screen));
             return b.Save(PrefabFolder);
         }
 
@@ -584,6 +644,7 @@ namespace Wayc.EditorTools
                 ("contents", belt.transform.Find("Load")), ("lunch", machine.transform.Find("Lunch")), ("area", monitorSize));
             GameObject texts = Place(ScreenTexts(monitorSize), machine.transform.position + monitorPosition + V(0, 0, -.04f));
             var gate = Place(BodyScanner(), V(5.2f, -4.2f, 5.2f)).GetComponent<Arch>();
+            var analyser = Place(AnalyserBox(), V(15.2f, -.1f, 3.9f)).GetComponent<AnalyserBox>();
 
             Transform showAll = machine.transform.Find("Show all");
             showAll.gameObject.AddComponent<BoxCollider>().size = V(1.2f, .8f, .6f);
@@ -647,7 +708,7 @@ namespace Wayc.EditorTools
             Set(surroundings, ("first", airport), ("tv", tv), ("rig", rig));
             Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("snapshot", snapshot), ("figurePrefab", figure), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
-                ("sounds", sounds), ("scanner", scanner), ("machine", xray), ("arch", gate), ("bin", mouth),
+                ("sounds", sounds), ("scanner", scanner), ("machine", xray), ("arch", gate), ("box", analyser), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
             var menu = game.AddComponent<TvMenu>();
             Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),

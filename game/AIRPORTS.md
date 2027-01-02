@@ -1,7 +1,35 @@
 # The 50 airports
 
-In the order of the story, which goes back and forth over the globe. Names and windows are
-agreed. Airports marked "built" have a hall.
+All of them can be visited at any time in free play. The career only goes to 15 of them, which are
+listed below and in `Editor/Route.cs`: change a line there and rebuild to swap one. Names and windows
+are agreed. Airports marked "built" have a hall.
+
+## The career
+
+It goes back and forth over the globe, never to the nearest airport, and there is a rank for every
+second stop. Your own suitcase was put on the belt by mistake on the first day, and is always one
+airport ahead. In Antarctica the last passenger is from Lost property and has it with them. The
+shampoo in it holds 250 ml.
+
+| # | Airport | Machine | New there | Passengers |
+|---|---|---|---|---|
+| 1 | Malmö Puruts | 1 | The job | 12 |
+| 2 | Los Angeless | 1 | Another airport has other rules | 13 |
+| 3 | Cape Down | 2 | Prints | 13 |
+| 4 | London Heathrough | 2 | | 14 |
+| 5 | New Yolk J.F. Okay | 3 | Side view, and a machine that breaks | 18 |
+| 6 | Sydknee Kingsford Myth | 3 | Food is a crime | 15 |
+| 7 | Paris Charles de Gone | 4 | Density alarm, and it breaks | 16 |
+| 8 | Tokyo Hanedon't | 5 | Analyser, and medicine | 17 |
+| 9 | Havanap | 6 | Sharp picture, and it breaks | 17 |
+| 10 | Lost Seoul | 7 | Peel | 18 |
+| 11 | Toronto Pardon | 8 | Body scanner, and a busy day | 23 |
+| 12 | Zurich Clocked-in | 9 | Turn | 19 |
+| 13 | Ulaan-Barter | 10 | Assistant, and it breaks | 20 |
+| 14 | El Too Alto | 11 | Everything, and updates | 20 |
+| 15 | McMurky Field | 11 | Your suitcase | 30 |
+
+## All of them
 
 | # | Airport | Through the window |
 |---|---|---|
@@ -60,18 +88,22 @@ agreed. Airports marked "built" have a hall.
 
 Every machine keeps what the ones before it could do, and adds one thing.
 
-| Airports | New feature | What it's for | The catch |
+| Level | New feature | What it's for | The catch |
 |---|---|---|---|
-| 1-5 | Today's machine: layers and zoom | Learning the job | None, it's just old |
-| 6-10 | **Freeze:** save up to three pictures and look at them while the bag is open | Remembering where the odd shape was | Prints them on paper, and the paper runs out |
-| 11-15 | **Side view:** a second, smaller picture | Things hidden under or behind other things | The side camera shows a bit of the operator's lunch |
-| 16-20 | **Density alarm:** marks very dense spots | Lead boxes and false bottoms | Just as alarmed by cheese |
-| 21-25 | **Sharp picture:** finer outlines, deeper zoom | Small things: blades, pills, memory cards | You can now read people's diaries |
-| 26-30 | **Peel:** drag to remove the picture layer by layer, from the top down | Items inside items | Sometimes peels the bag's owner |
-| 31-35 | **Body scanner:** the passenger walks through too | Things in pockets and under hats | Shows a cartoon figure, never a body, and comments on posture |
-| 36-40 | **Turn:** rotate the whole bag in 3D | Shapes that only make sense from one angle | The bag comes out dizzy |
-| 41-45 | **Assistant:** names what it sees | Speed, with long queues | Wrong one time in five, and never in doubt |
-| 46-50 | **Everything, in one machine** | The hardest bags | Needs a restart at the worst moment |
+| 1 | Today's machine: layers and zoom | Learning the job | None, it's just old |
+| 2 | **Freeze:** save up to three pictures and look at them while the bag is open | Remembering where the odd shape was | Prints them on paper, and the paper runs out |
+| 3 | **Side view:** a second, smaller picture | Things hidden under or behind other things | The side camera shows a bit of the operator's lunch |
+| 4 | **Density alarm:** marks very dense spots | Lead boxes and false bottoms | Just as alarmed by cheese |
+| 5 | **Analyser:** takes a sample of what is in your hand and thinks for 12 seconds, while you go on with the bag | White powder that may be flour, pills that are not what the label says | One sample at a time, and it has opinions |
+| 6 | **Sharp picture:** finer outlines, deeper zoom | Small things: blades, pills, memory cards | You can now read people's diaries |
+| 7 | **Peel:** drag to remove the picture layer by layer, from the top down | Items inside items | Sometimes peels the bag's owner |
+| 8 | **Body scanner:** the passenger walks through too | Things in pockets and under hats | Shows a cartoon figure, never a body, and comments on posture |
+| 9 | **Turn:** rotate the whole bag in 3D | Shapes that only make sense from one angle | The bag comes out dizzy |
+| 10 | **Assistant:** names what it sees | Speed, with long queues | Wrong one time in five, and never in doubt |
+| 11 | **Everything, in one machine** | The hardest bags | Needs a restart at the worst moment |
+
+Only where there is an analyser does anybody carry flour or vitamins that look just like the other thing, or
+pills with all the right papers and the wrong contents.
 
 - The machine belongs to the airport, never to the player. Upgrades are not bought or chosen.
 - Machines do not break at random. A fault belongs to a certain airport, strikes halfway through the shift, and

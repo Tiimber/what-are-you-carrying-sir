@@ -34,7 +34,27 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
-        public void ACareerThatNeverBeganIsNothingToLose() => Assert.IsTrue(new Profile { Career = "0;0;0;0;0" }.IsEmpty);
+        public void ACareerThatNeverBeganIsNothingToLose()
+        {
+            Assert.IsTrue(new Profile { Career = "0;0;0;0;0" }.IsEmpty);
+            Assert.IsTrue(new Profile { Career = "0;0;0;0;0;15" }.IsEmpty);
+            Assert.IsFalse(new Profile { Career = "0;1;1;0;0;15" }.IsEmpty);
+        }
+
+        [Test]
+        public void AFileFromBeforeThereWereRegularsIsFine() =>
+            Assert.AreEqual("4;1;9;4;0", Profiles.Load("What are you carrying, sir? Profiles, version 1\n0\n4;1;9;4;0|belt\n|\n|\n")[0].Career);
+
+        [Test]
+        public void OnlyTheLatestAreRemembered()
+        {
+            Profiles profiles = Used();
+            profiles[0].Meet(Enumerable.Range(0, 20).Select(i => new Regular(i, Past.Binned, "Malmo", "Water")));
+            Profile loaded = Profiles.Load(profiles.Save())[0];
+            Assert.AreEqual(Regular.Most, loaded.Regulars.Count);
+            Regular last = loaded.Regulars.Last();
+            Assert.AreEqual((19, Past.Binned, "Malmo", "Water"), (last.Seed, last.Past, last.Where, last.What));
+        }
 
         [Test]
         public void HalfAFileIsNoFile()

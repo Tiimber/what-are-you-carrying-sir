@@ -16,31 +16,37 @@ namespace Wayc.EditorTools
         /// <summary>Everything that people hide. Each is about half a decimetre long, around its own origin.</summary>
         private static PropBuilder Hides(PropBuilder b, Transform hatch, Vector3 openTurn, Vector3 openShift, Vector3 inside, Vector3 outside, float sizeInside, float sizeOutside, Bounds opened, bool lining = false)
         {
-            var things = new List<(Transform thing, Threat kind, string name, bool alive)>();
-            Transform New(Threat kind, string name, bool alive = false)
+            var things = new List<(Transform thing, Threat kind, string name, string report, bool alive, Threat looks, bool onlyTested)>();
+            Transform New(Threat kind, string name, string report, bool alive = false)
             {
                 Transform place = b.Pivot("Hidden " + kind, inside);
                 place.localScale = Vector3.one * sizeInside;
-                things.Add((place, kind, name, alive));
+                things.Add((place, kind, name, report, alive, kind, false));
                 return place;
             }
+            // The same thing once more, and this time there is nothing wrong with it. Nobody can see that.
+            void Innocent(Transform same, string report)
+            {
+                var like = things.Single(t => t.thing == same);
+                things.Add((same, Threat.None, like.name, report, false, like.kind, true));
+            }
 
-            Transform knife = New(Threat.Weapon, "a knife in it");
+            Transform knife = New(Threat.Weapon, "a knife in it", "Steel, and sharp. I only do powders and pills. Use your eyes.");
             b.Add(Extrude(.04f, P(-.1f, .07f), P(.34f, .07f), P(.47f, .02f), P(.36f, -.07f), P(-.1f, -.07f)), Vector3.zero, Palette.Steel, smoothness: .85f, metallic: .9f, parent: knife).XRay(Metal, 11);
             b.Add(RoundedBox(.36f, .1f, .15f, .04f), V(-.26f, 0, 0), Palette.SodaRed, smoothness: .5f, parent: knife).XRay(Metal, 5);
             b.Add(RoundedBox(.07f, .012f, .02f, .004f, 1), V(-.26f, .052f, 0), Palette.Paper, parent: knife);
             b.Add(RoundedBox(.02f, .012f, .07f, .004f, 1), V(-.26f, .053f, 0), Palette.Paper, parent: knife);
 
-            Transform flour = New(Threat.Drugs, "something that is not flour");
+            Transform flour = New(Threat.Drugs, "white powder in it", Analyser.Powder);
             b.Add(RoundedBox(.62f, .2f, .46f, .09f, 4), Vector3.zero, Palette.Passenger, smoothness: .8f, parent: flour).XRay(Organic, 13);
             Tape(b, Vector3.zero, V(.62f, .2f, .46f), 0, flour);
 
-            Transform pills = New(Threat.Drugs, "pills that nobody prescribed");
+            Transform pills = New(Threat.Drugs, "loose pills in it", Analyser.Pills);
             b.Add(RoundedBox(.56f, .1f, .44f, .045f), V(0, -.05f, 0), Palette.Water, smoothness: .9f, parent: pills).XRay(Other, .5f);
             for (int i = 0; i < 11; i++)
                 b.Add(Cylinder(.055f, .035f, 14), V(-.2f + i % 4 * .13f, .02f + i % 3 * .012f, -.13f + i / 4 * .13f), new[] { Palette.SlipperPink, Palette.ConsoleTeal, Palette.ConsoleYellow }[i % 3], V(i * 31 % 24 - 12, 0, i * 17 % 24 - 12), .4f, parent: pills).XRay(Organic, 15);
 
-            Transform cash = New(Threat.Cash, "a lot of money in it");
+            Transform cash = New(Threat.Cash, "banknotes in it", "Paper, and the fingers of very many people.");
             for (int i = 0; i < 4; i++)
             {
                 b.Add(RoundedBox(.56f, .05f, .27f, .008f, 1), V(0, -.07f + i * .052f, 0), i % 2 == 0 ? Palette.LiquidLamp : Palette.ClubGreen, V(0, i * 37 % 9 - 4, 0), .1f, parent: cash).XRay(Organic, 5);
@@ -51,7 +57,7 @@ namespace Wayc.EditorTools
             b.Glue(Extrude(.003f, Ellipse(.11f, .15f)), V(.15f, .2f, 0), Palette.PaleMint, smoothness: .1f, parent: cash);
             b.Glue(Extrude(.003f, Ellipse(.045f, .06f, 14)), V(.15f, .21f, .01f), Palette.ClubGreen, smoothness: .1f, parent: cash);
 
-            Transform hamster = New(Threat.Animal, "somebody living in it", true);
+            Transform hamster = New(Threat.Animal, "something furry in it", "Hamster. It has taken a sample of me.", true);
             b.Add(Capsule(.17f, .46f, 22), V(0, 0, -.04f), Palette.TeddyLight, FaceUp, .05f, parent: hamster).XRay(Organic, 2.6f);
             b.Add(Capsule(.14f, .3f, 20), V(0, .03f, .2f), Palette.Teddy, FaceUp, .05f, parent: hamster).XRay(Organic, 2);
             b.Add(Capsule(.1f, .21f, 16), V(0, -.06f, .24f), Palette.Paper, FaceUp, .05f, parent: hamster);
@@ -66,9 +72,12 @@ namespace Wayc.EditorTools
             // A backbone, so that it is not mistaken for a potato.
             for (int i = 0; i < 6; i++) b.Hidden(Capsule(.028f, .07f, 8), V(0, .07f, -.22f + i * .075f), parent: hamster).XRay(Other, 11);
 
-            Transform biscuit = New(Threat.None, "an emergency biscuit");
+            Transform biscuit = New(Threat.None, "a biscuit in it", "Biscuit. Best before the war.");
             b.Add(RoundedBox(.5f, .07f, .36f, .03f), Vector3.zero, Palette.Crust, smoothness: .15f, parent: biscuit).XRay(Organic, 4);
             for (int i = 0; i < 8; i++) b.Add(Cylinder(.016f, .01f, 8), V(-.165f + i % 4 * .11f, .037f, i / 4 * .15f - .075f), Palette.Wood, parent: biscuit);
+
+            Innocent(flour, Analyser.Flour);
+            Innocent(pills, Analyser.Vitamins);
 
             SerializedObject data = New<Hideout>(b);
             data.FindProperty("hatch").objectReferenceValue = hatch;
@@ -88,6 +97,9 @@ namespace Wayc.EditorTools
                 one.FindPropertyRelative("kind").intValue = (int)things[i].kind;
                 one.FindPropertyRelative("name").stringValue = things[i].name;
                 one.FindPropertyRelative("alive").boolValue = things[i].alive;
+                one.FindPropertyRelative("report").stringValue = things[i].report;
+                one.FindPropertyRelative("looks").intValue = (int)things[i].looks;
+                one.FindPropertyRelative("onlyTested").boolValue = things[i].onlyTested;
                 things[i].thing.gameObject.SetActive(false);
             }
             return Done(b, data);

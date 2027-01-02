@@ -87,6 +87,8 @@ namespace Wayc.Game
         public static Color BushWall => Hex(0xE9DCC3);
         public static Color Timber => Hex(0xA9713F);
         public static Color Eucalyptus => Hex(0xA9BBA6);
+        /// <summary>What a bar or a row has not filled yet.</summary>
+        public static Color ScoreTrack => Hex(0xDCE0E8);
         public static Color SafetyYellow => Hex(0xF3B61F);
 
         public static Color Ice => Hex(0xD3EBF2);

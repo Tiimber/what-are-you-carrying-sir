@@ -13,7 +13,7 @@ namespace Wayc.Rules
         public const int Ordinary = 20;
         /// <summary>The first shift is this much of a full one, and they are full from this stop on.</summary>
         private const float Beginner = .6f;
-        private const int FullFrom = 24;
+        private const int FullFrom = 12;
 
         /// <summary>Shifts are short to begin with, and grow slowly.</summary>
         /// <param name="full">How many come to that airport when they no longer go easy on you.</param>
