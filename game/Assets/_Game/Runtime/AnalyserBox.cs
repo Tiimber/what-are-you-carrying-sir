@@ -14,7 +14,7 @@ namespace Wayc.Game
         [SerializeField] private Transform drum;
         [SerializeField] private TMP_Text screen;
         [Tooltip("How far down it waits.")]
-        [SerializeField] private float depth = 7;
+        [SerializeField] private float depth = 11;
         private Vector3 home;
         private float up, speed;
         private Report last;
