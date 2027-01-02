@@ -349,7 +349,7 @@ namespace Wayc.Rules
             foreach (string[] lines in Hidden.Values) groups.Add((lines, Tone.Upset));
             groups.Add((Empty, Tone.Calm));
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
-            foreach (string airport in airports) groups.Add((new[] { string.Format(Welcome, airport) }, Tone.Loudspeaker));
+            foreach (string airport in airports) groups.Add((new[] { WelcomeTo(airport), WelcomeTo(airport, true) }, Tone.Loudspeaker));
             groups.Add((Announcements, Tone.Loudspeaker));
             groups.Add((Repeated, Tone.Loudspeaker));
             foreach (Threat threat in System.Enum.GetValues(typeof(Threat)))

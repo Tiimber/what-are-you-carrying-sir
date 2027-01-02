@@ -22,6 +22,21 @@ namespace Wayc.Tests
         }
 
         [Test]
+        public void AnAirportHasItsOwnWelcomeEveryOtherTime()
+        {
+            const string stockholm = "Stockholm Arlater";
+            Assert.IsTrue(Lines.HasWelcome(stockholm));
+            Assert.AreNotEqual(Lines.WelcomeTo(stockholm), Lines.WelcomeTo(stockholm, true));
+            Assert.AreEqual(Lines.WelcomeTo("Test Airport", true), Lines.WelcomeTo("Test Airport"));
+            string[] spoken = Lines.Spoken(new[] { stockholm }).Select(l => l.Text).ToArray();
+            foreach (bool again in new[] { false, true })
+            {
+                StringAssert.StartsWith("Welcome to Stockholm Arlater. ", Lines.WelcomeTo(stockholm, again));
+                Assert.Contains(Lines.WelcomeTo(stockholm, again), spoken);
+            }
+        }
+
+        [Test]
         public void NothingIsAnnouncedAgainBeforeEverythingElse()
         {
             var random = new SeededRandom(7);

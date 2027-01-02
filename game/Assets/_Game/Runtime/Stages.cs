@@ -13,6 +13,9 @@ namespace Wayc.Game
         private int stage;
         private float jolt;
 
+        /// <summary>Crisps are, cheese is not.</summary>
+        public bool IsCrunchy => noise == Noise.Crunch;
+
         public bool Touched => stage > 0;
 
         private void Awake() => Show();

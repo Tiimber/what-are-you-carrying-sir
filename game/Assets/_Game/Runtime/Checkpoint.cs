@@ -64,6 +64,7 @@ namespace Wayc.Game
         private int[] queue;
         private bool faulty;
         private string notice;
+        private readonly HashSet<string> welcomed = new HashSet<string>();
         private readonly Deck announcements = new Deck(Lines.Announcements), repeated = new Deck(Lines.Repeated), noticed = new Deck(Lines.Noticed);
         private float nextStep, nextMutter, nextYawn, laterAt;
         private Antics antics = new Antics();
@@ -167,8 +168,11 @@ namespace Wayc.Game
             scanner.ShowAll();
             nextNotice = Time.time + 45;
             nextYawn = Time.time + Random.Range(YawnAfter, YawnAfter * 2);
-            hud.Announce(string.Format(Lines.Welcome, what.Airport.DisplayName));
+            hud.Announce(Lines.WelcomeTo(what.Airport.DisplayName, IsBackAt(what.Airport.DisplayName)));
         }
+
+        /// <summary>True every second time.</summary>
+        private bool IsBackAt(string airport) => !welcomed.Add(airport) && welcomed.Remove(airport);
 
         private bool IsLast => length > 0 && count == length;
 
@@ -406,7 +410,7 @@ namespace Wayc.Game
                 case Effect.Tasted:
                     mood.Tasted();
                     hud.ShowItem(item.Definition.DisplayName + " (tested)");
-                    Mutter(Grunt.Chew);
+                    if (item.Gadget is Stages { IsCrunchy: true }) Mutter(Grunt.Chew);
                     break;
                 case Effect.Drunk: case Effect.Sipped: case Effect.Emptied: case Effect.Wired:
                     mood.Tasted();

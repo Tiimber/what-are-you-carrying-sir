@@ -54,7 +54,7 @@ namespace Wayc.EditorTools
         public static PropBuilder Banana()
         {
             var b = new PropBuilder("Banana");
-            return Steps(b, Noise.Crunch, true, null, all => BananaAt(b, all), all => BananaAt(b, all, 10, 36), all => BananaAt(b, all, 22, 36), all => BananaAt(b, all, 33, 36));
+            return Steps(b, Noise.Munch, true, null, all => BananaAt(b, all), all => BananaAt(b, all, 10, 36), all => BananaAt(b, all, 22, 36), all => BananaAt(b, all, 33, 36));
         }
 
         public static PropBuilder Sandwich()
@@ -86,7 +86,7 @@ namespace Wayc.EditorTools
                 b.Add(Capsule(.062f, .15f, 18), V(0, .64f, -.16f), Palette.Turtle, smoothness: .7f, parent: all).XRay(Organic, 3);
                 b.Add(Capsule(.026f, .052f, 10), V(0, .708f, -.16f), Palette.SodaRed, smoothness: .6f, parent: all);
             }
-            return Steps(b, Noise.Crunch, true, Crumbs(b, V(0, .5f, .2f), Palette.Crust, Palette.BananaFlesh, Palette.Lettuce), all => Slice(all), all => Slice(all, (P(0, .55f), .32f)),
+            return Steps(b, Noise.Munch, true, Crumbs(b, V(0, .5f, .2f), Palette.Crust, Palette.BananaFlesh, Palette.Lettuce), all => Slice(all), all => Slice(all, (P(0, .55f), .32f)),
                 all => Slice(all, (P(0, .55f), .32f), (P(-.3f, .2f), .34f), (P(.25f, .2f), .3f)), all => Slice(all, (P(0, .55f), .4f), (P(-.35f, .1f), .42f), (P(.3f, .12f), .4f), (P(.75f, -.3f), .34f)));
         }
 
@@ -189,7 +189,7 @@ namespace Wayc.EditorTools
                         b.Add(Extrude(.01f, Ellipse(size * 2, size * 1.8f)), V(on.x, .14f + .4f * (float)random.NextDouble(), on.y), Palette.CheeseRind, Quaternion.FromToRotation(Vector3.up, V(-Mathf.Sin(turn) * side, 0, Mathf.Cos(turn) * side)).eulerAngles, .2f, parent: all);
                 }
             }
-            return Steps(b, Noise.Crunch, true, Crumbs(b, V(-.6f, .6f, 0), Palette.Cheese), all => Piece(all), all => Piece(all, (P(-.85f, 0), .42f)), all => Piece(all, (P(-.85f, 0), .5f), (P(-.3f, .22f), .3f), (P(-.25f, -.2f), .32f)));
+            return Steps(b, Noise.Munch, true, Crumbs(b, V(-.6f, .6f, 0), Palette.Cheese), all => Piece(all), all => Piece(all, (P(-.85f, 0), .42f)), all => Piece(all, (P(-.85f, 0), .5f), (P(-.3f, .22f), .3f), (P(-.25f, -.2f), .32f)));
         }
 
         /// <summary>The oldest trick there is. It has never worked.</summary>
@@ -239,7 +239,7 @@ namespace Wayc.EditorTools
                 b.Add(Extrude(.045f, P(-.085f, -.5f), P(.085f, -.5f), P(.085f, .3f), P(0, .52f), P(-.085f, .3f)), V(0, .36f, 0) + Quaternion.Euler(0, knifeTurn, 0) * V(0, 0, .2f), steel, V(0, knifeTurn, 0), .85f, .9f, parent: all).XRay(Metal, 12);
                 b.Add(RoundedBox(.13f, .13f, .46f, .05f), V(0, .36f, 0) + Quaternion.Euler(0, knifeTurn, 0) * V(0, 0, -.5f), Palette.Shadow, V(0, knifeTurn, 0), .3f, parent: all).XRay(Metal, 4);
             }
-            return Steps(b, Noise.Squirt, true, Crumbs(b, V(.35f, .6f, .65f), Palette.Icing, Palette.Crust), all => Tin(all, false), all => Tin(all, true));
+            return Steps(b, Noise.Munch, true, Crumbs(b, V(.35f, .6f, .65f), Palette.Icing, Palette.Crust), all => Tin(all, false), all => Tin(all, true));
         }
 
         public static PropBuilder SodaCan()

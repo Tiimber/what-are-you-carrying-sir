@@ -1,10 +1,73 @@
+using System.Collections.Generic;
+
 namespace Wayc.Rules
 {
     /// <summary>What the loudspeaker says when nothing in particular has happened, which is most of the time.</summary>
     public static partial class Lines
     {
-        /// <summary>At the start of every shift, with the name of the airport.</summary>
-        public const string Welcome = "Welcome to {0}. We apologise in advance.";
+        /// <summary>At the start of a shift, where the airport has nothing of its own to say or has just said it.</summary>
+        private const string Welcome = "Welcome to {0}. We apologise in advance.";
+
+        /// <summary>What the loudspeaker says at the start of a shift. The airport's own welcome comes first, and then every other time.</summary>
+        /// <param name="again">It has just been said.</param>
+        public static string WelcomeTo(string airport, bool again = false) => string.Format(again ? Welcome : Welcomes.TryGetValue(airport, out string own) ? own : Welcome, airport);
+
+        public static bool HasWelcome(string airport) => Welcomes.ContainsKey(airport);
+
+        /// <summary>By the name on the sign.</summary>
+        private static readonly Dictionary<string, string> Welcomes = new Dictionary<string, string>
+        {
+            ["Malmö Puruts Airport"] = "Welcome to {0}. Please have your passport ready. We have had ours ready since six.",
+            ["Los Angeless International"] = "Welcome to {0}. Please arrive three hours before your flight, and four hours before your close-up.",
+            ["London Heathrough"] = "Welcome to {0}. The queue starts here. It also starts over there. Please choose one and stand by it.",
+            ["Sydknee Kingsford Myth"] = "Welcome to {0}. You have been travelling for 24 hours. Please do not lie down until you are told to.",
+            ["Reykjavik Keflavague"] = "Welcome to {0}. The floor is warm because of volcanic activity. This is a feature.",
+            ["Cape Down International"] = "Welcome to {0}. Please wash your hands. We are not saying why.",
+            ["Tokyo Hanedon't"] = "Welcome to {0}. Everything is running on time. Please do not be the exception.",
+            ["Rio de Janowhere"] = "Welcome to {0}. The noise you hear is a rehearsal. So was the one yesterday.",
+            ["Stockholm Arlater"] = "Welcome to {0}. If you have any questions, please consider whether they are really necessary.",
+            ["Singapore Changeover"] = "Welcome to {0}. You may notice that everything is clean. We notice when it is not.",
+            ["New Yolk J.F. Okay"] = "Welcome to {0}. Please keep moving. If you have stopped, somebody is already behind you.",
+            ["Nairobee Jomo"] = "Welcome to {0}. Reception is poor today. We have spoken to the giraffe.",
+            ["Anchorrage Ted Seasoned"] = "Welcome to {0}. Sunset was in November. Thank you for your patience.",
+            ["Do Buy International"] = "Welcome to {0}. Security is on your left, after the perfume, the gold, the watches and the other gold.",
+            ["Cuzco't Alejandro"] = "Welcome to {0}. Please walk slowly. There is not enough air for everybody to hurry.",
+            ["Paris Charles de Gone"] = "Welcome to {0}. All our staff are on a break. This is a recording, and it would also like a break.",
+            ["Queuestown Wakatipsy"] = "Welcome to {0}. Please do not jump off anything until you have signed the form.",
+            ["Cairopractor International"] = "Welcome to {0}. Some of our signs are 4,000 years old. They are still more up to date than the screens.",
+            ["Lost Wages Harry Greed"] = "Welcome to {0}. Nine out of ten bags arrive. Would you like to place a bet?",
+            ["Can't-mandu"] = "Welcome to {0}. You are now higher up than most aircraft would like.",
+            ["Havanap Jose Mañana"] = "Welcome to {0}. The spare parts have arrived. We are now waiting for the thing they belong to.",
+            ["Beijing Taxiing"] = "Welcome to {0}. Your gate is a short walk away. Please bring food and water for the walk.",
+            ["Pisa Galileaning"] = "Welcome to {0}. The floor is level. We have checked it, and it is you.",
+            ["Fidget International"] = "Welcome to {0}. Please relax. This is not advice, it is an instruction.",
+            ["Marraketchup Menara"] = "Welcome to {0}. To find the exit, turn left, turn left, turn left, and ask somebody.",
+            ["Lost Seoul Incheonvenient"] = "Welcome to {0}. This announcement has been updated. There are no new words, but it is now 4 percent faster.",
+            ["Buenos Errors Ezeizoops"] = "Welcome to {0}. Dinner is at eleven. Your flight is also at eleven. Please decide what matters.",
+            ["Athinks Therefore I Am"] = "Welcome to {0}. Why are you travelling? Please take your time. It is a good question.",
+            ["Honolulater Daniel K. Anyway"] = "Welcome to {0}. Shoes are optional. Trousers are not. We have had to add this.",
+            ["Aggra-vation Kheria"] = "Welcome to {0}. The view is on your right. So is the back of the person who is photographing it.",
+            ["Toronto Pardon"] = "Welcome to {0}. We are sorry. You have done nothing wrong, and neither have we. We are just sorry.",
+            ["Antanananananarivo"] = "Welcome to {0}. This announcement would have been longer, but the name took all the time we had.",
+            ["Amsterdam Skip-All"] = "Welcome to {0}. We are below sea level. Please do not pull out anything that looks like a plug.",
+            ["Denpassport Ngurah Why"] = "Welcome to {0}. If your glasses are missing, please have some fruit ready and stay calm.",
+            ["Mexi-go City"] = "Welcome to {0}. Tonight's match is in lane 3. Please do not take the side of the suitcase.",
+            ["Zurich Clocked-in"] = "Welcome to {0}. This announcement was planned for one second ago. An inquiry has been started.",
+            ["Hong Kong Check Laptop"] = "Welcome to {0}. If you have lost a shirt, please look at the left wing of flight PU 88.",
+            ["Galápagoslow"] = "Welcome to {0}. Your luggage is on its way. Please tell your grandchildren what it looks like.",
+            ["Istanbulky"] = "Welcome to {0}. Please lower your voice. Somebody is asleep, and we work around her.",
+            ["Easter Egg Island"] = "Welcome to {0}. Nobody is looking at you. Please do not turn around to check.",
+            ["Ulaan-Barter"] = "Welcome to {0}. The nearest other building is on Thursday.",
+            ["Saint Elsewhere"] = "Welcome to {0}. Congratulations. Most flights only come close.",
+            ["Roswell That Ends Well"] = "Welcome to {0}. Nothing has happened here. If you saw it, please stop having seen it.",
+            ["Bangkok Souvenir-bhumi"] = "Welcome to {0}. The scales are broken. They were fine until your flight.",
+            ["Berlin Eventually"] = "Welcome to {0}. We open soon. Until then, please use the airport as if it were finished.",
+            ["El Too Alto"] = "Welcome to {0}. If you feel dizzy, that is the height. If you do not, please sit down, because something is wrong.",
+            ["Maldives Below"] = "Welcome to {0}. The lower lounge is closed. It has fish in it.",
+            ["Longqueuebyen"] = "Welcome to {0}. The night is four months long. Your delay will not feel like much.",
+            ["Victoria Stumbles"] = "Welcome to {0}. That roar is the waterfall. The other roar is not, so please walk a little faster.",
+            ["McMurky Field"] = "Welcome to {0}. All directions are north. Your gate is north."
+        };
 
         public static readonly string[] Announcements =
         {

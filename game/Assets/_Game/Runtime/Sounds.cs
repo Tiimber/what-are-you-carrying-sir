@@ -51,6 +51,8 @@ namespace Wayc.Game
             float Hush(float dull) => soft = Mathf.Lerp(Noise(), soft, dull);
             noises[(int)Game.Noise.Rustle] = Make(-36, .45f, t => Hush(.55f) * (.5f + .5f * Wave(7.3f, t + .03f * Wave(3, t))) * Mathf.Sin(Mathf.PI * t / .45f) * .5f);
             noises[(int)Game.Noise.Crunch] = Make(-32, .5f, t => Noise() * (Noise() > .2f ? 1 : .2f) * Fade(t % .13f, .11f) * (1 - t) * .45f);
+            // Three soft bites with the mouth closed, each a little smaller than the one before.
+            noises[(int)Game.Noise.Munch] = Make(-35, .78f, t => (Hush(.9f) * 1.2f + Wave(95, t) * .1f) * Mathf.Pow(Mathf.Sin(Mathf.PI * (t % .26f) / .26f), 2) * (1 - t * .7f));
             noises[(int)Game.Noise.Squirt] = Make(-32, .38f, t => (Hush(.35f) * .5f + Wave(190 + 500 * t, t) * .12f) * Mathf.Sin(Mathf.PI * t / .38f) * .6f);
             noises[(int)Game.Noise.Spray] = Make(-34, .8f, t => Noise() * Mathf.Clamp01(t * 30) * Mathf.Clamp01((.8f - t) * 7) * .22f);
             noises[(int)Game.Noise.Fizz] = Make(-32, .9f, t => Noise() * (Noise() > .55f ? 1 : .15f) * Fade(t, .9f) * .35f);
