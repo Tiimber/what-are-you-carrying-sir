@@ -22,15 +22,15 @@ namespace Wayc.EditorTools
         /// <summary>Has worked at the lost property office for so long that somebody should have asked for her.</summary>
         public static Appearance Placed => new Appearance
         {
-            height = .98f, girth = 1.02f, eyeSize = 1.05f, noseWidth = .95f, mouthWidth = 1.05f, browThickness = .8f, alertness = .62f,
+            height = .98f, girth = 1.02f, eyeSize = 1.05f, noseWidth = .95f, mouthWidth = 1.05f, browThickness = .7f, alertness = .62f, shoulders = .84f, waist = .9f, neck = .74f, limbs = .85f, jawWidth = .88f, lips = 1.2f, lashes = 1.3f, lipstick = 1, earrings = Earrings.Studs,
             skin = 2, hair = 6, eyes = 2, top = 5, trousers = 5, topStyle = TopStyle.Shirt, hairStyle = HairStyle.Bun, glasses = GlassesStyle.Square, voicePitch = 1.2f
         };
 
         /// <summary>Has nothing to hide.</summary>
         public static Appearance Norma => new Appearance
         {
-            height = .95f, girth = 1.05f, headWidth = 1.05f, eyeSize = 1.12f, noseWidth = .9f, noseLength = .85f, mouthWidth = 1.15f, browThickness = .7f, alertness = .8f,
-            skin = 1, hair = 7, eyes = 3, top = 6, trousers = 9, hairStyle = HairStyle.Bun, glasses = GlassesStyle.Round, voicePitch = 1.25f
+            height = .95f, girth = 1.05f, headWidth = 1.05f, eyeSize = 1.12f, noseWidth = .9f, noseLength = .85f, mouthWidth = 1.15f, browThickness = .6f, alertness = .8f, shoulders = .82f, neck = .76f, limbs = .86f, jawWidth = .92f, lips = 1.25f, lashes = 1.35f, lipstick = 2, earrings = Earrings.Drops,
+            skin = 1, hair = 7, eyes = 3, top = 6, trousers = 9, topStyle = TopStyle.Cardigan, hairStyle = HairStyle.Bun, glasses = GlassesStyle.Round, voicePitch = 1.25f
         };
 
         /// <summary>Has not read the signs.</summary>

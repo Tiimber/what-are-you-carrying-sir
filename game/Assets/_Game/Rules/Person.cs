@@ -44,7 +44,8 @@ namespace Wayc.Rules
             Country country = Country.Random(random);
             bool woman = random.Chance(.5f);
             string name = random.Chance(JokeNames) ? Pick(woman ? HerJokes : HisJokes) : country.NameFor(random, woman);
-            int born = random.Index(63) + 1945;
+            // All ages fly, and the young more often.
+            int born = Math.Max(random.Index(63), random.Index(63)) + 1945;
             return new Person(name, country.Nationality, $"{born}-{random.Index(12) + 1:00}-{random.Index(28) + 1:00}",
                 Pick(Phrases), Appearance.Random(random, country, woman, 2027 - born), Array.Empty<Book>(), country, woman,
                 Ordinary + (country.Code == "USA" ? .35f : 0) + (random.Value() - .5f) * .5f);

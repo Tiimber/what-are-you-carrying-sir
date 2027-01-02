@@ -140,6 +140,7 @@ namespace Wayc.Game
         private static readonly Color[] Dyes = { Hex(0xFBFAF5), Hex(0x20242E), Hex(0xC8303A), Hex(0x7A2430), Hex(0x2A5DAE), Hex(0x22315F), Hex(0x79B8E4), Hex(0x21704A), Hex(0xF2C33C), Hex(0xE88B35), Hex(0x1B7F80), Hex(0x6E4630) };
         public static Color Dye(char colour) => Dyes[Wayc.Rules.Country.Dyes.IndexOf(colour)];
         public static readonly Color[] HairColours = { Hex(0x241D1B), Hex(0x4A3224), Hex(0x6F4A2F), Hex(0x96683E), Hex(0xD3AA62), Hex(0xB5522B), Hex(0x8D8C8C), Hex(0xE4E1DB), Hex(0x7B4FA3) };
+        public static readonly Color[] Lipsticks = { Hex(0xB8323F), Hex(0xC9566B), Hex(0x8E2F4A), Hex(0xB4604E) };
         public static readonly Color[] EyeColours = { Hex(0x4C3020), Hex(0x7A5A30), Hex(0x5E7F5F), Hex(0x5B8FBF), Hex(0x7C8B97) };
         public static readonly Color[] Clothes = { Hex(0x4F76A8), Hex(0xC8534A), Hex(0x33A433), Hex(0xF5BC42), Hex(0xE9E4D8), Hex(0x3C4252), Hex(0x8B6BB1), Hex(0xE58A3C), Hex(0x4FA39B), Hex(0x8A7763), Hex(0x3F5F94) };
         /// <summary>What folded clothes come in. Calmer than what people wear, because it has been washed.</summary>

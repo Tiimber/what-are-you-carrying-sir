@@ -38,6 +38,19 @@ namespace Wayc.Game
                 parts.Add(pupils[i], Cylinder(radius * .27f, .04f, 18), new Vector3(0, 0, -radius * .95f), Palette.Shadow, .9f, new Vector3(90, 0, 0));
                 upperLids[i] = parts.Pivot(eye, Vector3.zero);
                 parts.Add(upperLids[i], Dome(radius * 1.12f), Vector3.zero, skin);
+                if (look.lashes > 1.1f)
+                {
+                    // Along the edge of the lid, thicker and further out towards the temple.
+                    var path = new Vector3[11];
+                    var thick = new float[path.Length];
+                    for (int k = 0; k < path.Length; k++)
+                    {
+                        float along = (float)k / (path.Length - 1), turn = Mathf.Lerp(-1.1f, 1.35f, along) * side, tip = Mathf.Max(0, along - .72f) / .28f;
+                        path[k] = new Vector3(Mathf.Sin(turn), tip * .22f, -Mathf.Cos(turn)) * (radius * (1.13f + tip * .28f));
+                        thick[k] = radius * .15f * look.lashes * Mathf.Sin(Mathf.PI * Mathf.Lerp(.12f, .95f, along));
+                    }
+                    parts.Add(upperLids[i], Tube(path, thick, 8), Vector3.zero, Palette.Shadow, .2f);
+                }
                 lowerLids[i] = parts.Pivot(eye, Vector3.zero);
                 parts.Add(lowerLids[i], Dome(radius * 1.1f), Vector3.zero, skin, new Vector3(180, 0, 0));
 
@@ -56,7 +69,7 @@ namespace Wayc.Game
             mouthOut = hairy ? .17f : .035f;
             lips = Strip(4);
             inside = Strip(2);
-            parts.Add(head, lips, Vector3.zero, Color.Lerp(skinColour, Palette.Lips, .6f), .35f);
+            parts.Add(head, lips, Vector3.zero, look.lipstick > 0 ? Palette.Lipsticks[look.lipstick - 1] : Color.Lerp(skinColour, Palette.Lips, .6f), .35f);
             parts.Add(head, inside, Vector3.zero, Palette.Mouth, .3f);
             Show(0, 0, Vector2.zero, 0);
         }
@@ -89,7 +102,7 @@ namespace Wayc.Game
             for (int i = 0; i < MouthPoints; i++)
             {
                 float s = 2f * i / (MouthPoints - 1) - 1, bulge = 1 - s * s, x = s * halfWidth;
-                float line = middle + bend * (s * s - .35f), lip = .035f + .055f * bulge;
+                float line = middle + bend * (s * s - .35f), lip = (.035f + .055f * bulge) * look.lips;
                 float top = line + up * bulge, bottom = line - down * bulge;
                 lipVertices[i * 4] = shape.Front(x, top + lip, mouthOut);
                 lipVertices[i * 4 + 1] = shape.Front(x, top, mouthOut + .05f);

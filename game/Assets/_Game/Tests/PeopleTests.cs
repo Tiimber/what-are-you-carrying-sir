@@ -66,6 +66,19 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void MostMenAndWomenCanBeToldApart()
+        {
+            var random = new SeededRandom(4);
+            Person[] crowd = Enumerable.Range(0, 1000).Select(_ => Person.Random(random)).ToArray();
+            float Share(bool women, System.Func<Appearance, bool> has) => (float)crowd.Count(p => p.Woman == women && has(p.Appearance)) / crowd.Count(p => p.Woman == women);
+            foreach (System.Func<Appearance, bool> sign in new System.Func<Appearance, bool>[] { a => a.shoulders < .94f, a => a.neck < .9f, a => a.lashes > 1.1f })
+            {
+                Assert.Greater(Share(true, sign), .9f);
+                Assert.Less(Share(false, sign), .2f);
+            }
+        }
+
+        [Test]
         public void MachinesCanReadEveryPassport()
         {
             var random = new SeededRandom(2);

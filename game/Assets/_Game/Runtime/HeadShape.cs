@@ -67,15 +67,16 @@ namespace Wayc.Game
         public static Func<float, float, float> Hair(HairStyle style)
         {
             if (style == HairStyle.Bald) return null;
+            bool hangs = style is HairStyle.Bob or HairStyle.Long or HairStyle.Wavy;
             return (height, angle) =>
             {
                 float side = Mathf.Abs(angle);
                 float front = style == HairStyle.Receding ? Mathf.Lerp(.98f, .7f, Mathf.InverseLerp(0, .8f, Mathf.Abs(side - .1f)))
                     : style == HairStyle.Fringe ? .43f + .13f * Mathf.Sin(angle * 1.6f + .5f)
-                    : style == HairStyle.SidePart ? .58f + .1f * Mathf.Sin(angle) : .6f;
-                float back = style switch { HairStyle.Bob => -.75f, HairStyle.Long => -.95f, _ => -.4f };
-                float line = side < .8f ? front : side < 1.25f ? Mathf.Lerp(front, style >= HairStyle.Bob && style != HairStyle.Bun ? back : .02f, Mathf.SmoothStep(0, 1, (side - .8f) / .45f))
-                    : side < 1.9f ? Mathf.Lerp(style >= HairStyle.Bob && style != HairStyle.Bun ? back : .02f, back, (side - 1.25f) / .65f) : back;
+                    : style == HairStyle.SidePart ? .58f + .1f * Mathf.Sin(angle) : style == HairStyle.Bob ? .42f : hangs ? .56f + .12f * Mathf.Sin(angle + .3f) : .6f;
+                float back = style switch { HairStyle.Bob => -.75f, HairStyle.Long or HairStyle.Wavy => -.95f, HairStyle.Afro => -.55f, _ => -.4f };
+                float line = side < .8f ? front : side < 1.25f ? Mathf.Lerp(front, hangs ? back : .02f, Mathf.SmoothStep(0, 1, (side - .8f) / .45f))
+                    : side < 1.9f ? Mathf.Lerp(hangs ? back : .02f, back, (side - 1.25f) / .65f) : back;
                 float thick = style switch
                 {
                     HairStyle.Buzz => .05f,
@@ -83,7 +84,8 @@ namespace Wayc.Game
                     HairStyle.SidePart => .16f + .16f * Mathf.Clamp01(height) * (1 + Mathf.Sin(angle)) / 2,
                     HairStyle.Fringe => .2f + .12f * Mathf.Clamp01(height) * (1 - .5f * Mathf.Sin(angle)),
                     HairStyle.Curly => .34f + .1f * Mathf.Sin(angle * 9) * Mathf.Sin(height * 13),
-                    HairStyle.Bob => .3f, HairStyle.Long => .24f,
+                    HairStyle.Bob => .3f, HairStyle.Long => .24f, HairStyle.Wavy => .3f + .05f * Mathf.Sin(height * 11 + angle * 2),
+                    HairStyle.Afro => .78f + .03f * Mathf.Sin(angle * 11) * Mathf.Sin(height * 17),
                     HairStyle.Receding => .09f,
                     _ => .15f
                 };

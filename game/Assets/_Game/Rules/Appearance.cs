@@ -2,10 +2,11 @@ using System;
 
 namespace Wayc.Rules
 {
-    public enum HairStyle { Bald, Buzz, Short, Quiff, SidePart, Fringe, Receding, Curly, Bob, Long, Bun }
+    public enum HairStyle { Bald, Buzz, Short, Quiff, SidePart, Fringe, Receding, Curly, Bob, Long, Bun, Wavy, Ponytail, Plaits, Afro }
     public enum BeardStyle { None, Stubble, Moustache, Goatee, Full }
     public enum GlassesStyle { None, Round, Square }
-    public enum TopStyle { TShirt, Shirt, Stripes }
+    public enum TopStyle { TShirt, Shirt, Stripes, VNeck, Cardigan, Dress }
+    public enum Earrings { None, Studs, Hoops, Drops }
     public enum Headwear { None, Cap, CapBackwards, Beanie }
 
     /// <summary>
@@ -16,13 +17,20 @@ namespace Wayc.Rules
     [Serializable]
     public sealed class Appearance
     {
-        public const int SkinTones = 8, Undertones = 4, HairColours = 9, EyeColours = 5, ClothesColours = 11;
+        public const int SkinTones = 8, Undertones = 4, HairColours = 9, EyeColours = 5, ClothesColours = 11, Lipsticks = 4;
 
         public float height = 1, girth = 1;
+        /// <summary>The shape of the body, before how big it is.</summary>
+        public float shoulders = 1, waist = 1, hips = 1, neck = 1, limbs = 1;
         public float headWidth = 1, jawWidth = 1, chinLength = 1;
         public float eyeSize = 1, eyeSpacing = 1;
         public float noseWidth = 1, noseLength = 1, earSize = 1, mouthWidth = 1;
         public float browThickness = 1;
+        /// <summary>Lashes are only seen when they are longer than most.</summary>
+        public float lips = 1, lashes = 1;
+        /// <summary>0 is none.</summary>
+        public int lipstick;
+        public Earrings earrings;
         /// <summary>How far the eyes are open when nothing is going on.</summary>
         public float alertness = 0.7f;
         public int skin, hair, eyes, top, trousers;
@@ -47,13 +55,13 @@ namespace Wayc.Rules
             int eyes = fair || skin < 3 && random.Chance(typical ? from.FairHair : .3f) ? 1 + random.Index(EyeColours - 1) : random.Index(2);
             bool bearded = !woman && random.Chance(.5f);
             HairStyle[] styles = woman ? HerHair : HisHair;
-            return new Appearance
+            var look = new Appearance
             {
-                height = Around(.1f) + (woman ? -.015f : .02f), girth = Around(.3f),
-                headWidth = Around(.14f), jawWidth = Around(.2f) + (woman ? -.05f : .04f), chinLength = Around(.2f),
-                eyeSize = Around(.22f), eyeSpacing = Around(.16f),
-                noseWidth = Around(.45f), noseLength = Around(.4f), earSize = Around(.35f), mouthWidth = Around(.3f),
-                browThickness = Around(.5f) + (woman ? -.1f : .1f), alertness = random.Range(.45f, .95f),
+                height = Around(.1f) + (woman ? -.04f : .02f), girth = Around(.3f),
+                headWidth = Around(.14f), jawWidth = Around(.2f) + (woman ? -.07f : .07f), chinLength = Around(.2f) + (woman ? -.06f : .03f),
+                eyeSize = Around(.22f) + (woman ? .1f : -.03f), eyeSpacing = Around(.16f),
+                noseWidth = Around(.45f) - (woman ? .14f : 0), noseLength = Around(.4f) - (woman ? .12f : 0), earSize = Around(.35f) - (woman ? .15f : 0), mouthWidth = Around(.3f) - (woman ? .14f : 0),
+                browThickness = woman ? Around(.3f) - .3f : Around(.5f) + .1f, alertness = Math.Min(1, random.Range(.55f, .98f) + (woman ? .08f : 0)),
                 skin = skin, undertone = random.Index(Undertones), hair = hair, eyes = eyes,
                 top = random.Index(ClothesColours), trousers = random.Index(ClothesColours),
                 hairStyle = styles[random.Index(styles.Length)],
@@ -62,12 +70,24 @@ namespace Wayc.Rules
                 headwear = random.Chance(.18f) ? (Headwear)(1 + random.Index(3)) : Headwear.None,
                 voicePitch = Voiced(Around(.18f), woman), topStyle = random.Chance(.3f) ? TopStyle.Shirt : TopStyle.TShirt
             };
+            // Nobody is average, and some are the other way around.
+            look.shoulders = Around(.13f) + (woman ? -.17f : .05f);
+            look.waist = Around(.2f) + (woman ? -.15f : 0);
+            look.hips = Around(.12f) + (woman ? .03f : -.04f);
+            look.neck = Around(.12f) + (woman ? -.27f : .05f);
+            look.limbs = Around(.12f) + (woman ? -.15f : .03f);
+            look.lips = Around(.25f) + (woman ? .38f : -.1f);
+            look.lashes = Around(.2f) + (woman ? .35f : -.15f);
+            look.lipstick = woman && random.Chance(.5f) ? 1 + random.Index(Lipsticks) : 0;
+            look.earrings = random.Chance(woman ? .6f : .06f) ? woman ? (Earrings)(1 + random.Index(3)) : Earrings.Studs : Earrings.None;
+            if (random.Chance(.45f)) look.topStyle = woman && random.Chance(.5f) ? TopStyle.Dress : random.Chance(.5f) ? TopStyle.VNeck : TopStyle.Cardigan;
+            return look;
         }
 
         /// <summary>Kept on either side of the line between the men's and the women's voices in <see cref="Voice"/>.</summary>
         private static float Voiced(float pitch, bool woman) => woman ? Math.Max(1.05f, pitch + .22f) : Math.Min(1.03f, pitch - .12f);
 
-        private static readonly HairStyle[] HerHair = { HairStyle.Long, HairStyle.Long, HairStyle.Bob, HairStyle.Bob, HairStyle.Bun, HairStyle.Bun, HairStyle.Curly, HairStyle.Curly, HairStyle.Fringe, HairStyle.SidePart, HairStyle.Short, HairStyle.Buzz };
-        private static readonly HairStyle[] HisHair = { HairStyle.Short, HairStyle.Short, HairStyle.SidePart, HairStyle.SidePart, HairStyle.Buzz, HairStyle.Buzz, HairStyle.Quiff, HairStyle.Receding, HairStyle.Receding, HairStyle.Bald, HairStyle.Curly, HairStyle.Fringe, HairStyle.Long, HairStyle.Bun };
+        private static readonly HairStyle[] HerHair = { HairStyle.Long, HairStyle.Long, HairStyle.Long, HairStyle.Wavy, HairStyle.Wavy, HairStyle.Wavy, HairStyle.Bob, HairStyle.Bob, HairStyle.Bob, HairStyle.Ponytail, HairStyle.Ponytail, HairStyle.Plaits, HairStyle.Bun, HairStyle.Bun, HairStyle.Afro, HairStyle.Curly, HairStyle.Fringe, HairStyle.Short };
+        private static readonly HairStyle[] HisHair = { HairStyle.Short, HairStyle.Short, HairStyle.SidePart, HairStyle.SidePart, HairStyle.Buzz, HairStyle.Buzz, HairStyle.Quiff, HairStyle.Receding, HairStyle.Receding, HairStyle.Bald, HairStyle.Curly, HairStyle.Fringe, HairStyle.Afro, HairStyle.Long, HairStyle.Bun };
     }
 }
