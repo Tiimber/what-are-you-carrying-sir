@@ -162,7 +162,7 @@ def without_ghost(a: np.ndarray, text: str) -> np.ndarray:
 
 def without_clicks(a: np.ndarray, text: str) -> np.ndarray:
     """Cuts off clicks and hiss that come when the last word is over and it has been silent: what is too short or too weak to be a
-    word. A final "t" or "k" comes after a silence too, but a shorter one."""
+    word. A final "t" or "k" comes after a silence too, but a shorter one, and so does the end of "copy"."""
     hop = RATE // 200
     n = len(a) // hop
     if n < 40:
@@ -175,9 +175,11 @@ def without_clicks(a: np.ndarray, text: str) -> np.ndarray:
         return list(zip(np.flatnonzero(edge == 1), np.flatnonzero(edge == -1)))
     last = re.sub(r"[^a-z]", "", (text.lower().split() or [""])[-1])
     pops = re.search(r"([ptkdbgcxq]|[ptkdbgc]e|ch|[ptkdbgc]e?s|ght)$", last)
+    halves = re.search(r"([ptk]|th|[ptkdbg](y|ey|ie|er|en|le|o|a))$", last)      # "th" is a "t" in some accents
     word = max((end for start, end in runs(level > .06) if end - start >= 12), default=0)        # 60 ms of sound
     for start, end in runs(level < .004):
-        if start >= word and end - start >= (26 if pops else 12) and end < n:
+        more = np.sum(level[end:end + 30] > .02) >= 10       # 50 ms of sound: no click, but the rest of the word
+        if start >= word and end - start >= (33 if more and halves else 26 if pops else 12) and end < n:
             a = a[:(start + 8) * hop].copy()
             a[-4 * hop:] *= np.linspace(1, 0, 4 * hop, dtype=np.float32)
             break

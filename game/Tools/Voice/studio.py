@@ -269,7 +269,7 @@ def converted(source: Path, who: str, text: str = "") -> np.ndarray:
     sp.write(work / "from.wav", sp.clean(sp.read(source)))
     speaker.ask(source=str(work / "from.wav"), sample=str(speaker_sample(who)), out=str(work / "to.wav"))
     a = sp.clean(sp.read(work / "to.wav"))
-    return sp.without_clicks(a, text) if text else a
+    return sp.without_clicks(a, aloud(text)) if text else a
 
 
 def make_accent(accent: dict, line: dict) -> None:
