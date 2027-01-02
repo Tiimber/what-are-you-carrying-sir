@@ -414,7 +414,7 @@ def tidy() -> int:
 
 # --- the queue: one thing at a time, since the models fill the graphics processor ---
 
-NOW, SOON, LATER = range(3)        # a few lines, a portion of them, and everything that is missing
+NOW, ANNOUNCED, SOON, LATER = range(4)     # a few lines, announcements (they can only be heard), a portion of the rest, and everything that is missing
 
 
 def add(name: str, fn, hurry: int) -> None:
@@ -507,6 +507,8 @@ def add_line(key: str, hurry: int = LATER) -> None:
                 make_accent(next(a for a in s["accents"] if a["id"] == accent), line)
             elif line["id"] == name:
                 make(line, s["voices"])
+    if hurry > NOW and any(l["id"] == key and l["tone"] == "loudspeaker" for l in script()["lines"]):
+        hurry = ANNOUNCED
     add(key, run, hurry)
 
 

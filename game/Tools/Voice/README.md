@@ -47,6 +47,8 @@ Only what has changed is made again. A new recording, a new text or a changed vo
 Tones and their texts are in `studio.py`, effects in `speech.py` (raise `EFFECTS` in `studio.py` after changing one).
 Chatterbox is MIT-licensed and marks its speech with an inaudible watermark.
 
+Announcements are made before everything else, except for single lines that you ask for, as they can only be heard.
+
 The queue is kept in `private/queue.json`: after a crash or Ctrl+C, the studio goes on where it was the next time it
 starts. "Stop" on the page empties it. The models run in a process of their own, which is replaced when it has grown past
 15 GB (`MOST_MEMORY` in `studio.py`) or has died, and is closed when there is nothing left to say.
