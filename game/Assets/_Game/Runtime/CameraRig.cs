@@ -12,7 +12,7 @@ namespace Wayc.Game
             public float Pitch, Height, Width;
         }
 
-        private const float NearPlane = .3f, StraightOn = 32, TvSeconds = 1.5f, MonitorSeconds = .45f;
+        private const float NearPlane = .3f, StraightOn = 32, TvSeconds = 1.5f, MonitorSeconds = .45f, ComplaintsFrom = 4;
         // The screen of the machine with its lamps, and room for the belt buttons below.
         private static readonly Vector2 MonitorArea = new Vector2(8.9f, 5.05f);
         private static readonly Vector3 MonitorMiddle = new Vector3(.72f, -.33f, 0);
@@ -26,13 +26,15 @@ namespace Wayc.Game
         [SerializeField] private Transform monitor;
         private Camera view;
         private Tv tv;
-        private float near, watching, reading, wired, woozy;
+        private float near, watching, reading, facing, wired, woozy;
 
         public bool LookIntoBag { get; set; }
         /// <summary>Close to the X-ray picture. Looking into a bag comes first.</summary>
         public bool AtMonitor { get; set; }
         /// <summary>How far to the right the officer stands, except when looking into a bag.</summary>
         public float Aside { get; set; }
+        /// <summary>Somebody at the far end of the belt wants a word, and not every officer stands where they can be seen.</summary>
+        public bool FaceComplaint { get; set; }
         /// <summary>The TV fills the view.</summary>
         public bool AtTv { get; set; }
         /// <summary>Not on the way to or from the TV.</summary>
@@ -56,8 +58,9 @@ namespace Wayc.Game
             near = Mathf.MoveTowards(near, LookIntoBag ? 1 : 0, Time.deltaTime / .55f);
             // Time stands still during a break, but the camera does not. A slow frame must not skip the way there.
             watching = Mathf.MoveTowards(watching, AtTv ? 1 : 0, Mathf.Min(Time.unscaledDeltaTime, .05f) / TvSeconds);
-            float t = Mathf.SmoothStep(0, 1, near);
-            Vector3 position = Vector3.Lerp(Whole.Position + Vector3.right * Aside, Close.Position, t);
+            facing = Mathf.MoveTowards(facing, FaceComplaint ? 1 : 0, Time.deltaTime / .8f);
+            float t = Mathf.SmoothStep(0, 1, near), place = Mathf.Lerp(Aside, Mathf.Max(Aside, ComplaintsFrom), Mathf.SmoothStep(0, 1, facing));
+            Vector3 position = Vector3.Lerp(Whole.Position + Vector3.right * place, Close.Position, t);
             Quaternion rotation = Quaternion.Euler(Mathf.Lerp(Whole.Pitch, Close.Pitch, t), 0, 0);
             float height = Mathf.Lerp(Whole.Height, Close.Height, t), width = Mathf.Lerp(Whole.Width, Close.Width, t);
             float angle = Mathf.Max(height, Camera.HorizontalToVerticalFieldOfView(width, view.aspect));

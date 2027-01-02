@@ -21,8 +21,8 @@ shampoo in it holds 250 ml.
 | 6 | Denpassport | 3 | Food is a crime | 15 |
 | 7 | Paris Charles de Gone | 4 | Density alarm, and it breaks | 16 |
 | 8 | Tokyo Hanedon't | 5 | Analyser, medicine, and your suitcase, which you have to send on | 17 |
-| 9 | Istanbulky | 6 | Sharp picture, and it breaks | 17 |
-| 10 | Berlin Eventually | 7 | Peel | 18 |
+| 9 | Istanbulky | 6 | Sharp picture, somebody can step aside, and it breaks | 17 |
+| 10 | Berlin Eventually | 7 | Peel, and the other room | 18 |
 | 11 | Toronto Pardon | 8 | Body scanner, and a busy day | 23 |
 | 12 | Zurich Clocked-in | 9 | Turn | 19 |
 | 13 | Ulaan-Barter | 10 | Assistant, and it breaks | 20 |
@@ -94,7 +94,7 @@ Every machine keeps what the ones before it could do, and adds one thing.
 | 2 | **Freeze:** save up to three pictures and look at them while the bag is open | Remembering where the odd shape was | Prints them on paper, and the paper runs out |
 | 3 | **Side view:** a second, smaller picture | Things hidden under or behind other things | The side camera shows a bit of the operator's lunch |
 | 4 | **Density alarm:** marks very dense spots | Lead boxes and false bottoms | Just as alarmed by cheese |
-| 5 | **Analyser:** answers what you ask it about what is in your hand. Yes or no takes 3 seconds, everything takes 12. Meanwhile you go on with the bag, or ask the passenger to step aside and take the next one | Powders and pills that look alike, pills that are not what the label says | One sample at a time, and it has opinions |
+| 5 | **Analyser:** answers what you ask it about what is in your hand. One quick question for each thing takes 3 seconds, everything takes 12. Meanwhile you go on with the bag. From level 6 the passenger can also step aside while you take the next one, and from level 7 there is another room to send them to | Powders and pills that look alike, pills that are not what the label says | One sample at a time, and it has opinions |
 | 6 | **Sharp picture:** finer outlines, deeper zoom | Small things: blades, pills, memory cards | You can now read people's diaries |
 | 7 | **Peel:** drag to remove the picture layer by layer, from the top down | Items inside items | Sometimes peels the bag's owner |
 | 8 | **Body scanner:** the passenger walks through too | Things in pockets and under hats | Shows a cartoon figure, never a body, and comments on posture |

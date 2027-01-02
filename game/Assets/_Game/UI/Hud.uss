@@ -19,19 +19,6 @@
 .progress { height: 8px; margin: 9px 2px 2px 2px; border-radius: 4px; background-color: rgb(220, 224, 232); overflow: hidden; }
 .progress-bar { height: 8px; width: 0; border-radius: 4px; background-color: rgb(84, 57, 168); transition-property: width; transition-duration: 0.6s; }
 
-.announcement {
-    /* Below the name of the airport, and beside whoever is being checked. */
-    position: absolute; top: 142px; left: 312px; right: 38%;
-    flex-direction: row; align-items: center;
-    background-color: rgb(84, 57, 168);
-    color: rgb(251, 250, 245);
-    border-radius: 16px;
-    padding: 14px 20px;
-    translate: 0 -360px;
-    transition-duration: 0.35s;
-}
-.announcement.shown { translate: 0 0; }
-.announcement-text { white-space: normal; flex-shrink: 1; }
 
 .passport {
     position: absolute; left: 372px; bottom: 20px;
@@ -158,8 +145,8 @@
 .badge > .glyph { width: 18px; height: 18px; }
 .times { position: absolute; left: -4px; top: -6px; font-size: 16px; padding: 0 5px; margin: 0; border-radius: 8px; background-color: rgb(251, 250, 245); }
 /* Those who wait, below how long it is until you may go home. */
+.queue-says { max-width: 270px; margin: 7px 0 2px 0; font-size: 20px; white-space: normal; }
 .queue { height: 30px; margin: 9px 0 0 0; }
-.queue-says { max-width: 270px; margin: 5px 0 0 0; font-size: 15px; white-space: normal; -unity-font-style: italic; color: rgb(92, 99, 116); }
 
 /* What the analyser thinks. Beside the bag, so that there is something to do meanwhile. */
 .corner { position: absolute; top: 20px; right: 20px; align-items: flex-end; }
@@ -173,7 +160,6 @@
 .report-text { font-size: 18px; white-space: normal; }
 .report-bar { background-color: rgb(46, 143, 140); transition-duration: 0s; }
 .reading .corner { display: none; }
-.reading .announcement { top: 20px; }
 
 /* Somebody who waits beside the belt, or is in the other room. */
 .aside-card { width: 300px; border-left-width: 10px; border-color: rgb(84, 57, 168); }

@@ -287,7 +287,7 @@ namespace Wayc.Game
             checkpoint.Next();
         }
 
-        private void ShowSign() => tv.ShowSign(current.DisplayName, "On duty");
+        private void ShowSign() => tv.ShowWork(current.DisplayName, "On duty");
 
         private void ShowResult()
         {

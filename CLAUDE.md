@@ -48,7 +48,7 @@ possible from the start:
 6. A bag that leaves the belt is graded, A to F. An item that was never inspected counts
    as OK. The next passenger comes by itself.
 7. Mistakes have consequences: loudspeaker announcements that escalate each time. They are
-   the main feedback. The grade pops up in the corner with a picture per kind of mistake
+   the main feedback, and can only be heard: what is said over the loudspeaker is never shown as text while you work. The grade pops up in the corner with a picture per kind of mistake
    (`MistakeIcon`), and "What happened" on the TV has all of it in words (`ShiftLog`).
    There are no points, and the shift does not end before everything has been announced.
 
@@ -73,29 +73,32 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
 - The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every airport with one
-  shift each). It goes to 15 of the 50 airports: the list is `Editor/Route.cs`, and changing a line there is all it takes to swap one. Your own lost suitcase is always one airport ahead. It comes past on your own belt in Tokyo, where the right thing to do is to send it on (`MissionDefinition.Halfway`), and then not until the last passenger of the last shift (`Finale`). The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
+  shift each). It goes to 15 of the 50 airports: the list is `Editor/Route.cs`, and changing a line there is all it takes to swap one. Your own lost suitcase is always one airport ahead. It comes past on your own belt in Tokyo, where the right thing to do is to send it on (`MissionDefinition.Halfway`), and then not until the last passenger of the last shift (`Finale`), with a new bottle of shampoo in it. The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
   warning, and the shift is done again. Three warnings lead back to where the rank began. Weapons and false arrests
   count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
 - A `WaitingLine` is the price of every opened bag: it grows while somebody is checked and shrinks with everybody who leaves. It makes people irritated, and when it is full
   somebody misses their flight, which is announced and counts as one ordinary mistake. It is shown as faces, never a number, stands still during breaks and does not exist in the tutorial.
 - The `Crowd` is what the queue thinks of what it sees: it laughs at silly things and forgets the time for a while (the same joke again is half as funny), sighs at the seventh thing from the same bag
-  and goes quiet after an arrest. It only knows what can be seen, and never whether you are right.
+  and goes quiet after an arrest. It only knows what can be seen, and never whether you are right. The TV shows them all during a shift (`QueueScreen`), and what somebody says stays there until you look up from the bag.
 - Labels describe and never reveal: "white powder in it", "heavy pistol". What it really is has to be found out, and the `Analyser` (from machine level 5) answers a `Question`. Yes or no takes
-  3 seconds, and a no only rules out that one thing; everything takes 12. What a powder or pill really is, is a `Substance`. Its look is a hint (grains, colour, a letter on the pill, a muffin tin beside it)
+  3 seconds, and a no only rules out that one thing; everything takes 12. There is one quick question for each thing, so it has to be the right one, and glittering powder can be both a drug and an explosive. What a powder or pill really is, is a `Substance`. Its look is a hint (grains, colour, a letter on the pill, a muffin tin beside it)
   and never a proof: everything forbidden has something innocent that can look the same. Look-alikes only exist where there is an analyser, as do pills that are not what the papers say
   (`Paperwork.Swapped`). It never tells that something is hidden.
 - `Encounters` makes one or two things in a shift different, never on the first day: two who travel together and may have half a pistol each, somebody with what you have just put in the bin, and somebody
   who has packed perfectly and is offended if you do not look. What they say gives nothing away, because most of them are innocent.
 - What people carry never depends on where they are from. A test checks that nothing that packs a bag is even told.
 - Everything about one passenger is a `Case`, so that somebody can wait beside the belt (`Step aside`) while the next one is checked. There is one place to wait, shared with the other room, so there are never more than
-  two people to think of. It is possible once something of theirs has been tested. Whoever is forgotten comes back by themselves at the end of the shift, angry.
-- The `OtherRoom` is for when you are still suspicious. Right: they stay there and the queue gets shorter. Wrong: it costs time and nothing else, more for every time. Either they storm back and hold up the belt, or the
+  two people to think of. It is possible once something of theirs has been tested, and from machine level 6 (`Machine.LetsAside`). Whoever is forgotten comes back by themselves at the end of the shift, angry.
+- New tools come one at a time in the career: the analyser in Tokyo, the place beside the belt in Istanbulky and the other room in Berlin.
+- What is carried goes over the belt and never through it (`Case.Carry`, `Case.Land`).
+- The `OtherRoom` is for when you are still suspicious: from machine level 7, and only after an unclear answer about a powder or a pill (`Report.Unclear`). Right: they stay there and the queue gets shorter. Wrong: it costs time and nothing else, more for every time. Either they storm back and hold up the belt, or the
   officer from in there comes out and tells you off.
 - A `Regular` has met the officer before and remembers how it went. The profile keeps the last 12, as the number that everything about a person comes from, and up to three come back in a shift.
 - `Lineup` decides who comes: everybody with a name once, in a random place, and random people in between. Nearly half
   of all passengers are `honest` and have nothing forbidden at all; with those who happen not to, it is about 70 %.
 - Airports are chosen on the `WorldMap` on the TV. Its land is dots in `Editor/WorldMap.txt`, made
   from Natural Earth (public domain). Every airport is open outside the career (`StoryDefinition.World`), and the career shows where it has been.
+  For now that is to find the favourites among them. Later they may be locked until the story has been finished.
 - The X-ray machine belongs to the airport and has a level from 1 to 11 (`MachineFeature`, table in
   `game/AIRPORTS.md`). `XRayScanner` draws the picture, `XRayMachine` does what better machines can:
   prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
@@ -103,7 +106,7 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   `MachineFault` strikes halfway through the shift, and the supervisor tells about it then.
 - Three players can share a game (`Profiles`): staff lockers on the first page of the TV, each with a career and what has been explained. `ProfileFile` saves them after
   every shift, with the file before as a backup. Nothing about a player goes in `PlayerPrefs`. An unfinished shift is not saved. A career is saved with the number of stops, and is moved to about the same place when the journey gets another length.
-- Announcements are drawn from a `Deck`: everything is said once before anything is said again. They are in `Lines.Airport.cs`.
+- Announcements are drawn from a `Deck`: everything is said once before anything is said again. One without a recording is mumbled through the loudspeaker. They are in `Lines.Airport.cs`.
 - People come with one of 25 kinds of bag (`Editor/Suitcases.cs`), in different sizes and ways to open (`Bag.Panel`). Whoever owns something important that does
   not fit gets the first kind. All bags look about the same in the X-ray picture, and the bag never gives anything away.
 - `Variety` gives a prop parts and colours that are not always the same. What hides something comes in the same variants as what does not.

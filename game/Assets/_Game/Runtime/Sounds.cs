@@ -186,13 +186,22 @@ namespace Wayc.Game
             return all.Length == 0 ? null : all[UnityEngine.Random.Range(0, all.Length)];
         }
 
+        private float announceFrom, announceUntil, nextCrackle;
+
         /// <summary>Chimes and reads an announcement.</summary>
-        /// <returns>How long it takes, or 0 when there is only the chime.</returns>
+        /// <returns>How long it takes. What has not been recorded is mumbled, like at any airport.</returns>
         public float Announce(string text)
         {
             Chime();
             var clip = Resources.Load<AudioClip>($"{Voices}loudspeaker/{SpokenLine.IdOf(text)}");
-            if (clip == null) return 0;
+            if (clip == null)
+            {
+                float seconds = Hud.ReadingTime(text);
+                announceFrom = Time.time + 1.1f;
+                announceUntil = announceFrom + seconds;
+                return seconds + 1.1f;
+            }
+            loudspeaker.pitch = 1;
             loudspeaker.clip = clip;
             loudspeaker.PlayDelayed(1.1f);
             return clip.length + 1.1f;
@@ -214,6 +223,12 @@ namespace Wayc.Game
 
         private void Update()
         {
+            if (Time.time > announceFrom && Time.time < announceUntil && Time.time > nextCrackle)
+            {
+                nextCrackle = Time.time + UnityEngine.Random.Range(.12f, .2f);
+                loudspeaker.pitch = UnityEngine.Random.Range(.8f, 1);
+                loudspeaker.PlayOneShot(syllable);
+            }
             if (Time.time > talkUntil || Time.time < nextSyllable) return;
             nextSyllable = Time.time + UnityEngine.Random.Range(.09f, .19f);
             voice.pitch = pitch * UnityEngine.Random.Range(.85f, 1.25f);

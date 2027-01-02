@@ -25,6 +25,7 @@ namespace Wayc.Game
         [Tooltip("The middle of the picture. Z points into the screen.")]
         [SerializeField] private Transform screen;
         [SerializeField] private Vector2 size;
+        [SerializeField] private QueueScreen queue;
 
         public Transform Screen => screen;
         public Vector2 Size => size;
@@ -35,6 +36,8 @@ namespace Wayc.Game
         /// <summary>A page with choices.</summary>
         public void ShowMenu(string heading, string text, params (string label, Action action)[] choices)
         {
+            queue.IsFree = false;
+            queue.Hide();
             band.SetActive(true);
             mapPage.SetActive(false);
             title.text = heading;
@@ -80,6 +83,13 @@ namespace Wayc.Game
         {
             ShowMenu(heading, null);
             caption.text = text;
+        }
+
+        /// <summary>The sign during a shift: who is waiting, or a few words when nobody is.</summary>
+        public void ShowWork(string heading, string text)
+        {
+            ShowSign(heading, text);
+            queue.IsFree = true;
         }
     }
 }

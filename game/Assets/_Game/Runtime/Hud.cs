@@ -15,8 +15,8 @@ namespace Wayc.Game
         private const float GradeTime = 5;
         private readonly Queue<string> messages = new Queue<string>();
         private PassportLook papers;
-        private VisualElement root, controls, hint, verdicts, bubble, announcement, grade, gradeIcons, progress, progressBar, forward, backward, passport;
-        private Label itemName, bubbleText, announcementText, promptText, gradeLetter, gradeName;
+        private VisualElement root, controls, hint, verdicts, bubble, grade, gradeIcons, progress, progressBar, forward, backward, passport;
+        private Label itemName, bubbleText, promptText, gradeLetter, gradeName;
         private Button open, understood, printButton, sideView;
         private VisualElement prints, bodyScan, notes;
         private BodyPicture body;
@@ -25,9 +25,12 @@ namespace Wayc.Game
         private VisualElement report, reportBar;
         private Label reportTitle, reportText;
         private Button test, stepAside, otherRoom, callBack, sendAside;
+        private Button[] quick;
         private VisualElement questions, decisions, aside, asideBar, asideButtons;
         private Label asideTitle, asideText;
         private PointerArrow arrow;
+        /// <summary>Between two announcements.</summary>
+        private const float Pause = .5f;
         private float queueSaysUntil, bubbleUntil, messageUntil, gradeUntil;
         private Rect safeArea;
 
@@ -49,11 +52,11 @@ namespace Wayc.Game
         {
             root = GetComponent<UIDocument>().rootVisualElement.Q("hud");
             controls = root.Q("controls"); hint = root.Q("hint"); verdicts = root.Q("verdicts"); bubble = root.Q("bubble");
-            announcement = root.Q("announcement"); passport = root.Q("passport");
+            passport = root.Q("passport");
             grade = root.Q("grade"); gradeIcons = root.Q("gradeIcons"); gradeLetter = root.Q<Label>("gradeLetter"); gradeName = root.Q<Label>("gradeName");
             Glass = root.Q<Glass>("glass");
             progress = root.Q("progress"); progressBar = root.Q("progressBar"); itemName = root.Q<Label>("itemName");
-            bubbleText = root.Q<Label>("bubbleText"); announcementText = root.Q<Label>("announcementText"); promptText = root.Q<Label>("promptText");
+            bubbleText = root.Q<Label>("bubbleText"); promptText = root.Q<Label>("promptText");
             understood = root.Q<Button>("understood");
             arrow = root.Q<PointerArrow>("arrow");
             understood.clicked += () => PromptRead?.Invoke();
@@ -71,6 +74,7 @@ namespace Wayc.Game
             questions = root.Q("questions"); decisions = root.Q("decisions");
             foreach ((string name, Question question) in new[] { ("askLabel", Question.Label), ("askDrug", Question.Drug), ("askExplosive", Question.Explosive), ("askEverything", Question.Everything) })
                 root.Q<Button>(name).clicked += () => QuestionPressed?.Invoke(question);
+            quick = new[] { root.Q<Button>("askLabel"), root.Q<Button>("askDrug"), root.Q<Button>("askExplosive") };
             root.Q<Button>("askNothing").clicked += () => IsAsking = false;
             stepAside = root.Q<Button>("stepAside"); otherRoom = root.Q<Button>("otherRoom"); callBack = root.Q<Button>("callBack"); sendAside = root.Q<Button>("sendAside");
             aside = root.Q("aside"); asideBar = root.Q("asideBar"); asideButtons = root.Q("asideButtons"); asideTitle = root.Q<Label>("asideTitle"); asideText = root.Q<Label>("asideText");
@@ -150,7 +154,7 @@ namespace Wayc.Game
             if (line != null) queue.Show(line, crowd);
         }
 
-        /// <summary>Somebody in the queue has a comment.</summary>
+        /// <summary>Somebody in the queue has a comment, and the officer is too busy to look at the TV.</summary>
         public void SayFromQueue(string text)
         {
             queueSays.text = $"\"{text}\"";
@@ -188,12 +192,15 @@ namespace Wayc.Game
             set { questions.EnableInClassList(Hidden, !value); decisions.EnableInClassList(Hidden, value); }
         }
 
+        /// <summary>There is one quick question for each thing.</summary>
+        public void AllowQuick(bool possible) { foreach (Button button in quick) button.SetEnabled(possible); }
+
         /// <summary>Whether whoever is at the desk can be asked to wait, or sent away.</summary>
         /// <param name="room">They have not been in the other room yet.</param>
-        public void ShowSending(bool possible, bool room = true)
+        public void ShowSending(bool possible, bool room)
         {
             stepAside.EnableInClassList(Hidden, !possible);
-            otherRoom.EnableInClassList(Hidden, !possible || !room);
+            otherRoom.EnableInClassList(Hidden, !room);
             root.EnableInClassList("sending", possible);
         }
 
@@ -201,8 +208,9 @@ namespace Wayc.Game
         public void ShowHeldUp(bool held) => root.EnableInClassList("held-up", held);
 
         /// <summary>Somebody who is not at the desk. Null when there is nobody.</summary>
+        /// <param name="doubtful">They can be sent to the other room.</param>
         /// <param name="progress">Of their test, or null when nothing of theirs is being tested.</param>
-        public void ShowAside(Case who, bool inRoom, float? progress)
+        public void ShowAside(Case who, bool inRoom, bool doubtful, float? progress)
         {
             aside.EnableInClassList(Hidden, who == null);
             if (who == null) return;
@@ -212,7 +220,7 @@ namespace Wayc.Game
             asideBar.parent.EnableInClassList(Hidden, progress == null || inRoom);
             asideBar.style.width = Length.Percent((progress ?? 0) * 100);
             asideButtons.EnableInClassList(Hidden, inRoom);
-            sendAside.EnableInClassList(Hidden, who.Searched);
+            sendAside.EnableInClassList(Hidden, !doubtful);
             callBack.SetEnabled(!who.Called);
             callBack.text = who.Called ? "Next in turn" : "Call back";
         }
@@ -350,18 +358,16 @@ namespace Wayc.Game
         public void Clear()
         {
             messages.Clear();
-            messageUntil = bubbleUntil = 0;
-            announcement.RemoveFromClassList(Shown);
+            messageUntil = bubbleUntil = queueSaysUntil = 0;
             grade.RemoveFromClassList(Shown);
             ShowProgress(null);
             ShowPassport(null, null);
             ShowPrints(Array.Empty<RenderTexture>());
             ShowBody(null, null);
             ShowQueue(null, null);
-            queueSaysUntil = 0;
             ShowReport(null, null);
-            ShowAside(null, false, null);
-            ShowSending(false);
+            ShowAside(null, false, false, null);
+            ShowSending(false, false);
             ForgetNotes();
             ShowItem(null);
             ShowPrompt(null);
@@ -409,36 +415,29 @@ namespace Wayc.Game
         }
 
         /// <summary>Something is being said, or is about to be.</summary>
-        public bool IsAnnouncing => messages.Count > 0 || announcement.ClassListContains(Shown);
+        public bool IsAnnouncing => messages.Count > 0 || Time.time < messageUntil;
 
+        /// <summary>It can only be heard, one at a time. Whoever does not listen can read about the mistakes on the TV.</summary>
         public void Announce(string text) => messages.Enqueue(text);
 
-        /// <summary>Keeps the current announcement up while it is being read.</summary>
-        public void HoldAnnouncement(float seconds) => messageUntil = Mathf.Max(messageUntil, Time.time + seconds);
+        /// <summary>Nothing more is announced while this one is being read.</summary>
+        public void HoldAnnouncement(float seconds) => messageUntil = Mathf.Max(messageUntil, Time.time + seconds + Pause);
 
         private void Update()
         {
             if (Time.time > queueSaysUntil) queueSays.AddToClassList(Hidden);
             if (Time.time > gradeUntil) grade.RemoveFromClassList(Shown);
             if (Time.time > bubbleUntil) bubble.RemoveFromClassList(Shown);
-            ShowMessages();
+            ReadMessages();
             KeepInSafeArea();
         }
 
-        private void ShowMessages()
+        private void ReadMessages()
         {
             if (Time.time < messageUntil) return;
-            if (announcement.ClassListContains(Shown))
-            {
-                announcement.RemoveFromClassList(Shown);
-                messageUntil = Time.time + .5f;
-                return;
-            }
             if (messages.Count == 0) return;
             string text = messages.Dequeue();
-            announcementText.text = text;
-            announcement.AddToClassList(Shown);
-            messageUntil = Time.time + 2.5f + text.Length * .045f;
+            messageUntil = Time.time + Pause;
             Announcing?.Invoke(text);
         }
 

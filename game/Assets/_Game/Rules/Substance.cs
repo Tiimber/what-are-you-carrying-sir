@@ -26,6 +26,8 @@ namespace Wayc.Rules
             /// <summary>White, with grains that shine.</summary>
             Crystals = new Substance("crystals", "Forbidden. It glitters, and it is not sugar.", drug: true),
             Sugar = new Substance("sugar", "Sugar. Somebody has a sweet tooth, and will soon have none."),
+            /// <summary>Glitters as well. So one quick question is not enough to be sure about a powder that does.</summary>
+            Sparklers = new Substance("sparklers", "Forbidden. It glitters, and then it goes off. It is somebody's birthday. Not here.", explosive: true),
             /// <summary>White, with blue specks.</summary>
             Washing = new Substance("washing", "Washing powder. It is cleaner than both of us."),
             Mixed = new Substance("mixed", "Forbidden. Somebody has hidden it in washing powder. It is very clean, and very illegal.", drug: true),
@@ -39,7 +41,7 @@ namespace Wayc.Rules
             Plain = new Substance("plain", "Forbidden. They have filed the crowns off.", drug: true),
             Vitamins = new Substance("vitamins", "Vitamin C, and a little fluff from a pocket.");
 
-        public static readonly IReadOnlyList<Substance> All = new[] { Flour, Dull, Crystals, Sugar, Washing, Mixed, Fireworks, Pepper, Party, Sweets, Plain, Vitamins };
+        public static readonly IReadOnlyList<Substance> All = new[] { Flour, Dull, Crystals, Sugar, Sparklers, Washing, Mixed, Fireworks, Pepper, Party, Sweets, Plain, Vitamins };
 
         /// <summary>Null for everything that is not a powder or a pill.</summary>
         public static Substance Of(string id) => All.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));

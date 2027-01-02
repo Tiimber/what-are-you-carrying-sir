@@ -47,6 +47,7 @@ namespace Wayc.Rules.Tests
                     Report empty = Analyser.Ask(question, Item(id), id), full = Analyser.Ask(question, Item(id, Threat.None, Threat.Drugs), id);
                     Assert.AreEqual(empty.Finding, full.Finding);
                     Assert.AreEqual(empty.Answer, full.Answer);
+                    Assert.IsFalse(full.Unclear);
                 }
         }
 
@@ -70,6 +71,30 @@ namespace Wayc.Rules.Tests
         {
             Assert.IsTrue(Analyser.Ask(Question.Label, Bottle(Paperwork.Swapped), "Pills").Forbidden);
             Assert.AreEqual(Answer.Fine, Analyser.Ask(Question.Label, Bottle(Paperwork.Fine), "Pills").Answer);
+        }
+
+        [Test]
+        public void ThereIsOneQuickQuestionForEachThing()
+        {
+            var analyser = new Analyser();
+            InspectedItem bear = Item("TeddyBear");
+            analyser.Asked(Question.Drug, bear, Substance.Sugar);
+            foreach (Question quick in new[] { Question.Drug, Question.Explosive, Question.Label }) Assert.IsFalse(analyser.CanAsk(quick, bear, Substance.Sugar));
+            Assert.IsTrue(analyser.CanAsk(Question.Everything, bear, Substance.Sugar));
+            Assert.IsTrue(analyser.CanAsk(Question.Drug, Item("TeddyBear"), Substance.Sugar));
+            // What is found in it is something else than the bear.
+            analyser.Asked(Question.Label, bear, null);
+            Assert.IsFalse(analyser.CanAsk(Question.Drug, bear, null));
+        }
+
+        [Test]
+        public void OnlyPowdersAndPillsCanBeUnclear()
+        {
+            Assert.IsFalse(Analyser.Ask(Question.Drug, Item("Socks"), "Socks").Unclear);
+            Assert.IsTrue(Analyser.Ask(Question.Drug, Item("TeddyBear"), "Bear", Substance.Sparklers).Unclear);
+            Assert.IsFalse(Analyser.Ask(Question.Explosive, Item("TeddyBear"), "Bear", Substance.Sparklers).Unclear);
+            Assert.IsFalse(Analyser.Ask(Question.Everything, Item("TeddyBear"), "Bear", Substance.Sugar).Unclear);
+            Assert.IsTrue(Analyser.Ask(Question.Explosive, Bottle(Paperwork.Swapped), "Pills").Unclear);
         }
 
         [Test]

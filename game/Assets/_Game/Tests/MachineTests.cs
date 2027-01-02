@@ -19,6 +19,16 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void TheAnalyserTheWaitingAndTheOtherRoomComeOneAtATime()
+        {
+            int analyser = (int)MachineFeature.Analyser;
+            Assert.IsFalse(Machine.LetsAside(analyser));
+            Assert.IsTrue(Machine.LetsAside(analyser + 1));
+            Assert.IsFalse(Machine.HasOtherRoom(analyser + 1));
+            Assert.IsTrue(Machine.HasOtherRoom(analyser + 2));
+        }
+
+        [Test]
         public void OnlyTheLastMachineInstallsUpdates()
         {
             Assert.IsFalse(Enumerable.Range(0, 20).Any(p => Machine.UpdatesDuring(10, p)));

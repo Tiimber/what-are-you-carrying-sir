@@ -14,8 +14,14 @@ namespace Wayc.Rules
         public const int Levels = 11, Paper = 3;
         /// <summary>The one with updates installs them for every third passenger, always while there is a bag in it.</summary>
         private const int UpdateEvery = 3;
+        /// <summary>One new thing at a time: the analyser first, then the place beside the belt, and last the other room.</summary>
+        private const int AsideFrom = (int)MachineFeature.Analyser + 1, RoomFrom = AsideFrom + 1;
 
         public static bool Can(int level, MachineFeature feature) => level >= (int)feature;
+        /// <summary>Whether somebody can wait beside the belt while the next one is checked.</summary>
+        public static bool LetsAside(int level) => level >= AsideFrom;
+        /// <summary>Whether another officer has a room to send people to.</summary>
+        public static bool HasOtherRoom(int level) => level >= RoomFrom;
         public static bool UpdatesDuring(int level, int passenger) => Can(level, MachineFeature.Updates) && passenger % UpdateEvery == UpdateEvery - 1;
 
         public static readonly string[] Postures =

@@ -46,6 +46,7 @@ namespace Wayc.Game
         [SerializeField] private XRayMachine machine;
         [SerializeField] private Arch arch;
         [SerializeField] private AnalyserBox box;
+        [SerializeField] private QueueScreen queueScreen;
         [Tooltip("Draws whatever is on the screen of the device in your hand.")]
         [SerializeField] private DeviceScreen screen;
         [SerializeField] private Transform bin;
@@ -67,6 +68,8 @@ namespace Wayc.Game
         private ItemDefinition lastBinned;
         private readonly OtherRoom room = new OtherRoom();
         private Case sampled;
+        /// <summary>What the sample was taken from.</summary>
+        private InspectedItem doubted;
         private Figure officer, colleague;
         private float heldUntil, nextAside;
         private Person person => now.Person;
@@ -398,7 +401,7 @@ namespace Wayc.Game
         /// <summary>What they say first. What matters is said even by those who do not talk.</summary>
         private void Greet()
         {
-            if (now.Passenger == mission.Finale) Say(Lines.Found, Weight.Important);
+            if (now.Passenger == mission.Finale) { Say(Lines.Found, Weight.Important); notice = Lines.ToppedUp; }
             else if (now.Passenger == mission.Halfway) { Say(Lines.Halfway, Weight.Important); notice = Lines.YourSuitcase; }
             else if (now.Encounter == Encounter.Couple) Say(Lines.Couple, Weight.Important);
             else if (now.Encounter == Encounter.Partner) Say(partner != null && partner.Inspection.PoliceCalled ? Lines.Abandoned : Lines.Partner, Weight.Important);
@@ -608,6 +611,7 @@ namespace Wayc.Game
             hud.ShowItem(item.Cover != null ? $"\"{item.Cover.Book.title}\" by {item.Cover.Book.author}" : item.Definition.DisplayName);
         }
 
+        private bool CanAskQuick(BagItem item) => analyser.CanAsk(Question.Drug, item.Inspected, Seen(item, out _));
         private bool CanTest => !Paused && handling.Held != null && !analyser.IsBusy && machine.Can(MachineFeature.Analyser);
 
         /// <summary>Shows what can be asked, or the verdicts again.</summary>
@@ -624,13 +628,13 @@ namespace Wayc.Game
             hud.IsAsking = false;
             if (!CanTest) return;
             BagItem item = handling.Held;
-            Hideout.Content? inside = item.Gadget is Hideout { IsOn: true } open ? open.Inside : null;
-            Substance substance = inside?.Substance;
-            // The bag in a hollow book can be seen as soon as it is open.
-            if (item.Inspected.Spec.Id == "HollowBook" && item.Gadget != null && item.Gadget.IsOn) substance = item.Inspected.Threat == Threat.Drugs ? Substance.Dull : Substance.Flour;
+            Substance substance = Seen(item, out Hideout.Content? inside);
+            if (!analyser.CanAsk(question, item.Inspected, substance)) return;
+            analyser.Asked(question, item.Inspected, substance);
             now.Report = null;
             now.Tested = true;
             sampled = now;
+            doubted = item.Inspected;
             analyser.Begin(Analyser.Ask(question, item.Inspected, item.Definition.DisplayName, substance, inside?.report));
             sounds.Play(Noise.Clunk);
             mood.Snooped();
@@ -638,15 +642,27 @@ namespace Wayc.Game
             Tell(Signal.Tested, item.Inspected.Spec);
         }
 
+        /// <summary>The powder or the pills that lie open in something. Null when there are none to be seen.</summary>
+        private static Substance Seen(BagItem item, out Hideout.Content? inside)
+        {
+            inside = item.Gadget is Hideout { IsOn: true } open ? open.Inside : null;
+            // The bag in a hollow book can be seen as soon as it is open.
+            if (item.Inspected.Spec.Id == "HollowBook" && item.Gadget != null && item.Gadget.IsOn) return item.Inspected.Threat == Threat.Drugs ? Substance.Dull : Substance.Flour;
+            return inside?.Substance;
+        }
+
         private bool IsHeldUp => Time.time < heldUntil;
 
         /// <summary>Nobody has to wait, or is sent away, before something of theirs has been tested.</summary>
         private bool CanSend => !Paused && phase == Phase.Checking && handling.Held == null && other == null && now.Tested && !IsHeldUp && !mission.IsTutorial;
 
+        /// <summary>The other room is for what the analyser could not say for certain. They do not want to hear about socks.</summary>
+        private bool IsDoubtful(Case who) => Machine.HasOtherRoom(mission.Airport.MachineLevel) && !who.Searched && who.Doubts.Count > 0;
+
         /// <summary>They wait beside the belt while the machine thinks, and the next one may come.</summary>
         public void StepAside()
         {
-            if (!CanSend) return;
+            if (!CanSend || !Machine.LetsAside(mission.Airport.MachineLevel)) return;
             Say(Lines.SteppedAside, Weight.Important);
             mood.Parked();
             PutAside();
@@ -660,10 +676,10 @@ namespace Wayc.Game
             if (Paused || IsHeldUp) return;
             if (other == null)
             {
-                if (!CanSend || now.Searched) return;
+                if (!CanSend || !IsDoubtful(now)) return;
                 PutAside();
             }
-            else if (room.IsTaken || other.Searched) return;
+            else if (room.IsTaken || !IsDoubtful(other)) return;
             sounds.Click();
             other.Called = false;
             SayAs(other, Lines.SentAway);
@@ -784,9 +800,8 @@ namespace Wayc.Game
             other.Figure.Mood = other.Mood.Value;
             bool there = other.Figure.gameObject.activeSelf;
             // It is carried by its owner, more or less.
-            Vector3 beside = other.Figure.transform.position + new Vector3(0, 0, -1.4f);
             other.Luggage.gameObject.SetActive(there);
-            other.Luggage.position = Vector3.MoveTowards(other.Luggage.position, beside, Time.deltaTime * 14);
+            other.Carry(Time.deltaTime * 14);
             if (!there || inRoom || IsHeldUp) return;
             Vector3 place = rig.LookIntoBag ? BehindAnalyser : Corner;
             if (!other.Figure.IsWalking && (other.Figure.transform.position - place).sqrMagnitude > .1f) other.Figure.WalkTo(place);
@@ -1051,7 +1066,8 @@ namespace Wayc.Game
             if (!Paused && phase is (Phase.Checking or Phase.Leaving) && talk.Due(Time.time) is { } waiting) Say(waiting);
 
             rig.LookIntoBag = holding || (bag != null && bag.IsOpen);
-            if (rig.LookIntoBag || phase == Phase.Between || mission == null) rig.AtMonitor = false;
+            rig.FaceComplaint = mission != null && IsHeldUp;
+            if (rig.LookIntoBag || rig.FaceComplaint || phase == Phase.Between || mission == null) rig.AtMonitor = false;
             hud.MakeRoomForBag(rig.LookIntoBag);
             hud.MakeRoomForMonitor(rig.AtMonitor);
             hud.ShowControls(checking && !holding, belt.CanOpenBag, bag != null && bag.IsOpen);
@@ -1085,20 +1101,25 @@ namespace Wayc.Game
             if (!Paused && analyser.Think(Time.deltaTime) is { } ready)
             {
                 sampled.Report = ready;
+                if (ready.Unclear) sampled.Doubts.Add(doubted); else sampled.Doubts.Remove(doubted);
                 if (sampled == other) nextAside = Mathf.Min(nextAside, Time.time + 2);
                 sampled = null;
                 box.Tell(ready);
                 sounds.Play(ready.Forbidden ? Noise.Warning : Noise.Beep);
             }
             if (!Paused && mission != null) Mind();
+            if (!Paused) now?.Land(Time.deltaTime * 22);
             box.IsWanted = bag != null && (bag.IsOpen || holding) && phase == Phase.Checking;
             if (box.isActiveAndEnabled) box.Work(analyser);
             hud.ShowTest(mission != null && machine.Can(MachineFeature.Analyser), !analyser.IsBusy);
             hud.ShowReport(sampled == now ? analyser : null, phase == Phase.Checking ? now.Report : null);
-            hud.ShowSending(phase == Phase.Checking && now != null && CanSend, now != null && !now.Searched);
+            bool sending = phase == Phase.Checking && now != null && CanSend;
+            hud.ShowSending(sending && Machine.LetsAside(mission.Airport.MachineLevel), sending && IsDoubtful(now));
             hud.ShowHeldUp(mission != null && IsHeldUp);
-            hud.ShowAside(other, room.IsTaken, sampled != null && sampled == other ? analyser.Progress : (float?)null);
+            hud.ShowAside(other, room.IsTaken, other != null && IsDoubtful(other), sampled != null && sampled == other ? analyser.Progress : (float?)null);
             if (line != null) hud.ShowQueue(line, crowd);
+            queueScreen.Show(mission == null ? null : line, crowd, !rig.LookIntoBag);
+            if (holding) hud.AllowQuick(CanAskQuick(handling.Held));
             if (figure != null) figure.Mood = mood.Value;
             if (!Paused && phase == Phase.Between && Time.time > nextStep) GoOn();
             if (mission != null && Time.time > nextNotice && !hud.IsAnnouncing && !(IsLast && phase == Phase.Between))
@@ -1121,7 +1142,9 @@ namespace Wayc.Game
             if (Time.time < nextHeckle && stir != Stir.Hush) return;
             string text = DrawFrom(stir switch { Stir.Laugh => Lines.QueueLaughs, Stir.Bored => Lines.QueueBored, Stir.Sigh => Lines.QueueSighs, _ => Lines.QueueHushed });
             nextHeckle = Time.time + Random.Range(14f, 24f);
-            hud.SayFromQueue(text);
+            queueScreen.Say(text);
+            // The TV is out of sight behind the bag.
+            if (rig.LookIntoBag) hud.SayFromQueue(text);
             sounds.Heckle(text);
         }
 

@@ -17,10 +17,12 @@ namespace Wayc.Rules
         public Answer Answer { get; }
         /// <summary>It is on the list of things that nobody may have.</summary>
         public bool Forbidden => Answer == Answer.Forbidden;
+        /// <summary>It is a powder or a pill, and nobody knows yet whether it is allowed. Only then does the other room want to hear about it.</summary>
+        public bool Unclear { get; }
         /// <summary>How long it takes to find out.</summary>
         public float Seconds { get; }
 
-        public Report(string sample, string finding, Answer answer = Answer.Fine, float seconds = Analyser.Thorough) { Sample = sample; Finding = finding; Answer = answer; Seconds = seconds; }
+        public Report(string sample, string finding, Answer answer = Answer.Fine, float seconds = Analyser.Thorough, bool unclear = false) { Unclear = unclear; Sample = sample; Finding = finding; Answer = answer; Seconds = seconds; }
     }
 
     /// <summary>
@@ -31,6 +33,7 @@ namespace Wayc.Rules
     {
         /// <summary>Seconds for a question that can be answered with yes or no, and for finding out what it is.</summary>
         public const float Quick = 3, Thorough = 12;
+        private readonly HashSet<(InspectedItem, Substance)> asked = new HashSet<(InspectedItem, Substance)>();
         private Report report;
         private float spent;
 
@@ -45,6 +48,13 @@ namespace Wayc.Rules
             report = sample ?? throw new ArgumentNullException(nameof(sample));
             spent = 0;
         }
+
+        /// <summary>There is one quick question for each thing, so it has to be the right one. Everything can always be asked.</summary>
+        /// <param name="inside">What can be seen in it: when it has been opened, it is another thing to ask about.</param>
+        public bool CanAsk(Question question, InspectedItem item, Substance inside) => question == Question.Everything || !asked.Contains((item, inside));
+
+        /// <summary>That was the quick question about this.</summary>
+        public void Asked(Question question, InspectedItem item, Substance inside) { if (question != Question.Everything) asked.Add((item, inside)); }
 
         /// <returns>The report, once, when it is ready. Null otherwise.</returns>
         public Report Think(float seconds)
@@ -63,7 +73,7 @@ namespace Wayc.Rules
         public static Report Ask(Question question, InspectedItem item, string name, Substance inside = null, string otherwise = null)
         {
             if (question == Question.Everything) return About(item, name, inside, otherwise);
-            Report Say(string finding, Answer answer) => new Report(name, finding, answer, Quick);
+            Report Say(string finding, Answer answer) => new Report(name, finding, answer, Quick, answer == Answer.Open && (inside != null || item.Medicine != null));
             bool drug = inside?.IsDrug ?? item.Medicine is { IsDrug: true }, explosive = inside?.IsExplosive ?? false;
             switch (question)
             {

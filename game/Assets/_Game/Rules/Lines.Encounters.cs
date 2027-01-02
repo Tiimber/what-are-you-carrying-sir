@@ -25,6 +25,8 @@ namespace Wayc.Rules
         public static readonly string[] Halfway = { "This one is going on. Whoever owns it can't keep hold of it.", "Lost luggage, on its way to be lost somewhere else." };
 
         public const string YourSuitcase = "That is your suitcase. Staff may not claim luggage from the belt. It is in the handbook, which is in the suitcase. Treat it like any other bag.";
+        /// <summary>It was not there in the middle of the journey, and somebody who works here would have noticed.</summary>
+        public const string ToppedUp = "That is your suitcase again. Lost property is sorry about the delay, and has given you a new bottle of shampoo. Check it like any other bag.";
         public const string SuitcaseGone = "Your suitcase has left for the next airport. Nobody else here could have sent it on so correctly. So that is that.";
     }
 }

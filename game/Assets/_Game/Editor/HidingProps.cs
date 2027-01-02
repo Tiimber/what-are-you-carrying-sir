@@ -106,7 +106,7 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.5f, .07f, .36f, .03f), Vector3.zero, Palette.Crust, smoothness: .15f, parent: biscuit).XRay(Organic, 4);
             for (int i = 0; i < 8; i++) b.Add(Cylinder(.016f, .01f, 8), V(-.165f + i % 4 * .11f, .037f, i / 4 * .15f - .075f), Palette.Wood, parent: biscuit);
 
-            Substances("glittering white powder in it", shiny, Substance.Crystals, Substance.Sugar);
+            Substances("glittering white powder in it", shiny, Substance.Crystals, Substance.Sugar, Substance.Sparklers);
             Substances("blue-speckled white powder in it", specks, Substance.Washing, Substance.Mixed);
             Substances("coarse grey powder in it", grey, Substance.Fireworks, Substance.Pepper);
             Substances("loose pills in it, with crowns on", crowned, Substance.Party, Substance.Sweets);

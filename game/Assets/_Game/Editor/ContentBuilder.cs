@@ -323,7 +323,7 @@ namespace Wayc.EditorTools
                 SerializedProperty rule = rules.GetArrayElementAtIndex(i), details = rule.FindPropertyRelative("details");
                 var kind = (Threat)rule.FindPropertyRelative("kind").intValue;
                 if (kind == Threat.Drugs)
-                    details.stringValue = "Powder and loose pills can be anything. Look at the grains, and at what else is in the bag. Then press Test. A quick no only rules out one thing. Police if it is forbidden. Flour goes back, with an apology.";
+                    details.stringValue = "Powder and loose pills can be anything. Look at the grains, and at what else is in the bag. Then press Test. There is one quick question for each, and a no only rules out that. Police if it is forbidden. Flour goes back, with an apology.";
                 else if (kind == Threat.Forged)
                     details.stringValue = "Compare the bottle with the doctor's note and the passport. No note, or an old one: bin. Wrong name or colours, far too many pills, or signed by somebody's mum: police. Real pills mostly have the first letter of the name on. If in doubt, test them.";
             }
@@ -614,10 +614,22 @@ namespace Wayc.EditorTools
                 button.gameObject.AddComponent<BoxCollider>().size = V(area.x + .08f, area.y + .1f, .3f);
                 Set(mapButtons[i] = button.gameObject.AddComponent<TvButton>(), ("label", label));
             }
+            Transform line = b.Pivot("Queue page", V(0, 0, front));
+            GameObject picture = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(picture.GetComponent<Collider>());
+            picture.name = "Queue";
+            picture.transform.SetParent(line, false);
+            picture.transform.localPosition = V(0, .46f, -.02f);
+            picture.transform.localScale = V(width - .5f, (width - .5f) * 224 / 1280, 1);
+            picture.GetComponent<Renderer>().sharedMaterial = QueueMaterial();
+            TMP_Text words = b.Text("", V(0, -1, -.04f), new Vector2(width - .6f, 1.5f), 4.4f, Palette.Paper, parent: line);
+            line.gameObject.SetActive(false);
+            var queue = b.Root.AddComponent<QueueScreen>();
+            Set(queue, ("page", line.gameObject), ("picture", picture.GetComponent<Renderer>()), ("words", words), ("caption", caption), ("look", AssetDatabase.LoadAssetAtPath<PanelSettings>(Root + "/UI/Screen.asset")));
             b.Root.AddComponent<BoxCollider>().size = V(width + .5f, height + .5f, .4f);
             Transform screen = b.Pivot("Screen", V(0, 0, front));
             var tv = b.Root.AddComponent<Tv>();
-            Set(tv, ("title", title), ("body", body), ("caption", caption), ("aside", aside), ("band", band), ("mapPage", page.gameObject), ("map", map), ("mapTitle", mapTitle), ("mapText", mapText), ("screen", screen), ("size", new Vector2(width, height)));
+            Set(tv, ("title", title), ("body", body), ("caption", caption), ("aside", aside), ("band", band), ("mapPage", page.gameObject), ("map", map), ("mapTitle", mapTitle), ("mapText", mapText), ("screen", screen), ("size", new Vector2(width, height)), ("queue", queue));
             var data = new SerializedObject(tv);
             Fill(data.FindProperty("buttons"), buttons);
             Fill(data.FindProperty("rows"), rows);
@@ -718,7 +730,7 @@ namespace Wayc.EditorTools
             Set(surroundings, ("first", airport), ("tv", tv), ("rig", rig));
             Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("snapshot", snapshot), ("figurePrefab", figure), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
-                ("sounds", sounds), ("scanner", scanner), ("machine", xray), ("arch", gate), ("box", analyser), ("bin", mouth),
+                ("sounds", sounds), ("scanner", scanner), ("machine", xray), ("arch", gate), ("box", analyser), ("queueScreen", tv.GetComponent<QueueScreen>()), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
             var menu = game.AddComponent<TvMenu>();
             Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),
@@ -864,6 +876,14 @@ namespace Wayc.EditorTools
             T effect = profile.Add<T>();
             AssetDatabase.AddObjectToAsset(effect, profile);
             return effect;
+        }
+
+        private static Material QueueMaterial()
+        {
+            const string path = Root + "/Art/Queue.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null) AssetDatabase.CreateAsset(material = new Material(Shader.Find("Universal Render Pipeline/Unlit")), path);
+            return material;
         }
 
         private static Material MonitorMaterial()
