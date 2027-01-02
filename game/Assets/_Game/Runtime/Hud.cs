@@ -21,11 +21,12 @@ namespace Wayc.Game
         private VisualElement prints, bodyScan, notes;
         private BodyPicture body;
         private QueuePicture queue;
+        private Label queueSays;
         private VisualElement report, reportBar;
         private Label reportTitle, reportText;
         private Button test;
         private PointerArrow arrow;
-        private float bubbleUntil, messageUntil, gradeUntil;
+        private float queueSaysUntil, bubbleUntil, messageUntil, gradeUntil;
         private Rect safeArea;
 
         /// <summary>What the officer looks through.</summary>
@@ -60,7 +61,7 @@ namespace Wayc.Game
             bodyScan = root.Q("bodyScan");
             notes = root.Q("notes");
             body = root.Q<BodyPicture>("body");
-            queue = root.Q<QueuePicture>("queue");
+            queue = root.Q<QueuePicture>("queue"); queueSays = root.Q<Label>("queueSays");
             report = root.Q("report"); reportBar = root.Q("reportBar"); reportTitle = root.Q<Label>("reportTitle"); reportText = root.Q<Label>("reportText");
             test = root.Q<Button>("test");
             test.clicked += () => TestPressed?.Invoke();
@@ -130,10 +131,18 @@ namespace Wayc.Game
         }
 
         /// <summary>Those who wait for their turn. Null when nobody is counting.</summary>
-        public void ShowQueue(WaitingLine line)
+        public void ShowQueue(WaitingLine line, Crowd crowd)
         {
             queue.EnableInClassList(Hidden, line == null);
-            if (line != null) queue.Show(line);
+            if (line != null) queue.Show(line, crowd);
+        }
+
+        /// <summary>Somebody in the queue has a comment.</summary>
+        public void SayFromQueue(string text)
+        {
+            queueSays.text = $"\"{text}\"";
+            queueSays.RemoveFromClassList(Hidden);
+            queueSaysUntil = Time.time + ReadingTime(text) + 1;
         }
 
         /// <summary>Whether there is anything to test with, and whether it has time.</summary>
@@ -295,7 +304,8 @@ namespace Wayc.Game
             ShowPassport(null, null);
             ShowPrints(Array.Empty<RenderTexture>());
             ShowBody(null, null);
-            ShowQueue(null);
+            ShowQueue(null, null);
+            queueSaysUntil = 0;
             ShowReport(null, null);
             ForgetNotes();
             ShowItem(null);
@@ -350,6 +360,7 @@ namespace Wayc.Game
 
         private void Update()
         {
+            if (Time.time > queueSaysUntil) queueSays.AddToClassList(Hidden);
             if (Time.time > gradeUntil) grade.RemoveFromClassList(Shown);
             if (Time.time > bubbleUntil) bubble.RemoveFromClassList(Shown);
             ShowMessages();

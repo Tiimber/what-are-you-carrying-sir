@@ -357,7 +357,7 @@ namespace Wayc.Rules
                 (Stained, Tone.Upset), (OldStain, Tone.Annoyed), (Soaked, Tone.Upset), (Squirted, Tone.Upset),
                 (Again, Tone.Annoyed), (Encore, Tone.Annoyed), (Shaken, Tone.Upset), (Stared, Tone.Annoyed), (Drunk, Tone.Annoyed), (Emptied, Tone.Annoyed), (Wired, Tone.Cheerful),
                 (Snowed, Tone.Upset), (Misted, Tone.Upset), (Woozy, Tone.Calm), (Noticed, Tone.Loudspeaker),
-                (LongQueue, Tone.Annoyed), (Sampled, Tone.Annoyed), (Found, Tone.Calm), (Missed, Tone.Loudspeaker)
+                (LongQueue, Tone.Annoyed), (QueueLaughs, Tone.Cheerful), (QueueBored, Tone.Annoyed), (QueueSighs, Tone.Annoyed), (QueueHushed, Tone.Calm), (Sampled, Tone.Annoyed), (Found, Tone.Calm), (Missed, Tone.Loudspeaker)
             };
             foreach (KeyValuePair<Past, string[]> lines in Returning) groups.Add((lines.Value, lines.Key is Past.Fine or Past.LetThrough ? Tone.Cheerful : Tone.Upset));
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));

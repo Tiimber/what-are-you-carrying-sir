@@ -22,8 +22,8 @@ namespace Wayc.Rules
         /// <param name="pace">Seconds of work between two people who join.</param>
         public WaitingLine(float pace) => this.pace = pace > 0 ? pace : throw new ArgumentOutOfRangeException(nameof(pace));
 
-        /// <summary>They come a little closer together at every airport, until they come as they do everywhere.</summary>
-        public static float Pace(int stop) => 38 - Math.Min(Math.Max(stop, 0), 10);
+        /// <summary>To begin with they come about as fast as a beginner works. They come closer together at every airport, until they come as they do everywhere.</summary>
+        public static float Pace(int stop) => 66 - 3.2f * Math.Min(Math.Max(stop, 0), 10);
 
         /// <summary>Time that is spent on somebody's bag.</summary>
         /// <returns>How many missed their flight meanwhile.</returns>

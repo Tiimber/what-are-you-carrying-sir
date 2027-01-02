@@ -13,6 +13,7 @@ namespace Wayc.Game
         private const string Voices = "Voices/";
         private readonly AudioClip[] noises = new AudioClip[System.Enum.GetValues(typeof(Noise)).Length];
         private readonly Dictionary<string, AudioClip[]> grunts = new Dictionary<string, AudioClip[]>();
+        private readonly AudioSource[] crowd = new AudioSource[4];
         private string[] madeAccents;
         private AudioSource effects, officer, voice, loudspeaker, belt, gadget;
         private AudioClip click, thud, good, bad, chime, alarm, syllable;
@@ -27,6 +28,11 @@ namespace Wayc.Game
             belt = gameObject.AddComponent<AudioSource>();
             gadget = gameObject.AddComponent<AudioSource>();
             gadget.loop = true;
+            for (int i = 0; i < crowd.Length; i++)
+            {
+                crowd[i] = gameObject.AddComponent<AudioSource>();
+                crowd[i].volume = i == 3 ? .5f : .3f;
+            }
             var noise = new System.Random(1);
             float Noise() => (float)noise.NextDouble() * 2 - 1;
             click = Make(-34, .05f, t => Wave(900 - 6000 * t, t) * Fade(t, .05f) * .4f);
@@ -148,6 +154,26 @@ namespace Wayc.Game
             return clip.length;
         }
 
+        /// <summary>Several people in the queue, not quite at the same time and from further away.</summary>
+        public void Murmur(Grunt grunt, int people)
+        {
+            for (int i = 0; i < Mathf.Min(people, 3); i++)
+            {
+                if (Any(Voice.All[UnityEngine.Random.Range(0, Voice.All.Count)].Id, grunt) is not { } clip) continue;
+                crowd[i].clip = clip;
+                crowd[i].PlayDelayed(i * UnityEngine.Random.Range(.08f, .3f));
+            }
+        }
+
+        /// <summary>One of them says something. Only heard when it has been recorded.</summary>
+        public void Heckle(string text)
+        {
+            var clip = Resources.Load<AudioClip>($"{Voices}{Voice.All[UnityEngine.Random.Range(0, Voice.All.Count)].Id}/{SpokenLine.IdOf(text)}");
+            if (clip == null) return;
+            crowd[3].clip = clip;
+            crowd[3].PlayDelayed(.7f);
+        }
+
         private AudioClip Any(string who, Grunt grunt)
         {
             string path = $"{Voices}{who}/{SpokenLine.IdOf(grunt)}";
@@ -175,7 +201,7 @@ namespace Wayc.Game
         /// <summary>Everything but the clicks, which menus need too.</summary>
         public void Pause(bool pause)
         {
-            foreach (AudioSource source in new[] { officer, voice, loudspeaker, belt, gadget })
+            foreach (AudioSource source in new[] { officer, voice, loudspeaker, belt, gadget }.Concat(crowd))
                 if (pause) source.Pause(); else source.UnPause();
         }
 

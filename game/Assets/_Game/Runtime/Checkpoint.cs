@@ -71,6 +71,8 @@ namespace Wayc.Game
         private readonly Analyser analyser = new Analyser();
         private Report report;
         private WaitingLine line;
+        private Crowd crowd = new Crowd();
+        private float nextHeckle;
         private readonly List<Regular> regulars = new List<Regular>(), met = new List<Regular>();
         private readonly HashSet<string> phrases = new HashSet<string>();
         private PassengerDefinition passenger;
@@ -131,7 +133,7 @@ namespace Wayc.Game
             };
             arch.Show(false);
             machine.PeeledAway += () => Say(Lines.Peeled, Weight.Important);
-            machine.Dizzy += () => { bag.Sway(); Say(Lines.Dizzy, Weight.Important); };
+            machine.Dizzy += () => { bag.Sway(); Hear(crowd.Laugh("dizzy")); Say(Lines.Dizzy, Weight.Important); };
             hud.PromptRead += () => guide?.Acknowledge();
             pointer.ContinuePressed += () => { if (!Paused) guide?.Acknowledge(); };
             belt.Emptied += Leave;
@@ -171,7 +173,8 @@ namespace Wayc.Game
             Log = new ShiftLog();
             hud.ShowProgress(length > 0 ? 0 : (float?)null);
             line = what.IsTutorial ? null : new WaitingLine(WaitingLine.Pace(stop ?? int.MaxValue));
-            hud.ShowQueue(line);
+            crowd = new Crowd();
+            hud.ShowQueue(line, crowd);
             career = stop.HasValue;
             regulars.Clear();
             met.Clear();
@@ -264,7 +267,7 @@ namespace Wayc.Game
             passenger = definition;
             BreakMachine();
             person = Meet(definition, random);
-            mood = new Mood(random.Range(-.1f, .4f) + (regular?.Grudge ?? 0) - (line?.Irritation ?? 0) * .7f);
+            mood = new Mood(random.Range(-.1f, .4f) + (regular?.Grudge ?? 0) - Irritation * .7f);
             belt.Restart();
             inspection = PackBag(definition, random);
             hud.ForgetNotes();
@@ -280,6 +283,7 @@ namespace Wayc.Game
             figure.Mood = mood.Value;
             hud.ShowPassport(person, photo.Take(person.Appearance), regular?.Stamp);
             line?.Next();
+            crowd.Next();
             phase = Phase.Arriving;
             atDesk = aside = false;
             figure.WalkTo(DropOff, () =>
@@ -288,7 +292,7 @@ namespace Wayc.Game
                 // What matters is said even by those who do not talk.
                 if (passenger == mission.Finale) Say(Lines.Found, Weight.Important);
                 else if (regular != null) Say(Lines.MetBefore(regular.Past), Weight.Important);
-                else Say(line != null && line.Irritation > .5f ? Lines.LongQueue : Lines.Greeting);
+                else Say(Irritation > .5f ? Lines.LongQueue : Lines.Greeting);
                 Tell(Signal.Arrived);
                 if (notice != null) guide.Interrupt(notice);
                 notice = null;
@@ -443,6 +447,7 @@ namespace Wayc.Game
                 gadget.Surprise.Appear();
                 sounds.Play(gadget.Surprise.Noise);
                 if (gadget.Surprise.Foams) hud.Glass.Foam();
+                Hear(crowd.Laugh("surprise " + gadget.Surprise.Id));
                 Say(Lines.Surprise(gadget.Surprise.Id), Weight.Important);
                 Gesture(Rules.Gesture.Startle);
                 Mutter(Grunt.Oh);
@@ -460,6 +465,7 @@ namespace Wayc.Game
         private void Suffer(Effect effect)
         {
             BagItem item = handling.Held;
+            if (effect is not (Effect.TakenOff or Effect.Sipped or Effect.Flicker)) Hear(crowd.Laugh(effect is Effect.Drunk or Effect.Emptied or Effect.Tasted ? "eating" : effect.ToString()));
             switch (effect)
             {
                 case Effect.Shades: case Effect.Cosy: case Effect.TakenOff: hud.Glass.Wear(effect); break;
@@ -521,6 +527,7 @@ namespace Wayc.Game
             Say(Lines.About(item.Inspected.Spec), Weight.SmallTalk);
             Gesture(Manners.Shown(item.Inspected.Spec));
             Mutter(Random.value < .5f ? Grunt.Hmm : Grunt.Mhm, .12f);
+            Hear(crowd.Search());
             Tell(Signal.Picked, item.Inspected.Spec);
         }
 
@@ -664,6 +671,7 @@ namespace Wayc.Game
             bag.SetOpen(false);
             sounds.Alarm();
             figure.HandsUp = true;
+            Hear(crowd.Arrest());
             Say(Lines.Police, Weight.Important);
             officer = Instantiate(figurePrefab, Gate, Quaternion.identity);
             officer.Build(Appearance.Random(new SeededRandom(seed + count)), true);
@@ -723,6 +731,7 @@ namespace Wayc.Game
                 case Antic.Stared: Say(Lines.Stared); Mutter(Grunt.Hmm); break;
                 case Antic.Noticed: if (!hud.IsAnnouncing) hud.Announce(Draw(noticed)); Mutter(Grunt.Oops); break;
             }
+            if (antic is Antic.Encore or Antic.Shaken) Hear(crowd.Laugh("antics"));
             Gesture(Manners.About(antic));
         }
 
@@ -750,8 +759,7 @@ namespace Wayc.Game
             spoken = true;
             nextRemark = Mathf.Max(nextRemark, Time.time + Talk.Silence(person.Talkative));
             if (Random.value > Talk.Chance(weight, person.Talkative)) return;
-            if (!said.TryGetValue(lines, out Deck deck)) said[lines] = deck = new Deck(lines);
-            string text = Draw(deck);
+            string text = DrawFrom(lines);
             if (talk.Wants(text, Time.time, weight, mood.Value < Furious)) Say(text);
         }
 
@@ -784,7 +792,7 @@ namespace Wayc.Game
 
             if (checking)
             {
-                mood.Wait(Time.deltaTime, line?.Irritation ?? 0, bag.IsOpen || holding);
+                mood.Wait(Time.deltaTime, Irritation, bag.IsOpen || holding);
                 // Listening to the supervisor is nobody's fault.
                 if (line != null && prompt?.Until != Signal.Acknowledged) Hold(Time.deltaTime);
                 hud.AllowPrinting(machine.CanPrint);
@@ -804,6 +812,7 @@ namespace Wayc.Game
                 if (Time.time > nextYawn) Mutter(Random.value < .5f ? Grunt.Yawn : Grunt.Hum);
                 if (later is { } soon && Time.time > laterAt) { Mutter(soon); later = null; }
             }
+            if (!Paused && mission != null) crowd.Pass(Time.deltaTime);
             if (!Paused && analyser.Think(Time.deltaTime) is { } ready)
             {
                 report = ready;
@@ -814,7 +823,7 @@ namespace Wayc.Game
             if (box.isActiveAndEnabled) box.Work(analyser);
             hud.ShowTest(mission != null && machine.Can(MachineFeature.Analyser), !analyser.IsBusy);
             hud.ShowReport(analyser, phase == Phase.Checking ? report : null);
-            if (line != null) hud.ShowQueue(line);
+            if (line != null) hud.ShowQueue(line, crowd);
             if (figure != null) figure.Mood = mood.Value;
             if (!Paused && phase == Phase.Between && Time.time > nextStep) GoOn();
             if (mission != null && Time.time > nextNotice && !hud.IsAnnouncing && !(IsLast && phase == Phase.Between))
@@ -822,6 +831,29 @@ namespace Wayc.Game
                 nextNotice = Time.time + Random.Range(75, 110);
                 hud.Announce(Draw(announcements));
             }
+        }
+
+        /// <summary>How the queue feels about it. Nobody waits in the tutorial.</summary>
+        private float Irritation => line == null ? 0 : crowd.Ease(line.Irritation);
+
+        /// <summary>Those who wait have seen something, and make themselves heard.</summary>
+        private void Hear(Stir stir)
+        {
+            if (stir == Stir.None || line == null || line.Length == 0) return;
+            if (stir == Stir.Laugh) sounds.Murmur(Grunt.Laugh, line.Length);
+            else if (stir is Stir.Sigh or Stir.Bored) sounds.Murmur(Grunt.Sigh, line.Length);
+            // The silence says enough, and one comment at a time is enough of the others too.
+            if (Time.time < nextHeckle && stir != Stir.Hush) return;
+            string text = DrawFrom(stir switch { Stir.Laugh => Lines.QueueLaughs, Stir.Bored => Lines.QueueBored, Stir.Sigh => Lines.QueueSighs, _ => Lines.QueueHushed });
+            nextHeckle = Time.time + Random.Range(14f, 24f);
+            hud.SayFromQueue(text);
+            sounds.Heckle(text);
+        }
+
+        private string DrawFrom(string[] lines)
+        {
+            if (!said.TryGetValue(lines, out Deck deck)) said[lines] = deck = new Deck(lines);
+            return Draw(deck);
         }
 
         /// <summary>Time passes for everybody else as well.</summary>

@@ -12,6 +12,18 @@ namespace Wayc.Rules
             "There are children back there who were born in this queue.", "I have a flight. I had a flight."
         };
 
+        /// <summary>From somebody in the queue, when something has made their day.</summary>
+        public static readonly string[] QueueLaughs = { "Do that again!", "I take it back. Worth the wait.", "Is this on the television?", "I nearly missed that. Like my flight.", "Best airport I've been to all day." };
+
+        /// <summary>When they have seen it before.</summary>
+        public static readonly string[] QueueBored = { "Yes, yes. We saw that one.", "That is the only trick there is.", "It was funny at ten o'clock.", "That's enough now." };
+
+        /// <summary>When one more thing comes out of the same bag.</summary>
+        public static readonly string[] QueueSighs = { "Every sock? Really? Every single sock?", "Some of us have a plane to catch.", "Now it is the labels. All of the labels.", "You could just ask what is in it!", "I've seen that bag more than my own family." };
+
+        /// <summary>When the police have been there.</summary>
+        public static readonly string[] QueueHushed = { "I didn't see anything.", "I like the queue. It's a good queue.", "Everybody stand up straight." };
+
         /// <summary>The loudspeaker, when somebody did not get to their flight because of the queue.</summary>
         public static readonly string[] Missed =
         {
