@@ -48,7 +48,7 @@ namespace Wayc.Game
             }
         }
 
-        /// <summary>A page with a list to the left, and a text and up to two buttons to the right.</summary>
+        /// <summary>A page with a list to the left, and a text and up to three buttons to the right.</summary>
         public void ShowList(string heading, string text, (string title, string stamp, Color colour, bool chosen, Action action)[] list, params (string label, Action action)[] choices)
         {
             ShowMenu(heading, null);

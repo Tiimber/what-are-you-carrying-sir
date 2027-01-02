@@ -85,6 +85,8 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
   passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
   `MachineFault` strikes halfway through the shift, and the supervisor tells about it then.
+- Three players can share a game (`Profiles`): staff lockers on the first page of the TV, each with a career and what has been explained. `ProfileFile` saves them after
+  every shift, with the file before as a backup. Nothing about a player goes in `PlayerPrefs`. An unfinished shift is not saved.
 - Announcements are drawn from a `Deck`: everything is said once before anything is said again. They are in `Lines.Airport.cs`.
 - People come with one of 25 kinds of bag (`Editor/Suitcases.cs`), in different sizes and ways to open (`Bag.Panel`). Whoever owns something important that does
   not fit gets the first kind. All bags look about the same in the X-ray picture, and the bag never gives anything away.

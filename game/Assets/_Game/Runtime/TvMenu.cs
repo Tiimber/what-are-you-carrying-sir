@@ -14,7 +14,6 @@ namespace Wayc.Game
     {
         private const float CheckingIn = .9f;
         private const float FlightTime = 3.2f;
-        private const string SavedCareer = "career";
 
         [SerializeField] private Tv tv;
         [SerializeField] private CameraRig rig;
@@ -24,6 +23,8 @@ namespace Wayc.Game
         [SerializeField] private Sounds sounds;
         [SerializeField] private MissionDefinition tutorial;
         [SerializeField] private StoryDefinition story;
+        private ProfileFile file;
+        private Profiles profiles;
         private Career career;
         private MissionDefinition current;
         private Camera view;
@@ -38,11 +39,12 @@ namespace Wayc.Game
             hud.BreakPressed += TakeBreak;
             checkpoint.BreakWanted += TakeBreak;
             checkpoint.MissionOver += ShowResult;
-            career = story.NewCareer();
-            career.Load(PlayerPrefs.GetString(SavedCareer));
+            checkpoint.Learned += () => file.Save(profiles);
+            file = new ProfileFile(Application.persistentDataPath);
+            profiles = file.Load();
             rig.Watch(tv, true);
             GoToTv();
-            ShowMain();
+            ShowProfiles(profiles.Chosen);
         }
 
         private void OnDestroy() => Time.timeScale = 1;
@@ -63,12 +65,54 @@ namespace Wayc.Game
             Time.timeScale = 1;
         }
 
+        /// <summary>Who is playing. Everybody has a locker with a career in it.</summary>
+        private void ShowProfiles(int chosen)
+        {
+            onBreak = atWork = false;
+            current = null;
+            var list = Enumerable.Range(0, Profiles.Count).Select(i =>
+            {
+                Profile p = profiles[i];
+                Career c = CareerOf(p);
+                return ($"{i + 1}. {(p.IsEmpty ? "Empty locker" : story.Ranks[c.Rank].title)}", p.IsEmpty ? "FREE" : $"DAY {c.Worked + 1}", p.IsEmpty ? Palette.LiquidLamp : Palette.MetalLamp, i == chosen, (Action)(() => ShowProfiles(i)));
+            }).ToArray();
+            (string, Action) start = ("Clock in", () => ClockIn(chosen)), quit = ("Quit", Application.Quit);
+            if (profiles[chosen].IsEmpty) tv.ShowList("Who is working today?", "Nobody has this locker. It comes with a uniform, a badge and somebody else's sandwich.", list, start, quit);
+            else tv.ShowList("Who is working today?", Describe(chosen), list, start, ("Empty the locker", () => AskToEmpty(chosen)), quit);
+        }
+
+        private Career CareerOf(Profile profile)
+        {
+            Career its = story.NewCareer();
+            its.Load(profile.Career);
+            return its;
+        }
+
+        private string Describe(int number)
+        {
+            Career c = CareerOf(profiles[number]);
+            return $"{story.Stops[c.Stop].airport.DisplayName}\nDays worked: {c.Worked}\nAirports reached: {c.Farthest + 1} of {story.Stops.Count}\nWarnings: {c.Warnings} of {Career.MaxWarnings}";
+        }
+
+        private void ClockIn(int number)
+        {
+            profiles.Chosen = number;
+            file.Save(profiles);
+            checkpoint.Player = profiles.Current;
+            career = CareerOf(profiles.Current);
+            visiting = 0;
+            ShowMain();
+        }
+
+        private void AskToEmpty(int number) => tv.ShowMenu($"Empty locker {number + 1}?", $"{story.Ranks[CareerOf(profiles[number]).Rank].title}\n{Describe(number)}\n\nAll of it will be gone, and everything will be explained again. Nobody keeps a copy.",
+            ("Leave it", () => ShowProfiles(number)), ("Empty it", () => { profiles[number].Clear(); file.Save(profiles); ShowProfiles(number); }));
+
         private void ShowMain()
         {
             onBreak = atWork = false;
             current = null;
-            tv.ShowMenu("What are you carrying, sir?", "We are hiring at several airports. No questions asked, which is ironic.",
-                ("Your career", ShowCareer), ("Visit an airport", () => ShowWorld(visiting)), ("Tutorial", () => Play(tutorial)), ("Quit", Application.Quit));
+            tv.ShowMenu("What are you carrying, sir?", profiles.Current.IsEmpty ? "Welcome to your first day. There is a tutorial. It is shorter than the queue." : "We are hiring at several airports. No questions asked, which is ironic.",
+                ("Your career", ShowCareer), ("Visit an airport", () => ShowWorld(visiting)), ("Tutorial", () => Play(tutorial)), ("Change locker", () => ShowProfiles(profiles.Chosen)), ("Quit", Application.Quit));
         }
 
         private StoryDefinition.Stop Stop => story.Stops[career.Stop];
@@ -109,8 +153,8 @@ namespace Wayc.Game
 
         private void SaveCareer()
         {
-            PlayerPrefs.SetString(SavedCareer, career.Save());
-            PlayerPrefs.Save();
+            profiles.Current.Career = career.Save();
+            file.Save(profiles);
         }
 
         /// <summary>The boss has an opinion about today.</summary>

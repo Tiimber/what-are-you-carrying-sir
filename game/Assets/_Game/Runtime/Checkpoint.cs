@@ -20,7 +20,6 @@ namespace Wayc.Game
         /// <summary>About where they have their pockets.</summary>
         private static readonly Vector3 Pocket = new Vector3(0, 3, -1);
 
-        private const string KnownTopics = "Known topics";
         /// <summary>How many have packed in something that was not made for it.</summary>
         private const float OddBags = .4f;
         /// <summary>Seconds, at least, between two noises from the officer, and before a yawn when nothing else is heard.</summary>
@@ -135,6 +134,11 @@ namespace Wayc.Game
             belt.AtDesk += tray => Tell(tray ? Signal.TrayAtDesk : Signal.AtDesk);
         }
 
+        /// <summary>Who is playing, which decides what has to be explained.</summary>
+        public Profile Player { get; set; } = new Profile();
+        /// <summary>Something new was explained to the player.</summary>
+        public event System.Action Learned;
+
         /// <summary>Gets everything ready for a mission. The first passenger comes with <see cref="Next"/>.</summary>
         /// <param name="passengers">How many come before the shift is over. 0 goes on until you leave.</param>
         public void Load(MissionDefinition what, int passengers = 0)
@@ -148,12 +152,11 @@ namespace Wayc.Game
             sounds.Officer = Voice.Officers[seed % Voice.Officers.Count];
             Log = new ShiftLog();
             hud.ShowProgress(length > 0 ? 0 : (float?)null);
-            string known = PlayerPrefs.GetString(KnownTopics);
-            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol).Concat(Lessons.About(what.Airport.MachineLevel)), known.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
+            guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol).Concat(Lessons.About(what.Airport.MachineLevel)), Player.Topics);
             guide.Learned += topic =>
             {
-                string before = PlayerPrefs.GetString(KnownTopics);
-                PlayerPrefs.SetString(KnownTopics, before.Length == 0 ? topic : before + "," + topic);
+                Player.Learn(new[] { topic });
+                Learned?.Invoke();
             };
             belt.StopsInMachine = what.IsTutorial;
             machine.Load(what.Airport.MachineLevel, MachineFault.None);

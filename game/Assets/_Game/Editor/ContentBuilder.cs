@@ -500,17 +500,17 @@ namespace Wayc.EditorTools
             TMP_Text body = b.Text("", V(-1.75f, -.4f, front - .04f), new Vector2(3.1f, 2.8f), 2.3f, Palette.Paper);
             body.alignment = TextAlignmentOptions.TopLeft;
             TMP_Text caption = b.Text("", V(0, -.4f, front - .04f), new Vector2(width - .6f, 2), 7, Palette.Paper);
-            var buttons = new TvButton[4];
+            var buttons = new TvButton[5];
             for (int i = 0; i < buttons.Length; i++)
             {
-                Transform button = b.Pivot("Button " + (i + 1), V(1.75f, .62f - i * .72f, front - .02f));
-                b.Add(RoundedBox(3.1f, .6f, .06f, .03f), Vector3.zero, Palette.Paper, smoothness: .1f, glow: .3f, parent: button);
-                TMP_Text label = b.Text("", V(0, 0, -.05f), new Vector2(2.8f, .5f), 3, Palette.Sign, parent: button);
-                button.gameObject.AddComponent<BoxCollider>().size = V(3.1f, .7f, .3f);
+                Transform button = b.Pivot("Button " + (i + 1), V(1.75f, .78f - i * .6f, front - .02f));
+                b.Add(RoundedBox(3.1f, .5f, .06f, .03f), Vector3.zero, Palette.Paper, smoothness: .1f, glow: .3f, parent: button);
+                TMP_Text label = b.Text("", V(0, 0, -.05f), new Vector2(2.8f, .42f), 2.8f, Palette.Sign, parent: button);
+                button.gameObject.AddComponent<BoxCollider>().size = V(3.1f, .6f, .3f);
                 Set(buttons[i] = button.gameObject.AddComponent<TvButton>(), ("label", label));
             }
             // A list to the left of the buttons, for missions and rules.
-            TMP_Text aside = b.Text("", V(1.8f, .32f, front - .04f), new Vector2(3, 1.5f), 2.2f, Palette.Paper);
+            TMP_Text aside = b.Text("", V(1.8f, .44f, front - .04f), new Vector2(3, 1.44f), 2.2f, Palette.Paper);
             aside.alignment = TextAlignmentOptions.TopLeft;
             var rows = new TvRow[TvRows];
             for (int i = 0; i < rows.Length; i++)
