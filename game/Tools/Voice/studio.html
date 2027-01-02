@@ -15,6 +15,16 @@ div.look{grid-column:1/-1}div.look:empty{display:none}button.look{color:var(--ba
 #msg{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:14px 20px;text-align:center;min-height:52px}#msg.bad{background:var(--bad)}
 #now{position:fixed;left:0;right:0;bottom:52px;background:var(--paper);border-top:1px solid var(--line);padding:10px 20px;text-align:center}#now small{display:block;color:var(--soft)}
 progress{width:100%;height:12px;accent-color:var(--brand)}
+#partProgress h3{font-size:15px;margin:18px 0 4px}.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#e3e4ea;vertical-align:-1px}.key i.made,.bar .made{background:var(--brand)}.key i.wait,.bar .wait{background:#9b86e0}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.meters button{display:grid;grid-template-columns:1fr auto;gap:3px 10px;text-align:left;background:none;border:0;border-radius:8px;padding:6px;margin:0 -6px;min-height:44px;font-weight:400}.meters button:hover{background:#eeeef3}
+.meters b{font-weight:600}.meters small{color:var(--soft);font-variant-numeric:tabular-nums}.bar{grid-column:1/-1;display:flex;gap:2px;height:10px;background:#e3e4ea;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;transition:width .6s}.bar i[hidden]{display:none}
+.live::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:7px;vertical-align:1px}
+#hours{position:relative;height:170px;margin:8px 0 26px 34px}#hours .grid{position:absolute;left:0;right:0;border-top:1px solid #e3e4ea}#hours .grid span{position:absolute;right:100%;margin-right:8px;top:-9px;font-size:12px;color:var(--soft)}
+#hours .cols{position:absolute;inset:0;display:flex}#hours button{flex:1;position:relative;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:none;cursor:default}#hours button:hover,#hours button:focus-visible{background:#5438a814}
+#hours button i{position:absolute;left:14%;right:14%;bottom:0;max-width:24px;margin:auto;background:var(--brand);border-radius:4px 4px 0 0;transition:height .6s}#hours button.now i{background:#9b86e0}#hours button span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:5px;font-size:12px;font-weight:400;color:var(--soft)}
+#tip{position:fixed;z-index:3;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;white-space:pre-line;transform:translate(-50%,calc(-100% - 8px))}
+details{color:var(--soft);font-size:14px}summary{cursor:pointer;padding:6px 0}table{border-collapse:collapse;color:var(--ink);font-variant-numeric:tabular-nums}td,th{padding:4px 14px 4px 0;text-align:right;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+@media(max-width:640px){.meters{grid-template-columns:1fr}}
 html{scroll-padding-top:72px}section{scroll-margin-top:0}
 nav{position:sticky;top:10px;z-index:2;display:flex;gap:4px;width:fit-content;max-width:100%;overflow-x:auto;margin:12px auto 0;padding:5px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #2b2f3a33}
 nav a{padding:8px 14px;min-height:40px;border-radius:9px;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}nav a:hover{background:var(--desk)}nav a[aria-current]{background:var(--brand);color:#fff}
@@ -23,7 +33,11 @@ nav a{padding:8px 14px;min-height:40px;border-radius:9px;color:var(--ink);font-w
 </style>
 <main>
 <h1>Voice studio</h1><p>Record five tones of voice. The game's lines are then spoken in them. Nothing leaves this computer.</p>
-<nav aria-label="Parts of the page"><a href="#partMic">Microphone</a><a href="#partTones">Tones</a><a href="#partNoises">Noises</a><a href="#partLines">Lines</a><a href="#partAccents">Accents</a><a href="#partListen">Listen and fix</a></nav>
+<nav aria-label="Parts of the page"><a href="#partProgress">Progress</a><a href="#partMic">Microphone</a><a href="#partTones">Tones</a><a href="#partNoises">Noises</a><a href="#partLines">Lines</a><a href="#partAccents">Accents</a><a href="#partListen">Listen and fix</a></nav>
+<section id="partProgress"><h2>Progress</h2><p id="sum"></p>
+<div class="key"><span><i class="made"></i>made</span><span><i class="wait"></i>in the queue</span><span><i></i>not asked for</span></div>
+<h3>Lines and noises</h3><div id="meters" class="meters"></div><h3>Accents</h3><div id="accentMeters" class="meters"></div>
+<h3>Finished per hour, the last 24 hours</h3><div id="hours"></div><details><summary>As a table</summary><table id="hourTable"></table></details></section>
 <section id="partMic"><h2>Microphone</h2><p id="micInfo">Use the built-in microphone, 20 to 30 cm away, in a quiet room. The steady noise of a fan is removed, but less of it is still better. Bluetooth earbuds sound like a phone call.</p>
 <div class="row"><button id="micOn" class="main">Turn on the microphone</button><select id="mic" hidden aria-label="Microphone"></select><div class="meter" aria-hidden="true"><i id="level"></i></div></div></section>
 <section id="partTones"><h2>1. Record the tones</h2><p>Act a bit more than feels natural. The way you say it is copied too, not only the voice.</p><div id="tones"></div></section>
@@ -34,7 +48,7 @@ nav a{padding:8px 14px;min-height:40px;border-radius:9px;color:var(--ink);font-w
 <section id="partListen"><h2>5. Listen and fix</h2><p>"Make" makes only that line, right away. "Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound. Lines that were hard to understand, or have a pause in the wrong place, are marked in red. "Later" keeps them in a list of their own, and "Dismiss" says that they are fine.</p>
 <div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label>Show <select id="show"><option value="all">all</option><option value="missing">not made</option><option value="made">made</option><option value="odd">to look at</option><option value="misheard">words heard wrong</option><option value="paused">odd pauses</option><option value="later">kept for later</option></select></label><button id="these" hidden></button><span id="count"></span></div>
 <div id="lines" style="margin-top:12px"></div></section>
-</main><div id="now" hidden></div><div id="msg" role="status">Ready.</div>
+</main><div id="tip" hidden></div><div id="now" hidden></div><div id="msg" role="status">Ready.</div>
 <script>
 const $=id=>document.getElementById(id);let S,ctx,stream,rec=null,saving=false,player=new Audio(),shown='',editing=null;
 const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e};
@@ -77,9 +91,37 @@ const inAccent=(a,l)=>({...l,key:a.id+'/'+l.id,check:a.checks[l.id],mark:a.marks
 // Buttons to the lines that may have something wrong with them.
 const lookAt=(lines,voice,tone)=>[[misheard,'misheard','Heard wrong'],[paused,'paused','Odd pauses']].map(([is,show,name])=>[lines.filter(is).length,show,name]).filter(([n])=>n)
   .map(([n,show,name])=>el('button',{className:'look',textContent:`${name}: ${n}`,onclick:()=>look(voice,tone,show)}));
+const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+// How far each kind of sound has come. What is made again is still counted as made.
+function kinds(){
+  const busy=new Set(S.busy),current=S.busy[0],row=(name,keys,made,go)=>({name,all:keys.length,made:keys.filter(made).length,wait:keys.filter(k=>!made(k)&&busy.has(k)).length,live:keys.includes(current),go});
+  const done=new Set(S.lines.filter(l=>l.done).map(l=>l.id)),noisy=new Set(S.noises.filter(g=>g.parts).map(g=>g.id)),spoken=S.lines.filter(l=>l.tone!=='loudspeaker');
+  return {own:[...S.tones.map(t=>row(t.id==='loudspeaker'?'Announcer':t.id[0].toUpperCase()+t.id.slice(1),S.lines.filter(l=>l.tone===t.id).map(l=>l.id),k=>done.has(k),()=>look(S.voices.find(v=>v.id==='middle')?.id||S.voices[0].id,t.id,'all'))),
+      row('Noises',S.noises.map(g=>g.id),k=>noisy.has(k),()=>$('partNoises').scrollIntoView())],
+    accents:S.accents.map(a=>row(nameOf(a),spoken.map(l=>a.id+'/'+l.id),k=>k.slice(a.id.length+1) in a.made,()=>look(a.id+'-man','all','all')))};
+}
+function meters(box,rows){                       // the same elements are kept, so that the bars grow instead of jumping
+  if(box.children.length!==rows.length)box.replaceChildren(...rows.map(()=>el('button',{},el('b'),el('small'),el('span',{className:'bar'},el('i',{className:'made'}),el('i',{className:'wait'})))));
+  rows.forEach((r,n)=>{const b=box.children[n],[name,text,bar]=b.children;name.textContent=r.name;name.className=r.live?'live':'';text.textContent=`${r.made} of ${r.all}`+(r.wait?`, ${r.wait} in the queue`:'');
+    bar.children[0].style.width=r.made/r.all*100+'%';bar.children[1].style.width=r.wait/r.all*100+'%';bar.children[1].hidden=!r.wait;b.title=r.live?'Being made right now':'';b.onclick=r.go})}
+const sorts=[['yours','your lines'],['announcer','announcements'],['accents','accents'],['noises','noises']];
+function drawProgress(){
+  const k=kinds(),every=[...k.own,...k.accents],sum=f=>every.reduce((a,r)=>a+r[f],0),h=S.history;
+  $('sum').textContent=`${sum('made')} of ${sum('all')} sounds are made, ${sum('wait')} more are in the queue. Choose a kind to listen to it.`;
+  meters($('meters'),k.own);meters($('accentMeters'),k.accents);
+  if(!h)return;
+  const total=x=>sorts.reduce((a,[s])=>a+x[s],0),most=Math.max(4,...h.map(total)),step=[2,5,10,20,25,50,100,200,500,1000,2000].find(s=>most/s<=4)||5000,top=Math.ceil(most/step)*step,box=$('hours');
+  if(!box.children.length)box.append(el('div'),el('div',{className:'cols'},...h.map(()=>el('button',{type:'button'},el('i'),el('span')))));
+  box.children[0].replaceChildren(...Array.from({length:top/step+1},(_,n)=>el('div',{className:'grid',style:`bottom:${n*step/top*100}%`},el('span',{textContent:n*step}))));
+  h.forEach((x,n)=>{const b=box.children[1].children[n],now=n===h.length-1,name=`${clock(x.from)} to ${now?'now':clock(x.from+3600)}`,tell=()=>{const t=$('tip'),r=b.firstChild.getBoundingClientRect();
+      t.textContent=[`${total(x)} finished`,name,...sorts.filter(([s])=>x[s]).map(([s,w])=>`${x[s]} ${w}`)].join('\n');t.hidden=false;t.style.left=Math.min(innerWidth-90,Math.max(90,r.left+r.width/2))+'px';t.style.top=r.top+'px'};
+    b.className=now?'now':'';b.children[0].style.height=total(x)/top*100+'%';b.children[1].textContent=(h.length-1-n)%4?'':clock(x.from);b.ariaLabel=`${name}: ${total(x)} finished`;b.onpointerenter=b.onfocus=tell;b.onpointerleave=b.onblur=()=>$('tip').hidden=true});
+  $('hourTable').replaceChildren(el('tr',{},...['From','Finished',...sorts.map(([,w])=>w)].map(w=>el('th',{textContent:w[0].toUpperCase()+w.slice(1)}))),...[...h].reverse().map(x=>el('tr',{},...[clock(x.from),total(x),...sorts.map(([s])=>x[s])].map(v=>el('td',{textContent:v})))));
+}
 function draw(force){
   if(!S||editing&&!force)return;
   if(!S.noises||S.accents.some(a=>!a.checks))return say('The studio has been updated. Stop it with Ctrl+C and start it again: it goes on where it was.',true);
+  drawProgress();
   $('tones').replaceChildren(...S.tones.map(t=>el('div',{className:'tone'},el('h3',{textContent:t.id}),el('p',{textContent:t.how}),el('div',{className:'read',textContent:t.text}),
     el('div',{className:'row'},recButton(t.sample?'Record again':'Record','/sample',{tone:t.id}),el('button',{textContent:'Play',disabled:!t.sample,onclick:()=>play('/sample?'+new URLSearchParams({tone:t.id,v:t.sample}))}),t.sample?'Recorded':'Not recorded yet'))));
   $('noises').replaceChildren(...S.noises.map(g=>el('div',{className:'line'},el('div',{},g.how+' ',el('small',{className:S.errors[g.id]?'bad':'',textContent:S.errors[g.id]||(S.busy.includes(g.id)?'in the queue':g.parts?g.parts+(g.parts>1?' versions':' version'):'')})),

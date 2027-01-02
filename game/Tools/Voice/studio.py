@@ -527,6 +527,29 @@ def spread(keys: list[str], few: int) -> list[str]:
     return keys[::max(1, len(keys) // max(1, few))][:few]
 
 
+past: dict = {"read": 0, "hours": []}
+
+
+def history(s: dict, d: dict) -> list[dict]:
+    """How many sounds were finished in each of the last 24 hours, by the clock. What was made more than once counts where it was made last."""
+    if time.time() - past["read"] < 10:
+        return past["hours"]
+    files = [("accents", clip(f"{a['id']}-woman", l["id"])) for a in s["accents"] for l in passengers(s) if f"{a['id']}/{l['id']}" in d["clips"]]
+    files += [("announcer" if l["tone"] == "loudspeaker" else "yours", clip(voices_of(l, s["voices"])[-1]["id"], l["id"])) for l in s["lines"] if l["id"] in d["clips"]]
+    files += [("noises", clip("officer", f"{g['id']}-1")) for g in s["grunts"]]
+    first = int(time.time() // 3600 - 23) * 3600
+    hours = [{"from": first + n * 3600, "yours": 0, "announcer": 0, "noises": 0, "accents": 0} for n in range(24)]
+    for what, file in files:
+        try:
+            n = int((file.stat().st_mtime - first) // 3600)
+        except FileNotFoundError:
+            continue
+        if 0 <= n < 24:
+            hours[n][what] += 1
+    past.update(read=time.time(), hours=hours)
+    return hours
+
+
 def view() -> dict:
     s = script()
     with lock:
@@ -534,7 +557,7 @@ def view() -> dict:
     when = {key: n for n, key in enumerate(d["clips"])}
     made = {a["id"]: sorted((l["id"] for l in passengers(s) if accent_done(a, l, d)), key=lambda i: when[f"{a['id']}/{i}"]) for a in s["accents"]}
     return {
-        "now": progress(busy), "busy": busy, "errors": wrong, "voices": s["voices"],
+        "now": progress(busy), "history": history(s, d), "busy": busy, "errors": wrong, "voices": s["voices"],
         "tones": [{"id": t, "how": how, "text": text, "sample": stamp(sample(t)) if sample(t).exists() else ""} for t, (_, how, text) in TONES.items()],
         "noises": [{**g, "sample": stamp(noise(g["id"])) if noise(g["id"]).exists() else "", "made": d["clips"].get(g["id"], ""), "converts": converts(g["id"], d),
                     "parts": sum(clip("officer", f"{g['id']}-{n}").exists() for n in range(1, ATTEMPTS + 1))} for g in s["grunts"]],
