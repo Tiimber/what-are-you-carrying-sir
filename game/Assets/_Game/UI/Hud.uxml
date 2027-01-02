@@ -25,7 +25,17 @@
           <ui:Label class="verdict-hint" text="Belt forward" picking-mode="Ignore" />
         </ui:VisualElement>
       </ui:VisualElement>
-      <ui:Button name="open" class="button primary heavy" text="Open bag" />
+      <ui:VisualElement class="belt" picking-mode="Ignore">
+        <ui:Button name="otherRoom" class="button send hidden">
+          <ui:Label class="verdict-title heavy" text="Other room" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Still suspicious" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="stepAside" class="button send hidden">
+          <ui:Label class="verdict-title heavy" text="Step aside" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="And the next one" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="open" class="button primary heavy" text="Open bag" />
+      </ui:VisualElement>
     </ui:VisualElement>
       <ui:Button name="passport" class="passport">
         <ui:VisualElement class="passport-cover" picking-mode="Ignore">
@@ -66,7 +76,29 @@
     </ui:VisualElement>
     <ui:VisualElement name="verdicts" class="verdicts hidden" picking-mode="Ignore">
       <ui:Label name="itemName" class="card item-name heavy" picking-mode="Ignore" />
-      <ui:VisualElement class="verdict-row" picking-mode="Ignore">
+      <ui:VisualElement name="questions" class="verdict-row hidden" picking-mode="Ignore">
+        <ui:Button name="askLabel" class="button verdict test">
+          <ui:Label class="verdict-title heavy" text="As labelled?" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Quick" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="askDrug" class="button verdict test">
+          <ui:Label class="verdict-title heavy" text="A drug?" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Quick" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="askExplosive" class="button verdict test">
+          <ui:Label class="verdict-title heavy" text="Explosive?" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Quick" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="askEverything" class="button verdict test">
+          <ui:Label class="verdict-title heavy" text="Everything" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="Slow, but certain" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:Button name="askNothing" class="button verdict nothing">
+          <ui:Label class="verdict-title heavy" text="Back" picking-mode="Ignore" />
+          <ui:Label class="verdict-hint" text="No test" picking-mode="Ignore" />
+        </ui:Button>
+      </ui:VisualElement>
+      <ui:VisualElement name="decisions" class="verdict-row" picking-mode="Ignore">
         <ui:Button name="ok" class="button verdict ok">
           <ui:Label class="verdict-title heavy" text="OK" picking-mode="Ignore" />
           <ui:Label class="verdict-hint" text="Back in the bag" picking-mode="Ignore" />
@@ -95,6 +127,25 @@
     <ui:VisualElement name="announcement" class="announcement" picking-mode="Ignore">
       <ui:Label name="announcementText" class="announcement-text" picking-mode="Ignore" />
     </ui:VisualElement>
+    <ui:VisualElement class="corner" picking-mode="Ignore">
+    <ui:VisualElement name="report" class="card report hidden" picking-mode="Ignore">
+      <ui:Label name="reportTitle" class="report-title heavy" picking-mode="Ignore" />
+      <ui:Label name="reportText" class="report-text" picking-mode="Ignore" />
+      <ui:VisualElement class="progress" picking-mode="Ignore">
+        <ui:VisualElement name="reportBar" class="progress-bar report-bar" picking-mode="Ignore" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="aside" class="card aside-card hidden">
+      <ui:Label name="asideTitle" class="report-title heavy" picking-mode="Ignore" />
+      <ui:Label name="asideText" class="report-text" picking-mode="Ignore" />
+      <ui:VisualElement name="asideProgress" class="progress" picking-mode="Ignore">
+        <ui:VisualElement name="asideBar" class="progress-bar report-bar" picking-mode="Ignore" />
+      </ui:VisualElement>
+      <ui:VisualElement name="asideButtons" class="belt" picking-mode="Ignore">
+        <ui:Button name="callBack" class="small-button heavy" text="Call back" />
+        <ui:Button name="sendAside" class="small-button quiet heavy" text="Other room" />
+      </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="grade" class="card grade" picking-mode="Ignore">
       <ui:VisualElement class="grade-row" picking-mode="Ignore">
         <ui:Label name="gradeLetter" class="grade-letter heavy" picking-mode="Ignore" />
@@ -102,12 +153,6 @@
       </ui:VisualElement>
       <ui:VisualElement name="gradeIcons" class="grade-icons" picking-mode="Ignore" />
     </ui:VisualElement>
-    <ui:VisualElement name="report" class="card report hidden" picking-mode="Ignore">
-      <ui:Label name="reportTitle" class="report-title heavy" picking-mode="Ignore" />
-      <ui:Label name="reportText" class="report-text" picking-mode="Ignore" />
-      <ui:VisualElement class="progress" picking-mode="Ignore">
-        <ui:VisualElement name="reportBar" class="progress-bar report-bar" picking-mode="Ignore" />
-      </ui:VisualElement>
     </ui:VisualElement>
     <game:PointerArrow name="arrow" />
   </ui:VisualElement>

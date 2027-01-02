@@ -38,9 +38,9 @@ namespace Wayc.Game
             transform.position = home + Vector3.down * (depth * (1 - Mathf.SmoothStep(0, 1, up)));
             speed = Mathf.MoveTowards(speed, analyser.IsBusy ? 620 : 0, Time.deltaTime * 500);
             drum.Rotate(0, speed * Time.deltaTime, 0, Space.Self);
-            string text = analyser.IsBusy ? $"{Mathf.FloorToInt(analyser.Progress * 100)}%" : last == null ? "READY" : last.Forbidden ? "FORBIDDEN" : "FINE";
+            string text = analyser.IsBusy ? $"{Mathf.FloorToInt(analyser.Progress * 100)}%" : last == null ? "READY" : last.Answer == Answer.Forbidden ? "FORBIDDEN" : last.Answer == Answer.Open ? "NOT THAT" : "FINE";
             if (screen.text != text) screen.text = text;
-            Color colour = analyser.IsBusy ? Palette.SafetyYellow : last == null ? Palette.MachineTrim : last.Forbidden ? Palette.SodaRed : Palette.LiquidLamp;
+            Color colour = analyser.IsBusy ? Palette.SafetyYellow : last == null ? Palette.MachineTrim : last.Answer == Answer.Forbidden ? Palette.SodaRed : last.Answer == Answer.Open ? Palette.MetalLamp : Palette.LiquidLamp;
             var look = new MaterialPropertyBlock();
             look.SetColor(BaseColor, colour);
             look.SetColor(Emission, colour.linear * (analyser.IsBusy ? .4f + .6f * Mathf.PingPong(Time.time * 2.5f, 1) : .8f));

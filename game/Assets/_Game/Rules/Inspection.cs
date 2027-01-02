@@ -95,6 +95,16 @@ namespace Wayc.Rules
             item.Verdict = Verdict.Undecided;
         }
 
+        /// <summary>Somebody else has gone through all of it, and keeps whatever the police should have. Nobody may be handed over for nothing.</summary>
+        public void HandOver()
+        {
+            InspectedItem[] wanted = items.Where(i => Protocol.For(i.Threat) == Verdict.Police).ToArray();
+            if (wanted.Length == 0) throw new InvalidOperationException("There is nothing here for the police.");
+            Check(wanted[0]);
+            foreach (InspectedItem item in wanted) item.Verdict = Verdict.Police;
+            PoliceCalled = true;
+        }
+
         public InspectionResult Finish()
         {
             if (Finished) throw new InvalidOperationException("This passenger has already left.");

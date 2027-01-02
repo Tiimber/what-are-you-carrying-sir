@@ -79,6 +79,8 @@ namespace Wayc.Rules
                 new Prompt("No note, or one that has expired: bin. A note that lies, or is signed by somebody's mum: police.")),
             new Lesson(Signal.Picked, null, "DoctorsNote", "doctor's note", new Prompt("A doctor's note. There is a copy below the passport now, to compare with the medicine.")),
             new Lesson(Signal.Picked, null, "hideout", "hideout", new Prompt("The X-ray showed something in there. Tap it. Heels, bears, hats and linings open, if you ask them.")),
+            new Lesson(Signal.Tested, null, null, "aside", new Prompt("You can ask them to step aside while it thinks, and take the next one. There is room for one. Do not forget them. We did, once."),
+                new Prompt("Still suspicious? Send them to the other room. If you are right, they stay there. If you are wrong, we will hear about it.")),
             new Lesson(Signal.Picked, null, "HairDryer", "hair dryer", new Prompt("It looks like a pistol in the X-ray. It is a hair dryer. We have apologised to many people.")),
             new Lesson(Signal.Picked, null, "Lipstick", "lipstick", new Prompt("It looks like a bullet in the X-ray. That is why we open bags before we shout.")),
             new Lesson(Signal.Picked, null, "Toothpaste", "small liquid", new Prompt("75 millilitres. Under 100 is allowed. Read the label, they never lie."))
@@ -97,7 +99,7 @@ namespace Wayc.Rules
             (MachineFeature.Print, "This machine prints. Go close to the picture and press Print, and you can look at it with the bag open. Three sheets per bag. Paper is not free."),
             (MachineFeature.SideView, "There is a second camera, from the side. Close to the picture, tap the small one to swap them. Ignore the sandwich. It is yours."),
             (MachineFeature.DensityAlarm, "Red stripes mark whatever the rays cannot get through. It can be lead. It is usually cheese."),
-            (MachineFeature.Analyser, "We have an analyser. Hold something, press Test, and go on with the bag while it thinks. White powder is sometimes only flour."),
+            (MachineFeature.Analyser, "We have an analyser for powders and pills. Hold something, press Test and choose a question. Yes or no is quick, and a no rules out one thing. Everything takes longer, and is certain."),
             (MachineFeature.SharpPicture, "Sharper than before. Go close, and then tap the picture to get even closer. You can read people's diaries. Please do it quietly."),
             (MachineFeature.Peel, "Close to the picture, drag down to peel it layer by layer. Drag up to put the layers back. The owner should not feel anything."),
             (MachineFeature.BodyScanner, "The passengers are scanned as well, on the left. Tap a spot to ask for whatever it is. It only shows a drawing. We had complaints, from the officers."),

@@ -120,17 +120,17 @@ namespace Wayc.Game
             }
             List<BagItem> everything = items.Concat(pocketed.Select(p => p.Item1)).ToList();
             Prescribe(everything, prescriptions, inspection);
+            bool bakes = everything.Any(i => i.Inspected.Spec.Id == "BakingTin");
             foreach (BagItem item in everything)
             {
                 if (item.Gadget is Hideout hideout)
                 {
-                    int[] possible = hideout.Possible(tested);
-                    int what = random.Chance(EmptyHideouts) ? -1 : possible[random.Index(possible.Length)];
+                    int what = random.Chance(EmptyHideouts) ? -1 : hideout.Choose(random, tested, bakes);
                     hideout.Hide(what);
                     if (!Allowed(hideout.Inside?.kind ?? Threat.None)) hideout.Hide(-1);
                     inspection.Hide(item.Inspected, hideout.Inside?.kind ?? Threat.None);
                 }
-                if (tested && item.Inspected.Spec.Id == "HollowBook" && random.Chance(Flour)) inspection.Hide(item.Inspected, Threat.None);
+                if (tested && item.Inspected.Spec.Id == "HollowBook" && random.Chance(bakes ? Hideout.Baking : Flour)) inspection.Hide(item.Inspected, Threat.None);
                 var garment = item.Gadget as Garment;
                 item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0, garment != null ? garment.Designs : 0);
                 if (garment != null) { garment.Show(item.Quirks.Flaw); garment.Wear(item.Quirks.Design); }

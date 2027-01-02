@@ -12,13 +12,27 @@ namespace Wayc.Rules.Tests
             return inspection.Items[0];
         }
 
+        /// <summary>A bottle with these papers, where there is something to test it with.</summary>
+        private static InspectedItem Bottle(Paperwork paperwork)
+        {
+            var inspection = new Inspection(new[] { new ItemSpec("PillBottle", 1, 1, 1) }, new Protocol(new[] { new Rule(Threat.Undocumented, Verdict.Bin, "", "") }, false));
+            for (int seed = 1; seed < 5000; seed++)
+            {
+                var bottle = new Medicine(new SeededRandom(seed), "Somebody", false, true, false, true);
+                if (bottle.Paperwork != paperwork) continue;
+                inspection.Prescribe(inspection.Items[0], bottle);
+                return inspection.Items[0];
+            }
+            throw new InvalidOperationException("No such bottle.");
+        }
+
         [Test]
         public void TakesOneSampleAtATimeAndAnswersOnce()
         {
             var analyser = new Analyser();
             analyser.Begin(new Report("Cheese", "Cheese."));
             Assert.Throws<InvalidOperationException>(() => analyser.Begin(new Report("Hat", "Felt.")));
-            Assert.IsNull(analyser.Think(Analyser.Seconds - 1));
+            Assert.IsNull(analyser.Think(Analyser.Thorough - 1));
             Assert.AreEqual("Cheese", analyser.Think(2).Sample);
             Assert.IsFalse(analyser.IsBusy);
             Assert.IsNull(analyser.Think(100));
@@ -28,19 +42,40 @@ namespace Wayc.Rules.Tests
         public void NeverTellsThatSomethingIsHidden()
         {
             foreach (string id in new[] { "TeddyBear", "HollowBook", "ThermosFlask", "Lining" })
-                Assert.AreEqual(Analyser.About(Item(id), id, null, false).Finding, Analyser.About(Item(id, Threat.None, Threat.Drugs), id, null, false).Finding);
+                foreach (Question question in Enum.GetValues(typeof(Question)))
+                {
+                    Report empty = Analyser.Ask(question, Item(id), id), full = Analyser.Ask(question, Item(id, Threat.None, Threat.Drugs), id);
+                    Assert.AreEqual(empty.Finding, full.Finding);
+                    Assert.AreEqual(empty.Answer, full.Answer);
+                }
         }
 
         [Test]
-        public void KnowsFlourFromTheOther()
+        public void OnlyTheThoroughTestKnowsEverySubstance()
         {
-            Assert.IsTrue(Analyser.About(Item("TeddyBear", Threat.None, Threat.Drugs), "Bear", Analyser.Powder, true).Forbidden);
-            Assert.IsFalse(Analyser.About(Item("TeddyBear", Threat.None, Threat.None), "Bear", Analyser.Flour, true).Forbidden);
-            Assert.IsTrue(Analyser.About(Item("HollowBook", Threat.Drugs), "Book", null, true).Forbidden);
-            Assert.IsFalse(Analyser.About(Item("HollowBook", Threat.Drugs, Threat.None), "Book", null, true).Forbidden);
+            foreach (Substance substance in Substance.All)
+            {
+                Report Ask(Question question) => Analyser.Ask(question, Item("TeddyBear"), "Bear", substance);
+                Assert.AreEqual(substance.IsForbidden, Ask(Question.Everything).Forbidden, substance.Id);
+                Assert.AreEqual(substance.IsDrug, Ask(Question.Drug).Forbidden, substance.Id);
+                Assert.AreEqual(substance.IsExplosive, Ask(Question.Explosive).Forbidden, substance.Id);
+                Assert.Less(Ask(Question.Drug).Seconds, Ask(Question.Everything).Seconds);
+                // A no is never an all clear.
+                foreach (Question quick in new[] { Question.Drug, Question.Explosive, Question.Label }) Assert.AreNotEqual(Answer.Fine, Ask(quick).Answer);
+            }
         }
 
         [Test]
-        public void HasSomethingToSayAboutAnything() => Assert.IsNotEmpty(Analyser.About(Item("Anything"), "Anything", null, false).Finding);
+        public void ASwappedPillIsNotWhatTheLabelSays()
+        {
+            Assert.IsTrue(Analyser.Ask(Question.Label, Bottle(Paperwork.Swapped), "Pills").Forbidden);
+            Assert.AreEqual(Answer.Fine, Analyser.Ask(Question.Label, Bottle(Paperwork.Fine), "Pills").Answer);
+        }
+
+        [Test]
+        public void HasSomethingToSayAboutAnything()
+        {
+            foreach (Question question in Enum.GetValues(typeof(Question))) Assert.IsNotEmpty(Analyser.Ask(question, Item("Anything"), "Anything").Finding);
+        }
     }
 }

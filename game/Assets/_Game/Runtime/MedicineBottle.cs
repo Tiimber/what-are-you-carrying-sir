@@ -16,6 +16,8 @@ namespace Wayc.Game
         [Tooltip("A few of them, where they can be looked at. None for a liquid.")]
         [SerializeField] private Transform pills;
         [SerializeField] private Renderer[] first, second;
+        [Tooltip("The letter on each pill.")]
+        [SerializeField] private TMP_Text[] marks;
         [SerializeField] private Bounds opened;
         private Vector3 capHome, pillsHome;
         private float open;
@@ -38,6 +40,11 @@ namespace Wayc.Game
             label.text = medicine.Label;
             Paint(first, medicine.First);
             Paint(second, medicine.Second);
+            foreach (TMP_Text mark in marks)
+            {
+                mark.text = medicine.Mark;
+                mark.color = medicine.First is PillColour.Red or PillColour.Blue or PillColour.Green ? Palette.Paper : Palette.Shadow;
+            }
         }
 
         private static void Paint(Renderer[] halves, PillColour colour)

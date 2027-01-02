@@ -261,6 +261,8 @@ namespace Wayc.Game
             }
         }
 
+        public bool IsWalking => destination.HasValue;
+
         public void WalkTo(Vector3 place, Action whenThere = null) { destination = place; arrived = whenThere; }
 
         /// <summary>Does something with their whole body for a moment.</summary>

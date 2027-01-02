@@ -16,19 +16,50 @@ namespace Wayc.EditorTools
         /// <summary>Everything that people hide. Each is about half a decimetre long, around its own origin.</summary>
         private static PropBuilder Hides(PropBuilder b, Transform hatch, Vector3 openTurn, Vector3 openShift, Vector3 inside, Vector3 outside, float sizeInside, float sizeOutside, Bounds opened, bool lining = false)
         {
-            var things = new List<(Transform thing, Threat kind, string name, string report, bool alive, Threat looks, bool onlyTested)>();
+            var things = new List<(Transform thing, Threat kind, string name, string report, bool alive, Threat looks, string substance)>();
             Transform New(Threat kind, string name, string report, bool alive = false)
             {
                 Transform place = b.Pivot("Hidden " + kind, inside);
                 place.localScale = Vector3.one * sizeInside;
-                things.Add((place, kind, name, report, alive, kind, false));
+                things.Add((place, kind, name, report, alive, kind, ""));
                 return place;
             }
-            // The same thing once more, and this time there is nothing wrong with it. Nobody can see that.
-            void Innocent(Transform same, string report)
+            // The first of each is what is found where nothing can be tested. Two substances may share a look, and then there is no telling them apart.
+            void Substances(string name, Transform look, params Substance[] them)
             {
-                var like = things.Single(t => t.thing == same);
-                things.Add((same, Threat.None, like.name, report, false, like.kind, true));
+                foreach (Substance one in them) things.Add((look, one.IsForbidden ? Threat.Drugs : Threat.None, name, one.Finding, false, Threat.Drugs, one.Id));
+            }
+            Transform Bag(Color colour)
+            {
+                Transform place = b.Pivot("Hidden powder", inside);
+                place.localScale = Vector3.one * sizeInside;
+                b.Add(RoundedBox(.62f, .2f, .46f, .09f, 4), Vector3.zero, colour, smoothness: .8f, parent: place).XRay(Organic, 13);
+                Tape(b, Vector3.zero, V(.62f, .2f, .46f), 0, place);
+                return place;
+            }
+            // Grains, pressed against the plastic from the inside.
+            void Grains(Transform bag, int seed, int count, float size, Color[] colours, float smoothness, float metallic = 0)
+            {
+                var random = new System.Random(seed);
+                float Next(float most) => ((float)random.NextDouble() * 2 - 1) * most;
+                foreach ((Color colour, int k) in colours.Select((c, k) => (c, k)))
+                    b.Add(Merge(Enumerable.Range(0, count).Select(_ => (RoundedBox(size, size * .7f, size, size * .2f, 1),
+                        Matrix4x4.TRS(V(Next(.2f), .096f, Next(.13f)), Quaternion.Euler(Next(25), Next(180), Next(25)), Vector3.one)))), Vector3.zero, colour, smoothness: smoothness, metallic: metallic, parent: bag);
+            }
+            Transform Pills(bool crowned)
+            {
+                Transform place = b.Pivot("Hidden pills", inside);
+                place.localScale = Vector3.one * sizeInside;
+                b.Add(RoundedBox(.56f, .1f, .44f, .045f), V(0, -.05f, 0), Palette.Water, smoothness: .9f, parent: place).XRay(Other, .5f);
+                for (int i = 0; i < 11; i++)
+                {
+                    Vector3 at = V(-.2f + i % 4 * .13f, .02f + i % 3 * .012f, -.13f + i / 4 * .13f), turn = V(i * 31 % 24 - 12, 0, i * 17 % 24 - 12);
+                    b.Add(Cylinder(.055f, .035f, 14), at, new[] { Palette.SlipperPink, Palette.ConsoleTeal, Palette.ConsoleYellow }[i % 3], turn, .4f, parent: place).XRay(Organic, 15);
+                    if (!crowned) continue;
+                    b.Add(Extrude(.008f, P(-.026f, -.02f), P(.026f, -.02f), P(.032f, .024f), P(.013f, .004f), P(0, .03f), P(-.013f, .004f), P(-.032f, .024f)),
+                        at + Quaternion.Euler(turn) * V(0, .0185f, 0), Palette.Shadow, turn, .2f, parent: place);
+                }
+                return place;
             }
 
             Transform knife = New(Threat.Weapon, "a knife in it", "Steel, and sharp. I only do powders and pills. Use your eyes.");
@@ -37,14 +68,13 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.07f, .012f, .02f, .004f, 1), V(-.26f, .052f, 0), Palette.Paper, parent: knife);
             b.Add(RoundedBox(.02f, .012f, .07f, .004f, 1), V(-.26f, .053f, 0), Palette.Paper, parent: knife);
 
-            Transform flour = New(Threat.Drugs, "white powder in it", Analyser.Powder);
-            b.Add(RoundedBox(.62f, .2f, .46f, .09f, 4), Vector3.zero, Palette.Passenger, smoothness: .8f, parent: flour).XRay(Organic, 13);
-            Tape(b, Vector3.zero, V(.62f, .2f, .46f), 0, flour);
-
-            Transform pills = New(Threat.Drugs, "loose pills in it", Analyser.Pills);
-            b.Add(RoundedBox(.56f, .1f, .44f, .045f), V(0, -.05f, 0), Palette.Water, smoothness: .9f, parent: pills).XRay(Other, .5f);
-            for (int i = 0; i < 11; i++)
-                b.Add(Cylinder(.055f, .035f, 14), V(-.2f + i % 4 * .13f, .02f + i % 3 * .012f, -.13f + i / 4 * .13f), new[] { Palette.SlipperPink, Palette.ConsoleTeal, Palette.ConsoleYellow }[i % 3], V(i * 31 % 24 - 12, 0, i * 17 % 24 - 12), .4f, parent: pills).XRay(Organic, 15);
+            Transform white = Bag(Palette.Passenger), shiny = Bag(Palette.Passenger), specks = Bag(Palette.Passenger), grey = Bag(Palette.MachineTrim);
+            Grains(shiny, 4, 30, .034f, new[] { Palette.Steel, Palette.Ice }, .95f, .3f);
+            Grains(specks, 7, 22, .024f, new[] { Palette.MetalLamp }, .3f);
+            Grains(grey, 11, 34, .03f, new[] { Palette.Shadow, Palette.Concrete }, .2f);
+            Substances("white powder in it", white, Substance.Dull, Substance.Flour);
+            Transform crowned = Pills(true), bare = Pills(false);
+            Substances("loose pills in it", bare, Substance.Plain, Substance.Vitamins);
 
             Transform cash = New(Threat.Cash, "banknotes in it", "Paper, and the fingers of very many people.");
             for (int i = 0; i < 4; i++)
@@ -76,8 +106,11 @@ namespace Wayc.EditorTools
             b.Add(RoundedBox(.5f, .07f, .36f, .03f), Vector3.zero, Palette.Crust, smoothness: .15f, parent: biscuit).XRay(Organic, 4);
             for (int i = 0; i < 8; i++) b.Add(Cylinder(.016f, .01f, 8), V(-.165f + i % 4 * .11f, .037f, i / 4 * .15f - .075f), Palette.Wood, parent: biscuit);
 
-            Innocent(flour, Analyser.Flour);
-            Innocent(pills, Analyser.Vitamins);
+            Substances("glittering white powder in it", shiny, Substance.Crystals, Substance.Sugar);
+            Substances("white powder with blue specks", specks, Substance.Washing, Substance.Mixed);
+            Substances("coarse grey powder in it", grey, Substance.Fireworks, Substance.Pepper);
+            Substances("loose pills in it, with crowns on", crowned, Substance.Party, Substance.Sweets);
+            var untested = new[] { "", Substance.Dull.Id, Substance.Plain.Id };
 
             SerializedObject data = New<Hideout>(b);
             data.FindProperty("hatch").objectReferenceValue = hatch;
@@ -99,10 +132,36 @@ namespace Wayc.EditorTools
                 one.FindPropertyRelative("alive").boolValue = things[i].alive;
                 one.FindPropertyRelative("report").stringValue = things[i].report;
                 one.FindPropertyRelative("looks").intValue = (int)things[i].looks;
-                one.FindPropertyRelative("onlyTested").boolValue = things[i].onlyTested;
+                one.FindPropertyRelative("onlyTested").boolValue = !untested.Contains(things[i].substance);
+                one.FindPropertyRelative("substance").stringValue = things[i].substance;
                 things[i].thing.gameObject.SetActive(false);
             }
             return Done(b, data);
+        }
+
+        /// <summary>For muffins. Whoever has one of these may well have flour too.</summary>
+        public static PropBuilder BakingTin()
+        {
+            var b = new PropBuilder("BakingTin");
+            const float across = .66f, along = .68f;
+            // One plate with a hole for every muffin, in as many pieces as there are holes.
+            Vector2[] Around(System.Func<float, Vector2> at) => Enumerable.Range(0, 48).Select(k => at(k * Mathf.PI / 24)).ToArray();
+            Vector2[] hole = Around(a => P(Mathf.Cos(a) * .275f, Mathf.Sin(a) * .275f));
+            Vector2[] cell = Around(a => P(Mathf.Cos(a) * across / 2, Mathf.Sin(a) * along / 2) / Mathf.Max(Mathf.Abs(Mathf.Cos(a)), Mathf.Abs(Mathf.Sin(a))));
+            b.Add(Ring(.07f, RoundedRect(across * 3 + .1f, along * 2 + .1f, .07f), RoundedRect(across * 3, along * 2, .02f)), V(0, .48f, 0), Palette.Steel, smoothness: .75f, metallic: .7f).XRay(Metal, 3);
+            foreach (float z in new[] { -along / 2, along / 2 })
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector3 at = V(i * across, 0, z);
+                    b.Add(Ring(.03f, cell, hole), at + V(0, .49f, 0), Palette.Steel, smoothness: .75f, metallic: .7f).XRay(Metal, 3);
+                    b.Add(Lathe(28, true, P(0, 0), P(.2f, 0), P(.285f, .5f), P(.27f, .5f), P(.185f, .03f), P(0, .03f)), at, Palette.Steel, smoothness: .75f, metallic: .7f).XRay(Metal, 2);
+                    // Paper cups, all ready.
+                    Color paper = new[] { Palette.SodaRed, Palette.Paper, Palette.ConsoleTeal }[(i + 1 + (z > 0 ? 1 : 0)) % 3];
+                    b.Add(Lathe(36, true, P(0, .04f), P(.17f, .04f), P(.262f, .57f), P(.25f, .57f), P(.158f, .052f), P(0, .052f)), at, paper, smoothness: .05f).XRay(Organic, 1);
+                    b.Add(Merge(Enumerable.Range(0, 24).Select(k => (RoundedBox(.022f, .5f, .016f, .005f, 1),
+                        Matrix4x4.Rotate(Quaternion.Euler(0, k * 15, 0)) * Matrix4x4.TRS(V(0, .32f, .2045f), Quaternion.Euler(10, 0, 0), Vector3.one)))), at, paper, smoothness: .05f);
+                }
+            return b;
         }
 
         /// <summary>Coffee, or not.</summary>
@@ -151,7 +210,7 @@ namespace Wayc.EditorTools
             return Hides(b, crown, V(-105, 0, 0), Vector3.zero, V(0, .35f, 0), V(0, .5f, -.1f), 1, 1.5f, new Bounds(V(0, .6f, .3f), V(2.3f, 1.6f, 3)));
         }
 
-        private static PropBuilder Medical(PropBuilder b, bool liquid, TMPro.TMP_Text label, Transform cap, Vector3 capOff, Transform pills, Renderer[] first, Renderer[] second, Bounds opened)
+        private static PropBuilder Medical(PropBuilder b, bool liquid, TMPro.TMP_Text label, Transform cap, Vector3 capOff, Transform pills, Renderer[] first, Renderer[] second, Bounds opened, params TMPro.TMP_Text[] marks)
         {
             SerializedObject data = New<MedicineBottle>(b);
             data.FindProperty("liquid").boolValue = liquid;
@@ -161,6 +220,7 @@ namespace Wayc.EditorTools
             data.FindProperty("pills").objectReferenceValue = pills;
             Fill(data.FindProperty("first"), first);
             Fill(data.FindProperty("second"), second);
+            Fill(data.FindProperty("marks"), marks);
             data.FindProperty("opened").boundsValue = opened;
             return Done(b, data);
         }
@@ -192,15 +252,19 @@ namespace Wayc.EditorTools
             Transform pills = b.Pivot("Pills", V(.95f, .4f, -.1f));
             var first = new List<Renderer>();
             var second = new List<Renderer>();
+            var marks = new List<TMPro.TMP_Text>();
             for (int i = 0; i < 3; i++)
             {
                 Transform pill = b.Pivot("Pill", V(.05f * (i % 2), 0, .36f - i * .36f), pills);
                 pill.localRotation = Quaternion.Euler(0, i * 47 % 30 - 15, 0);
                 first.Add(b.Add(Capsule(.13f, .36f, 18), V(-.09f, 0, 0), Palette.Paper, V(0, 0, 90), .8f, parent: pill).GetComponent<Renderer>());
                 second.Add(b.Add(Capsule(.137f, .36f, 18), V(.1f, 0, 0), Palette.Paper, V(0, 0, 90), .8f, parent: pill).GetComponent<Renderer>());
+                // So small that it does not have to bend.
+                TMPro.TMP_Text mark = b.Text("P", V(-.1f, .1335f, 0), P(.2f, .2f), 1.4f, Palette.Shadow, V(90, 0, 0), pill);
+                marks.Add(mark);
             }
             pills.gameObject.SetActive(false);
-            return Medical(b, false, label, cap, V(-.1f, .1f, .55f), pills, first.ToArray(), second.ToArray(), new Bounds(V(.45f, .36f, .15f), V(2, .9f, 1.75f)));
+            return Medical(b, false, label, cap, V(-.1f, .1f, .55f), pills, first.ToArray(), second.ToArray(), new Bounds(V(.45f, .36f, .15f), V(2, .9f, 1.75f)), marks.ToArray());
         }
 
         public static PropBuilder CoughSyrup()

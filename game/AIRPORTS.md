@@ -94,7 +94,7 @@ Every machine keeps what the ones before it could do, and adds one thing.
 | 2 | **Freeze:** save up to three pictures and look at them while the bag is open | Remembering where the odd shape was | Prints them on paper, and the paper runs out |
 | 3 | **Side view:** a second, smaller picture | Things hidden under or behind other things | The side camera shows a bit of the operator's lunch |
 | 4 | **Density alarm:** marks very dense spots | Lead boxes and false bottoms | Just as alarmed by cheese |
-| 5 | **Analyser:** takes a sample of what is in your hand and thinks for 12 seconds, while you go on with the bag | White powder that may be flour, pills that are not what the label says | One sample at a time, and it has opinions |
+| 5 | **Analyser:** answers what you ask it about what is in your hand. Yes or no takes 3 seconds, everything takes 12. Meanwhile you go on with the bag, or ask the passenger to step aside and take the next one | Powders and pills that look alike, pills that are not what the label says | One sample at a time, and it has opinions |
 | 6 | **Sharp picture:** finer outlines, deeper zoom | Small things: blades, pills, memory cards | You can now read people's diaries |
 | 7 | **Peel:** drag to remove the picture layer by layer, from the top down | Items inside items | Sometimes peels the bag's owner |
 | 8 | **Body scanner:** the passenger walks through too | Things in pockets and under hats | Shows a cartoon figure, never a body, and comments on posture |

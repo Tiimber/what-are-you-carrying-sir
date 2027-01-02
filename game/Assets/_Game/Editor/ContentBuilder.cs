@@ -100,7 +100,7 @@ namespace Wayc.EditorTools
 
             // They look like what they look like, apart from what the machine says.
             ItemDefinition heels = Item(ItemProps.Sneakers(true), "Trainers"), stuffed = Item(ItemProps.TeddyBear(true), "Teddy bear"), lining = Item(ItemProps.Lining(), "The bottom of the bag");
-            ItemDefinition thermos = Item(ItemProps.Thermos(false), "Thermos flask", default, Threat.Liquid), notCoffee = Item(ItemProps.Thermos(true), "Thermos flask"), hat = Item(ItemProps.Hat(), "Hat");
+            ItemDefinition thermos = Item(ItemProps.Thermos(false), "Thermos flask", default, Threat.Liquid), notCoffee = Item(ItemProps.Thermos(true), "Thermos flask"), hat = Item(ItemProps.Hat(), "Hat"), tin = Item(ItemProps.BakingTin(), "Muffin tin");
             Set(hat, ("hat", true));
 
             // What nearly everybody brings, and then the few things that make somebody's bag their own.
@@ -114,7 +114,7 @@ namespace Wayc.EditorTools
             {
                 (laptop, .22f, 1), (panes, .2f, 1), (bapplephone, .22f, 1), (slamsmug, .18f, 1), (powerBank, .22f, 1), (headphones, .18f, 1), (pills, .2f, 1), (clippers, .2f, 1), (banana, .18f, 1),
                 (soda, .1f, 1), (water, .18f, 1), (shampoo, .12f, 1), (globe, .04f, 1), (lipstick, .14f, 1), (teddy, .06f, 1), (camera, .08f, 1), (dryer, .1f, 1), (umbrella, .12f, 1),
-                (blister, .2f, 1), (clock, .1f, 1), (cube, .08f, 1), (cheese, .08f, 1)
+                (blister, .2f, 1), (tin, .04f, 1), (clock, .1f, 1), (cube, .08f, 1), (cheese, .08f, 1)
             };
             var usual = normal.Concat(own).Concat(new[] { (book, .35f, 1), (console, .04f, 1), (slight, .04f, 1), (blameBoy, .04f, 1), (dualScream, .04f, 1) }).ToArray();
             var reader = normal.Concat(own).Concat(new[] { (book, 1f, 2) }).ToArray();
@@ -180,8 +180,8 @@ namespace Wayc.EditorTools
 
             const string Read = "\n\nTap a line to read more about it.";
             MissionDefinition first = Mission("First day", malmo, "Welcome. Your badge says Kevin. So does everybody's. Your own suitcase was put on the belt by mistake. It will be back by lunch." + Read, 0, false, new[] { anyone, rob, lars, javier }, .25f, .1f);
-            PassengerDefinition traveller = Passenger("Traveller", usual.Concat(new[] { (syrup, .1f, 1), (thermos, .1f, 1), (hat, .15f, 1), (copy, .05f, 1), (film, .05f, 1), (dummy, .06f, 1), (plant, .05f, 1) }).ToArray(), trouble.Concat(sneaky).ToArray(), .45f);
-            PassengerDefinition shady = Passenger("Shady", normal.Concat(new[] { (hat, .5f, 1), (sunglasses, .7f, 1), (thermos, .25f, 1), (teddy, .25f, 1), (laptop, .3f, 1), (dummy, .15f, 1), (bapplephone, .4f, 1), (pills, .25f, 1) }).ToArray(), sneaky, .85f);
+            PassengerDefinition traveller = Passenger("Traveller", usual.Concat(new[] { (syrup, .1f, 1), (thermos, .1f, 1), (hat, .15f, 1), (tin, .15f, 1), (copy, .05f, 1), (film, .05f, 1), (dummy, .06f, 1), (plant, .05f, 1) }).ToArray(), trouble.Concat(sneaky).ToArray(), .45f);
+            PassengerDefinition shady = Passenger("Shady", normal.Concat(new[] { (hat, .5f, 1), (tin, .2f, 1), (sunglasses, .7f, 1), (thermos, .25f, 1), (teddy, .25f, 1), (laptop, .3f, 1), (dummy, .15f, 1), (bapplephone, .4f, 1), (pills, .25f, 1) }).ToArray(), sneaky, .85f);
             PassengerDefinition collector = Passenger("Collector", usual.Concat(new[] { (waterPistol, .3f, 1), (globe, .5f, 1), (film, .35f, 1), (copy, .3f, 1), (script, .2f, 1), (cheese, .4f, 1), (plant, .25f, 1) }).ToArray(), sneaky, .3f);
             var cast = new Cast
             {
@@ -317,9 +317,9 @@ namespace Wayc.EditorTools
                 SerializedProperty rule = rules.GetArrayElementAtIndex(i), details = rule.FindPropertyRelative("details");
                 var kind = (Threat)rule.FindPropertyRelative("kind").intValue;
                 if (kind == Threat.Drugs)
-                    details.stringValue = "White powder and loose pills can be anything. Some of it is flour. Hold it, press Test and go on with the bag. Police if it is forbidden. Flour goes back, with an apology.";
+                    details.stringValue = "Powder and loose pills can be anything. Look at the grains, and at what else is in the bag. Then press Test. A quick no only rules out one thing. Police if it is forbidden. Flour goes back, with an apology.";
                 else if (kind == Threat.Forged)
-                    details.stringValue = "Compare the bottle with the doctor's note and the passport. No note, or an old one: bin. Wrong name or colours, far too many pills, or signed by somebody's mum: police. If all of it is right, test the pills too.";
+                    details.stringValue = "Compare the bottle with the doctor's note and the passport. No note, or an old one: bin. Wrong name or colours, far too many pills, or signed by somebody's mum: police. Real pills mostly have the first letter of the name on. If in doubt, test them.";
             }
             data.ApplyModifiedPropertiesWithoutUndo();
         }

@@ -60,6 +60,18 @@ namespace Wayc.Game
             empty = false;
         }
 
+        /// <summary>Nothing is on it, and nothing comes until it is started again.</summary>
+        public void Clear() => empty = true;
+
+        /// <summary>A bag that has been lifted off is back at the desk, with its trays as far behind it as they were.</summary>
+        public void Resume(IEnumerable<Transform> trays)
+        {
+            Restart();
+            load.localPosition = new Vector3(Desk, 0, 0);
+            scanned = true;
+            foreach (Transform tray in trays) Follow(tray, -tray.localPosition.x);
+        }
+
         /// <summary>Places a tray some distance behind the bag. Each one must be further back than the last.</summary>
         public void Follow(Transform tray, float distance)
         {

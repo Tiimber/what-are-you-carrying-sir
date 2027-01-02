@@ -145,7 +145,7 @@
 .break:active { translate: 0 2px; }
 
 /* How the last passenger went. Comes in from the corner and leaves by itself. */
-.grade { position: absolute; top: 20px; right: 20px; width: 262px; translate: 320px 0; transition-duration: 0.3s; }
+.grade { width: 262px; translate: 320px 0; transition-duration: 0.3s; }
 .grade.shown { translate: 0 0; }
 .grade-row { flex-direction: row; align-items: center; }
 .grade-letter { width: 54px; height: 54px; border-radius: 27px; font-size: 32px; padding: 0; margin: 0 12px 0 0; flex-shrink: 0; color: rgb(251, 250, 245); -unity-text-align: middle-center; }
@@ -161,13 +161,29 @@
 .queue-says { max-width: 270px; margin: 5px 0 0 0; font-size: 15px; white-space: normal; -unity-font-style: italic; color: rgb(92, 99, 116); }
 
 /* What the analyser thinks. Beside the bag, so that there is something to do meanwhile. */
-.report { position: absolute; top: 20px; right: 20px; width: 300px; border-left-width: 10px; border-color: rgb(46, 143, 140); }
+.corner { position: absolute; top: 20px; right: 20px; align-items: flex-end; }
+.corner > .card { margin-bottom: 10px; }
+.report { width: 300px; border-left-width: 10px; border-color: rgb(46, 143, 140); }
 .report.forbidden { border-color: rgb(200, 45, 50); }
+.report.open { border-color: rgb(63, 107, 215); }
+.report.open .report-title { color: rgb(63, 107, 215); }
 .report-title { font-size: 14px; color: rgb(46, 143, 140); }
 .report.forbidden .report-title { color: rgb(200, 45, 50); }
 .report-text { font-size: 18px; white-space: normal; }
 .report-bar { background-color: rgb(46, 143, 140); transition-duration: 0s; }
-.reading .report { display: none; }
+.reading .corner { display: none; }
+
+/* Somebody who waits beside the belt, or is in the other room. */
+.aside-card { width: 300px; border-left-width: 10px; border-color: rgb(84, 57, 168); }
+.aside-card .report-title { color: rgb(84, 57, 168); }
+.aside-card .report-text { font-size: 16px; }
+.small-button { min-height: 46px; flex-grow: 1; flex-basis: 0; margin: 9px 6px 0 0; padding: 4px 8px; font-size: 17px; color: rgb(251, 250, 245); background-color: rgb(84, 57, 168); border-radius: 12px; border-width: 0 0 4px 0; border-color: rgba(0, 0, 0, 0.28); }
+.small-button.quiet { margin-right: 0; color: rgb(42, 49, 66); background-color: rgb(220, 224, 232); }
+.small-button:active { translate: 0 2px; }
+.small-button:disabled { opacity: 0.45; }
+.send { min-width: 150px; padding: 10px 12px; }
+.nothing { background-color: rgb(48, 54, 63); color: rgb(251, 250, 245); min-width: 120px; }
+.sending .hint.beside-passport { right: 540px; }
 .hidden { display: none; }
 
 /* The key that does the same as the button it sits on. */
@@ -198,3 +214,6 @@
 .body-scan { position: absolute; left: 20px; top: 240px; align-items: center; padding: 10px 14px; width: 190px; }
 .posture { font-size: 15px; white-space: normal; -unity-text-align: middle-center; margin-top: 4px; }
 .reading .body-scan, .at-bag .body-scan { display: none; }
+
+/* Nothing moves while somebody complains. */
+.held-up .belt-button, .held-up #open { opacity: 0.35; }

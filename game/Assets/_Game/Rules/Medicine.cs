@@ -27,6 +27,11 @@ namespace Wayc.Rules
         public int ValidUntil { get; }
         public string Doctor { get; }
 
+        /// <summary>Printed on every pill by whoever made it. Usually the first letter of the name. Empty when there is nothing on them, which is only cheap.</summary>
+        public string Mark { get; } = "";
+        /// <summary>What is in the bottle instead is a drug. Otherwise it is only not what it says.</summary>
+        public bool IsDrug { get; }
+
         private const float Swapped = .2f;
 
         private string Spoons => PerDay == 1 ? "1 spoon" : PerDay + " spoons";
@@ -83,6 +88,12 @@ namespace Wayc.Rules
             }
             ValidUntil = Paperwork == Paperwork.Expired ? 1962 + random.Index(50) : 2031 + random.Index(20);
             Doctor = Pick(random, Paperwork == Paperwork.NotADoctor ? Others : Doctors);
+            // The mark is a hint and never a proof: real pills can be without one, and the others can have the right one.
+            float mark = random.Value();
+            string real = Name.Substring(0, 1);
+            bool swapped = Paperwork == Paperwork.Swapped;
+            IsDrug = swapped && random.Chance(.5f);
+            if (!liquid) Mark = !tested || mark < (swapped ? .25f : .85f) ? real : mark < (swapped ? .6f : 1) ? "" : OtherMarks[random.Index(OtherMarks.Length)];
         }
 
         /// <summary>The note is not here after all.</summary>
@@ -99,6 +110,7 @@ namespace Wayc.Rules
 
         public static string Colours(PillColour first, PillColour second) => $"{first.ToString().ToLowerInvariant()} and {second.ToString().ToLowerInvariant()}";
 
+        private static readonly string[] OtherMarks = { "X", "W", "Z", "?" };
         private static readonly string[] Pills = { "Placebex", "Nopain Forte", "Calmadown", "Sneezaway", "Snorblock", "Mostlyfine", "Hangoverol", "Antiqueue" };
         private static readonly string[] Syrups = { "Coughnomore", "Gargleen", "Throatex", "Bitterol" };
         private static readonly string[] Doctors = { "Dr. Payne", "Dr. Kay Lawes", "Dr. Ann Tibody", "Dr. Will Heale", "Dr. Bea Well", "Dr. Ada Dose" };

@@ -78,8 +78,14 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
 - A `WaitingLine` is the price of every opened bag: it grows while somebody is checked and shrinks with everybody who leaves. It makes people irritated, and when it is full
   somebody misses their flight, which is announced and counts as one ordinary mistake. It is shown as faces, never a number, stands still during breaks and does not exist in the tutorial.
-- Labels describe and never reveal: "white powder in it", "heavy pistol". What it really is has to be found out, and the `Analyser` (from machine level 5) tells powders and pills apart. Look-alikes that
-  are innocent (`Hideout` contents that are `onlyTested`, a hollow book with flour) and pills that are not what the papers say (`Paperwork.Swapped`) only exist where there is one. It never tells that something is hidden.
+- Labels describe and never reveal: "white powder in it", "heavy pistol". What it really is has to be found out, and the `Analyser` (from machine level 5) answers a `Question`. Yes or no takes
+  3 seconds, and a no only rules out that one thing; everything takes 12. What a powder or pill really is, is a `Substance`. Its look is a hint (grains, colour, a letter on the pill, a muffin tin beside it)
+  and never a proof: everything forbidden has something innocent that can look the same. Look-alikes only exist where there is an analyser, as do pills that are not what the papers say
+  (`Paperwork.Swapped`). It never tells that something is hidden.
+- Everything about one passenger is a `Case`, so that somebody can wait beside the belt (`Step aside`) while the next one is checked. There is one place to wait, shared with the other room, so there are never more than
+  two people to think of. It is possible once something of theirs has been tested. Whoever is forgotten comes back by themselves at the end of the shift, angry.
+- The `OtherRoom` is for when you are still suspicious. Right: they stay there and the queue gets shorter. Wrong: it costs time and nothing else, more for every time. Either they storm back and hold up the belt, or the
+  officer from in there comes out and tells you off.
 - A `Regular` has met the officer before and remembers how it went. The profile keeps the last 12, as the number that everything about a person comes from, and up to three come back in a shift.
 - `Lineup` decides who comes: everybody with a name once, in a random place, and random people in between. Nearly half
   of all passengers are `honest` and have nothing forbidden at all; with those who happen not to, it is about 70 %.

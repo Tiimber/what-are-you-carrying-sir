@@ -24,7 +24,9 @@ namespace Wayc.Game
         private Label queueSays;
         private VisualElement report, reportBar;
         private Label reportTitle, reportText;
-        private Button test;
+        private Button test, stepAside, otherRoom, callBack, sendAside;
+        private VisualElement questions, decisions, aside, asideBar, asideButtons;
+        private Label asideTitle, asideText;
         private PointerArrow arrow;
         private float queueSaysUntil, bubbleUntil, messageUntil, gradeUntil;
         private Rect safeArea;
@@ -35,10 +37,11 @@ namespace Wayc.Game
         /// <summary>1 while forward is held, -1 for backward.</summary>
         public float BeltButtons { get; private set; }
 
-        public event Action OpenPressed, TrayPressed, TestPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed;
+        public event Action OpenPressed, TrayPressed, TestPressed, BreakPressed, PromptRead, PrintPressed, SideViewPressed, StepBackPressed, AsidePressed, OtherRoomPressed, CallBackPressed;
         /// <summary>A spot in the picture of the body scanner.</summary>
         public event Action<BodyPlace> BodyPressed;
         public event Action<Verdict> VerdictPressed;
+        public event Action<Question> QuestionPressed;
         /// <summary>A loudspeaker message has started.</summary>
         public event Action<string> Announcing;
 
@@ -65,6 +68,16 @@ namespace Wayc.Game
             report = root.Q("report"); reportBar = root.Q("reportBar"); reportTitle = root.Q<Label>("reportTitle"); reportText = root.Q<Label>("reportText");
             test = root.Q<Button>("test");
             test.clicked += () => TestPressed?.Invoke();
+            questions = root.Q("questions"); decisions = root.Q("decisions");
+            foreach ((string name, Question question) in new[] { ("askLabel", Question.Label), ("askDrug", Question.Drug), ("askExplosive", Question.Explosive), ("askEverything", Question.Everything) })
+                root.Q<Button>(name).clicked += () => QuestionPressed?.Invoke(question);
+            root.Q<Button>("askNothing").clicked += () => IsAsking = false;
+            stepAside = root.Q<Button>("stepAside"); otherRoom = root.Q<Button>("otherRoom"); callBack = root.Q<Button>("callBack"); sendAside = root.Q<Button>("sendAside");
+            aside = root.Q("aside"); asideBar = root.Q("asideBar"); asideButtons = root.Q("asideButtons"); asideTitle = root.Q<Label>("asideTitle"); asideText = root.Q<Label>("asideText");
+            stepAside.clicked += () => AsidePressed?.Invoke();
+            otherRoom.clicked += () => OtherRoomPressed?.Invoke();
+            sendAside.clicked += () => OtherRoomPressed?.Invoke();
+            callBack.clicked += () => CallBackPressed?.Invoke();
             printButton.clicked += () => PrintPressed?.Invoke();
             sideView.clicked += () => SideViewPressed?.Invoke();
             root.Q<Button>("stepBack").clicked += () => StepBackPressed?.Invoke();
@@ -159,10 +172,49 @@ namespace Wayc.Game
             report.EnableInClassList(Hidden, !busy && ready == null);
             report.EnableInClassList("forbidden", !busy && ready != null && ready.Forbidden);
             if (!busy && ready == null) return;
-            reportTitle.text = busy ? "TESTING" : ready.Forbidden ? "FORBIDDEN" : "TESTED";
+            report.EnableInClassList("open", !busy && ready != null && ready.Answer == Answer.Open);
+            reportTitle.text = busy ? "TESTING" : Title(ready);
             reportText.text = busy ? analyser.Sample : $"{ready.Sample.Split(',')[0]}: {ready.Finding}";
             reportBar.parent.EnableInClassList(Hidden, !busy);
             if (busy) reportBar.style.width = Length.Percent(analyser.Progress * 100);
+        }
+
+        private static string Title(Report report) => report.Answer switch { Answer.Forbidden => "FORBIDDEN", Answer.Open => "ONE THING LESS", _ => "TESTED" };
+
+        /// <summary>The questions for the analyser are shown instead of the verdicts.</summary>
+        public bool IsAsking
+        {
+            get => !questions.ClassListContains(Hidden);
+            set { questions.EnableInClassList(Hidden, !value); decisions.EnableInClassList(Hidden, value); }
+        }
+
+        /// <summary>Whether whoever is at the desk can be asked to wait, or sent away.</summary>
+        /// <param name="room">They have not been in the other room yet.</param>
+        public void ShowSending(bool possible, bool room = true)
+        {
+            stepAside.EnableInClassList(Hidden, !possible);
+            otherRoom.EnableInClassList(Hidden, !possible || !room);
+            root.EnableInClassList("sending", possible);
+        }
+
+        /// <summary>The belt stands still until somebody has finished complaining.</summary>
+        public void ShowHeldUp(bool held) => root.EnableInClassList("held-up", held);
+
+        /// <summary>Somebody who is not at the desk. Null when there is nobody.</summary>
+        /// <param name="progress">Of their test, or null when nothing of theirs is being tested.</param>
+        public void ShowAside(Case who, bool inRoom, float? progress)
+        {
+            aside.EnableInClassList(Hidden, who == null);
+            if (who == null) return;
+            asideTitle.text = inRoom ? "IN THE OTHER ROOM" : who.Report is { } ready && progress == null ? $"ASIDE: {Title(ready)}" : "ASIDE";
+            string text = inRoom ? who.Person.Name : progress != null ? $"{who.Person.Name}. Testing." : $"{who.Person.Name}. {who.Report?.Finding}";
+            if (asideText.text != text) asideText.text = text;
+            asideBar.parent.EnableInClassList(Hidden, progress == null || inRoom);
+            asideBar.style.width = Length.Percent((progress ?? 0) * 100);
+            asideButtons.EnableInClassList(Hidden, inRoom);
+            sendAside.EnableInClassList(Hidden, who.Searched);
+            callBack.SetEnabled(!who.Called);
+            callBack.text = who.Called ? "Next in turn" : "Call back";
         }
 
         /// <summary>How that went, in the corner for a moment: a letter, and a picture for each kind of mistake.</summary>
@@ -190,6 +242,7 @@ namespace Wayc.Game
         public void ShowItem(string text)
         {
             verdicts.EnableInClassList(Hidden, text == null);
+            IsAsking = false;
             itemName.text = text;
         }
 
@@ -307,6 +360,8 @@ namespace Wayc.Game
             ShowQueue(null, null);
             queueSaysUntil = 0;
             ShowReport(null, null);
+            ShowAside(null, false, null);
+            ShowSending(false);
             ForgetNotes();
             ShowItem(null);
             ShowPrompt(null);
@@ -314,6 +369,9 @@ namespace Wayc.Game
         }
 
         public static float ReadingTime(string line) => 1.4f + line.Length * .045f;
+
+        /// <summary>There is a speech bubble already.</summary>
+        public bool IsSaying => Time.time < bubbleUntil;
 
         public void Say(string line, float seconds)
         {

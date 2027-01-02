@@ -20,8 +20,12 @@ namespace Wayc.Game
             public Threat looks;
             [Tooltip("What the analyser says about it.")]
             [TextArea] public string report;
-            [Tooltip("Looks just like something forbidden, so it is only there where it can be tested.")]
+            [Tooltip("For powders and pills: which one it is.")]
+            public string substance;
+            [Tooltip("Can only be told apart with a machine, so it is only there where there is one.")]
             public bool onlyTested;
+
+            public Substance Substance => Wayc.Rules.Substance.Of(substance);
         }
 
         [SerializeField] private Transform hatch;
@@ -40,9 +44,23 @@ namespace Wayc.Game
 
         public bool IsLining => lining;
         public int Choices => contents.Length;
-        /// <summary>Everything that can be in it.</summary>
-        /// <param name="tested">Whether there is anything to test it with.</param>
-        public int[] Possible(bool tested) => Enumerable.Range(0, contents.Length).Where(i => tested || !contents[i].onlyTested).ToArray();
+        /// <summary>How often a powder is flour when there is a baking tin beside it.</summary>
+        public const float Baking = .7f;
+
+        /// <summary>One of the things that can be in it. Where there is something to test with, a powder can be any powder, and a pill any pill.</summary>
+        /// <param name="bakes">There are things for baking in the same bag.</param>
+        public int Choose(SeededRandom random, bool tested, bool bakes)
+        {
+            int[] all = Enumerable.Range(0, contents.Length).ToArray(), usual = all.Where(i => !contents[i].onlyTested).ToArray();
+            int chosen = usual[random.Index(usual.Length)];
+            if (!tested || contents[chosen].substance == "") return chosen;
+            bool powder = IsPowder(contents[chosen].substance);
+            if (powder && bakes && random.Chance(Baking)) return System.Array.FindIndex(contents, c => c.substance == Wayc.Rules.Substance.Flour.Id);
+            int[] like = all.Where(i => contents[i].substance != "" && IsPowder(contents[i].substance) == powder).ToArray();
+            return like[random.Index(like.Length)];
+        }
+
+        private static bool IsPowder(string substance) => Wayc.Rules.Substance.Of(substance)?.IsPill == false;
         /// <summary>Null when it is empty.</summary>
         public Content? Inside => chosen < 0 ? (Content?)null : contents[chosen];
         public override Bounds? Spread => IsOn ? opened : (Bounds?)null;

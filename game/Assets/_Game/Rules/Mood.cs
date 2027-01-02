@@ -42,6 +42,12 @@ namespace Wayc.Rules
             }
         }
 
+        /// <summary>They have been searched in another room, for nothing.</summary>
+        public void Accused() => Change(-0.6f);
+
+        /// <summary>They have to stand in a corner.</summary>
+        public void Parked() => Change(-0.1f);
+
         public void SentToTray() => Change(-0.15f);
 
         public void Leaving() => Change(0.35f);
