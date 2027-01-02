@@ -26,6 +26,9 @@ GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
 MISREAD = 0.75               # the most a line can get when a number in it is wrong
 SPOILED = 0.6                # the most a line can get when something is said after it
 STRAY, SHORT, LONG = .22, .1, 1.0    # seconds: a pause between two words, one between two sentences, and one that is too long anywhere
+RESTED, REST = .25, .38      # seconds: a pause between two sentences that is shorter than the first is made as long as the second
+TITLES = "mr.", "mrs.", "ms.", "dr.", "st."
+SENTENCES = r"[.!?][\"')]* "
 QUIET = .03                  # of the loudest: less than this is a pause
 LINGER = .45                 # seconds: sound that goes on for longer after the last word is something else. Usually it is .15
 _model = _converter = None
@@ -272,7 +275,64 @@ def silences(a: np.ndarray) -> list[tuple[float, float]]:
     return [(x / 100, y / 100) for x, y in zip(sound[:-1] + 1, sound[1:]) if y - x > 4]
 
 
-def odd_pauses(a: np.ndarray, text: str, each: list[tuple[str, float, float]]) -> list[str]:
+def sentence_ends(text: str, each: list[tuple[str, float, float]]) -> list[float]:
+    """When each sentence but the last one is over, in seconds: between two of the words that were heard."""
+    wanted, so = words(text), "".join(words(w) for w, *_ in each)
+    blocks = difflib.SequenceMatcher(None, wanted, so, autojunk=False).get_matching_blocks()
+    between, at = [], 0                     # letters of the text before it, and when
+    for (word, _, end), (_, start, _) in zip(each, each[1:]):
+        at += len(words(word))
+        before = [b for b in blocks if b.b < at]
+        between.append((before[-1].a + min(at - before[-1].b, before[-1].size) if before else 0, (end + start) / 2))
+    found, at = [], 0
+    for word in text.split()[:-1]:
+        at += len(words(word))
+        bare = word.rstrip("\"')")
+        if bare[-1:] in "!?." and bare.lower() not in TITLES and between:
+            letters, when = min(between, key=lambda b: abs(b[0] - at))
+            if abs(letters - at) <= 1:
+                found.append(when)
+    return found
+
+
+def breathe(a: np.ndarray, text: str, each: list[tuple[str, float, float]]) -> np.ndarray:
+    """Some speakers hardly stop between two sentences. Makes the pause longer in the quietest place there."""
+    hop = RATE // 100
+    level = np.sqrt(np.mean(a[:len(a) // hop * hop].reshape(-1, hop) ** 2, axis=1) + 1e-12)
+    loud, quiet, soft = np.percentile(level, 95), silences(a), RATE // 100
+    for when in reversed(sentence_ends(text, each)):
+        near = [(x, y) for x, y in quiet if x - .15 <= when <= y + .15]
+        x, y = max(near, key=lambda p: p[1] - p[0], default=(when, when))
+        if y - x >= RESTED:
+            continue
+        if near:
+            at = int((x + y) / 2 * RATE)
+        else:
+            first = max(0, int((when - .12) * 100))
+            at = first + int(level[first:int((when + .12) * 100)].argmin())
+            if level[at] > loud * .25:      # one word runs into the next
+                continue
+            at = at * hop + hop // 2
+        left, right = a[:at].copy(), a[at:].copy()
+        left[-soft:] *= np.linspace(1, 0, len(left[-soft:]), dtype=np.float32)
+        right[:soft] *= np.linspace(0, 1, len(right[:soft]), dtype=np.float32)
+        a = np.concatenate([left, np.zeros(int((REST - (y - x)) * RATE), np.float32), right])
+    return a
+
+
+def rested(a: np.ndarray, text: str, stray: float) -> tuple[np.ndarray, str, list[str], bool]:
+    """With pauses between the sentences, unless that made it harder to understand → (sound, what was heard, odd pauses, whether it changed)."""
+    spelled = bool(numbers(text))
+    got, each = heard(a, spelled)
+    b = breathe(a, text, each)
+    if len(b) > len(a):
+        now, those = heard(b, spelled)
+        if score(text, now, len(a) / RATE) >= score(text, got, len(a) / RATE) - .04:
+            return b, now, odd_pauses(b, text, those, stray), True
+    return a, got, odd_pauses(a, text, each, stray), False
+
+
+def odd_pauses(a: np.ndarray, text: str, each: list[tuple[str, float, float]], stray: float = STRAY) -> list[str]:
     """Pauses that are not where the text has them. After a comma both are fine."""
     shown = text.split()
     wanted, so = "".join(map(words, shown)), "".join(words(w) for w, *_ in each)
@@ -298,21 +358,21 @@ def odd_pauses(a: np.ndarray, text: str, each: list[tuple[str, float, float]]) -
     for n, bare in enumerate(bares):        # a pause that seems to be one word off is only heard a little wrong
         if bare[-1:] in "!?." and longest[n] < SHORT:
             for near in (n - 1, n + 1):
-                if 0 <= near < len(bares) and longest[near] >= STRAY and bares[near][-1:].isalnum():
+                if 0 <= near < len(bares) and longest[near] >= stray and bares[near][-1:].isalnum():
                     longest[n], longest[near] = longest[near], 0
                     break
     odd = []
     for (_, word), bare, pause in zip(places, bares, longest):
         if pause > LONG:
             odd.append(f'a long pause after "{word}"')
-        elif pause >= STRAY and not (len(bare) == 1 and bare in "PU") and bare[-1:] not in ".!?,;:-\u2026\u2013\u2014":
+        elif pause >= stray and not (len(bare) == 1 and bare in "PU") and bare[-1:] not in ".!?,;:-\u2026\u2013\u2014":
             odd.append(f'a pause after "{word}"')
-        elif pause < SHORT and bare[-1:] in "!?." and bare.lower() not in ("mr.", "mrs.", "ms.", "dr.", "no.", "st."):
+        elif pause < SHORT and bare[-1:] in "!?." and bare.lower() not in TITLES:
             odd.append(f'no pause after "{word}"')
     return odd
 
 
-def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str, list[str]]:
+def ending(a: np.ndarray, text: str, say: str, stray: float = STRAY) -> tuple[np.ndarray, str, str, list[str]]:
     """Cuts off what is said after the line → (sound, what was heard, "clean", "cut" or "spoiled" when it could not be cut, odd pauses)."""
     result = "clean"
     for _ in range(3):
@@ -322,7 +382,7 @@ def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str, li
         many = max(belonging(t, [w for w, *_ in each]) for t in (text, say))
         end, parts = each[many - 1][2], speech(a, .06)
         if many == len(each) and (not parts or parts[-1][1] / RATE - end < LINGER):
-            return a, got, result, odd_pauses(a, text, each)
+            return a, got, result, odd_pauses(a, text, each, stray)
         # In the quietest place after the last word, if it is quiet there.
         hop = RATE // 100
         level = np.sqrt(np.mean(a[:len(a) // hop * hop].reshape(-1, hop) ** 2, axis=1) + 1e-12)
@@ -338,7 +398,7 @@ def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str, li
         soft = min(len(a), RATE // 25)
         a[-soft:] *= np.linspace(1, 0, soft, dtype=np.float32)
         a = np.concatenate([a, np.zeros(int(.1 * RATE), np.float32)])
-    return a, got, "spoiled", odd_pauses(a, text, each)
+    return a, got, "spoiled", odd_pauses(a, text, each, stray)
 
 
 def score(text: str, got: str, seconds: float) -> float:
@@ -352,7 +412,7 @@ def syllables(text: str) -> int:
     return max(1, len(re.findall(r"[aeiouyåäö]+|\d", text.lower())))
 
 
-def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: str = "en") -> tuple[np.ndarray, float, str, list[str]]:
+def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: str = "en", stray: float = STRAY) -> tuple[np.ndarray, float, str, list[str]]:
     """Says `say` in the voice and tone of the sample. English that is read as if it were another language gets its accent. Tries again when it can't be understood → (sound, score, what was heard, odd pauses)."""
     global _longest
     import torch
@@ -378,7 +438,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
         a = trim(out)
         if a is None:
             continue
-        a, got, result, odd = ending(without_ghost(a, say), text, say)
+        a, got, result, odd = ending(without_ghost(a, say), text, say, stray)
         points = max(score(text, got, len(a) / RATE), score(say, got, len(a) / RATE))
         if result == "spoiled":
             points = min(points, SPOILED)
@@ -388,7 +448,10 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
             break
     if best is None:
         raise RuntimeError("the model only made silence; record the tone again, a little louder")
-    return best
+    a, points, got, odd = best
+    if re.search(SENTENCES, text):
+        a, got, odd, _ = rested(a, text, stray)
+    return a, points, got, odd
 
 
 def convert(source: Path, sample: Path) -> np.ndarray:
@@ -419,7 +482,7 @@ def memory() -> float:
 
 
 def serve() -> None:
-    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out}, {check, text, say} for a line that was made before, or {source, sample, out}."""
+    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out}, {check, text, say} for a line that was made before, {rest, text, stray} to get pauses between its sentences, or {source, sample, out}."""
     answers = os.fdopen(os.dup(1), "w")
     os.dup2(2, 1)               # the libraries print whatever they like
     for question in sys.stdin:
@@ -428,6 +491,12 @@ def serve() -> None:
             if "source" in q:
                 write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"])))
                 answer = {}
+            elif "rest" in q:
+                text = aloud(q["text"])
+                a, got, odd, changed = rested(read(Path(q["rest"])), text, q["stray"])
+                if changed:
+                    write(Path(q["rest"]), a)
+                answer = {"score": round(score(text, got, len(a) / RATE), 2), "heard": got, "pauses": odd, "changed": changed}
             elif "check" in q:
                 file, text, say = Path(q["check"]), aloud(q["text"]), aloud(q["say"])
                 a, got, result, odd = ending(read(file), text, say)
@@ -438,7 +507,7 @@ def serve() -> None:
                     write(file, a)
                 answer = {"result": result, "score": round(points, 2), "heard": got, "pauses": odd}
             else:
-                a, points, got, odd = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"], q.get("reading", "en"))
+                a, points, got, odd = speak(q["text"], q["say"], Path(q["sample"]), q["lively"], q["seed"], q.get("reading", "en"), q.get("stray", STRAY))
                 write(Path(q["out"]), a)
                 answer = {"score": round(points, 2), "heard": got, "pauses": odd}
         except Exception as e:

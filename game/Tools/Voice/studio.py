@@ -18,6 +18,7 @@ import itertools
 import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -48,6 +49,8 @@ EFFECTS = 4         # raise it when an effect in speech.py changes: all clips ar
 OFFICERS = [{"id": "officer", "speaker": "p334", "tune": 0, "pitch": -4, "headSize": 3},
             {"id": "officer-2", "speaker": "p232", "tune": 0, "pitch": -4, "headSize": 3}]
 ENDINGS = 2         # raise it when speech.py gets better at hearing what does not belong: all lines are then listened to again
+RESTS = 1           # raise it when speech.py gets better at pauses between sentences: accents that are read as English get them again
+STRAY = .35         # seconds: an accent may hesitate a little longer between two words than you do
 NOISES = 1          # raise it when the noises are made in another way
 LONGEST = 4         # seconds that a noise may last
 ANNOUNCER = {"id": "loudspeaker", "speaker": "p374", "tune": -1}
@@ -154,6 +157,12 @@ def accent_recipe(accent: dict, line: dict, d: dict) -> str:
     key = f"{accent['id']}/{line['id']}"
     return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS, ENDINGS,
                  *([read_as(accent, line, d)] if read_as(accent, line, d) != (d["say"].get(line["id"]) or line["text"]) else []))
+
+
+def restless(accent: dict, line: dict, d: dict) -> bool:
+    """Whether it was made before there were pauses between the sentences. Those who read it as their own language stop by themselves."""
+    return accent["reading"] == "en" and re.search(sp.SENTENCES, line["text"]) is not None \
+        and (d["check"].get(f"{accent['id']}/{line['id']}") or {}).get("rests") != RESTS
 
 
 def accent_done(accent: dict, line: dict, d: dict) -> bool:
@@ -265,6 +274,8 @@ def converted(source: Path, who: str) -> np.ndarray:
 def make_accent(accent: dict, line: dict) -> None:
     key, d = f"{accent['id']}/{line['id']}", load()
     if accent_done(accent, line, d):
+        if restless(accent, line, d):
+            rest_accent(accent, line)
         return
     target, checks = accent_recipe(accent, line, d), []
     for who in ("man", "woman"):
@@ -275,13 +286,25 @@ def make_accent(accent: dict, line: dict) -> None:
             continue
         file = accented(voice, line["id"])
         checks.append(speaker.ask(text=line["text"], say=read_as(accent, line, d), sample=str(speaker_sample(accent[who])),
-                                  lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), reading=accent["reading"], out=str(file)))
+                                  lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), reading=accent["reading"], stray=STRAY, out=str(file)))
         sp.write(clip(voice, line["id"]), sp.clean(sp.read(file)))
     worst = min(checks, key=lambda c: c["score"])
     odd = list(dict.fromkeys(p for c in checks for p in c["pauses"]))
-    change(lambda d: (d["check"].__setitem__(key, {**worst, "pauses": odd}), d["mark"].pop(key, None)))
+    change(lambda d: (d["check"].__setitem__(key, {**worst, "pauses": odd, "rests": RESTS}), d["mark"].pop(key, None)))
     change(lambda d: (d["clips"].pop(key, None), d["clips"].__setitem__(key, target)))       # last, as the newest
     list_accents()
+
+
+def rest_accent(accent: dict, line: dict) -> None:
+    """The same words, with pauses between the sentences."""
+    key, man = f"{accent['id']}/{line['id']}", accented(f"{accent['id']}-man", line["id"])
+    now["step"] = "pauses between the sentences"
+    check = speaker.ask(rest=str(man), text=line["text"], stray=STRAY, sample=str(speaker_sample(accent["man"])))
+    if check.pop("changed"):
+        woman = converted(man, accent["woman"])
+        sp.write(clip(f"{accent['id']}-man", line["id"]), sp.clean(sp.read(man)))
+        sp.write(clip(f"{accent['id']}-woman", line["id"]), woman)
+    change(lambda d: d["check"].__setitem__(key, {**check, "rests": RESTS}))
 
 
 def list_accents() -> None:
@@ -398,7 +421,7 @@ def go_on() -> None:
             add_line(l["id"], SOON)
     for a in s["accents"]:                      # made before, but not the way it would be made now
         for l in passengers(s):
-            if f"{a['id']}/{l['id']}" in d["clips"] and not accent_done(a, l, d):
+            if f"{a['id']}/{l['id']}" in d["clips"] and (not accent_done(a, l, d) or restless(a, l, d)):
                 add_line(f"{a['id']}/{l['id']}", SOON)
     if pending:
         print(f"Going on with the {len(pending)} lines that were left.", flush=True)
