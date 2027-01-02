@@ -17,7 +17,8 @@ uploaded anywhere. The idea and the method come from the author's earlier point-
 4. **Accents**: conversion keeps the accent of whoever spoke, so these lines are read from the text by a speaker from there,
    and converted to a woman. The model smooths accents out, unless English is read as if it were the speaker's own
    language (`Reading` in `Accent.cs`). Man and woman then speak for themselves. It takes both: a British speaker who
-   reads as if it were French still sounds British. An accent is used in the game when nine tenths of its lines are made (`accents.txt`).
+   reads as if it were French still sounds British. Numbers are written out in words for them (`aloud.py`), or
+   they would be read in the other language. An accent is used in the game when nine tenths of its lines are made (`accents.txt`).
    The model likes to go on after a line with something of its own. `ending` in `speech.py` listens for it and cuts it
    off, or the line is spoken again. Raise `ENDINGS` in `studio.py` when it gets better, and every line is checked again.
 5. **Listen and fix**: another attempt, another spelling, or your own acting of a single line. Lines that were hard to

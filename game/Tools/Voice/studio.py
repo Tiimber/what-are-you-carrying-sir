@@ -32,6 +32,7 @@ import numpy as np
 import soundfile as sf
 
 import speech as sp
+from aloud import aloud
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "script.json"
@@ -143,9 +144,16 @@ def listened(line: dict, d: dict) -> bool:
     return take(line["id"]).exists() or (d["check"].get(line["id"]) or {}).get("endings") == ENDINGS
 
 
+def read_as(accent: dict, line: dict, d: dict) -> str:
+    """What a speaker with an accent is given to read."""
+    say = d["say"].get(line["id"]) or line["text"]
+    return say if accent["reading"] == "en" else aloud(say)
+
+
 def accent_recipe(accent: dict, line: dict, d: dict) -> str:
     key = f"{accent['id']}/{line['id']}"
-    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS, ENDINGS)
+    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS, ENDINGS,
+                 *([read_as(accent, line, d)] if read_as(accent, line, d) != (d["say"].get(line["id"]) or line["text"]) else []))
 
 
 def accent_done(accent: dict, line: dict, d: dict) -> bool:
@@ -266,7 +274,7 @@ def make_accent(accent: dict, line: dict) -> None:
             sp.write(clip(voice, line["id"]), converted(file, accent["woman"]))
             continue
         file = accented(voice, line["id"])
-        checks.append(speaker.ask(text=line["text"], say=d["say"].get(line["id"]) or line["text"], sample=str(speaker_sample(accent[who])),
+        checks.append(speaker.ask(text=line["text"], say=read_as(accent, line, d), sample=str(speaker_sample(accent[who])),
                                   lively=TONES[line["tone"]][0], seed=d["tries"].get(key, 0), reading=accent["reading"], out=str(file)))
         sp.write(clip(voice, line["id"]), sp.clean(sp.read(file)))
     worst = min(checks, key=lambda c: c["score"])
@@ -388,6 +396,10 @@ def go_on() -> None:
     for l in s["lines"]:
         if finished(l, d, s["voices"]) and not listened(l, d):
             add_line(l["id"], SOON)
+    for a in s["accents"]:                      # made before, but not the way it would be made now
+        for l in passengers(s):
+            if f"{a['id']}/{l['id']}" in d["clips"] and not accent_done(a, l, d):
+                add_line(f"{a['id']}/{l['id']}", SOON)
     if pending:
         print(f"Going on with the {len(pending)} lines that were left.", flush=True)
 
