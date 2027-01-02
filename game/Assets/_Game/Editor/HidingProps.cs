@@ -107,7 +107,7 @@ namespace Wayc.EditorTools
             for (int i = 0; i < 8; i++) b.Add(Cylinder(.016f, .01f, 8), V(-.165f + i % 4 * .11f, .037f, i / 4 * .15f - .075f), Palette.Wood, parent: biscuit);
 
             Substances("glittering white powder in it", shiny, Substance.Crystals, Substance.Sugar);
-            Substances("white powder with blue specks", specks, Substance.Washing, Substance.Mixed);
+            Substances("blue-speckled white powder in it", specks, Substance.Washing, Substance.Mixed);
             Substances("coarse grey powder in it", grey, Substance.Fireworks, Substance.Pepper);
             Substances("loose pills in it, with crowns on", crowned, Substance.Party, Substance.Sweets);
             var untested = new[] { "", Substance.Dull.Id, Substance.Plain.Id };

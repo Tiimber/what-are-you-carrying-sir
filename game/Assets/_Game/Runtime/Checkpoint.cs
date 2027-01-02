@@ -762,6 +762,9 @@ namespace Wayc.Game
         private void HoldUp()
         {
             heldUntil = Time.time + room.Hold;
+            // You look up from the bag when you are spoken to like that.
+            PutBack();
+            if (phase == Phase.Checking) bag.SetOpen(false);
             sounds.Bad();
         }
 
@@ -1017,7 +1020,8 @@ namespace Wayc.Game
         {
             spoken = true;
             now.NextRemark = Mathf.Max(now.NextRemark, Time.time + Talk.Silence(person.Talkative));
-            if (Random.value > Talk.Chance(weight, person.Talkative)) return;
+            // Everybody else listens when somebody has a word with the officer.
+            if (IsHeldUp || Random.value > Talk.Chance(weight, person.Talkative)) return;
             string text = DrawFrom(lines);
             if (talk.Wants(text, Time.time, weight, mood.Value < Furious)) Say(text);
         }
