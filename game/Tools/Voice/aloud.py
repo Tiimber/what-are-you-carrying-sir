@@ -42,6 +42,14 @@ def aloud(text: str) -> str:
     return re.sub(r"(^|[.!?] )([a-z])", lambda m: m[1] + m[2].upper(), text)
 
 
+# Words that the model gets wrong, written the way they sound. Only the model sees this.
+SOUNDS = {"heirloom": "airloom"}
+
+
+def sounds(text: str) -> str:
+    return re.sub(rf"\b({'|'.join(SOUNDS)})(?=s?\b)", lambda m: SOUNDS[m[0].lower()].capitalize() if m[0][0].isupper() else SOUNDS[m[0]], text, flags=re.IGNORECASE)
+
+
 NUMBER = "|".join(sorted([*ONES, *TENS[2:], "oh", "hundred", "thousand", "million"], key=len, reverse=True))
 SAME = {"o": "oh", "foro": "fouroh", "zero": "oh", "for": "four", "to": "two", "too": "two", "won": "one", "and": ""}
 

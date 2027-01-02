@@ -33,7 +33,7 @@ import numpy as np
 import soundfile as sf
 
 import speech as sp
-from aloud import aloud
+from aloud import aloud, sounds
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "script.json"
@@ -125,13 +125,19 @@ def voices_of(line: dict, voices: list[dict]) -> list[dict]:
     return [ANNOUNCER] if line["tone"] == "loudspeaker" else voices
 
 
+def respelled(line: dict, d: dict) -> list[str]:
+    """Part of what a line is made from, when it has a word that the model needs help with."""
+    say = d["say"].get(line["id"]) or line["text"]
+    return [sounds(say)] if sounds(say) != say else []
+
+
 def recipe(line: dict, d: dict) -> str:
     """What the spoken line is made from. Empty when its tone has not been recorded."""
     if take(line["id"]).exists():
         return stamp("take", take(line["id"]))
     if not sample(line["tone"]).exists():
         return ""
-    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(line["id"], 0), TONES[line["tone"]][0], sample(line["tone"]))
+    return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(line["id"], 0), TONES[line["tone"]][0], sample(line["tone"]), *respelled(line, d))
 
 
 def clip_recipe(line: dict, d: dict, voices: list[dict]) -> str:
@@ -157,7 +163,7 @@ def read_as(accent: dict, line: dict, d: dict) -> str:
 def accent_recipe(accent: dict, line: dict, d: dict) -> str:
     key = f"{accent['id']}/{line['id']}"
     return stamp(line["text"], d["say"].get(line["id"], ""), d["tries"].get(key, 0), TONES[line["tone"]][0], json.dumps(accent), EFFECTS, ENDINGS,
-                 *([read_as(accent, line, d)] if read_as(accent, line, d) != (d["say"].get(line["id"]) or line["text"]) else []))
+                 *([read_as(accent, line, d)] if read_as(accent, line, d) != (d["say"].get(line["id"]) or line["text"]) else []), *respelled(line, d))
 
 
 def restless(accent: dict, line: dict, d: dict) -> bool:

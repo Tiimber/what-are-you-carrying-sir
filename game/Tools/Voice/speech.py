@@ -16,7 +16,7 @@ import soundfile as sf
 from scipy.ndimage import uniform_filter
 from scipy.signal import butter, fftconvolve, istft, sosfilt, stft
 
-from aloud import aloud, misread, numbers
+from aloud import aloud, misread, numbers, sounds
 
 RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
@@ -442,7 +442,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
     """Says `say` in the voice and tone of the sample. English that is read as if it were another language gets its accent. Tries again when it can't be understood → (sound, score, what was heard, odd pauses)."""
     global _longest
     import torch
-    text, say = aloud(text), aloud(say)
+    text, say = aloud(text), sounds(aloud(say))
     m = model()
     tone = (str(sample), sample.stat().st_mtime_ns, lively)
     if tone not in _tones:                               # once per tone: learning it takes time, and memory that is not given back
