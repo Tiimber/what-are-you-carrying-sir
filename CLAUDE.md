@@ -78,6 +78,8 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
 - A `WaitingLine` is the price of every opened bag: it grows while somebody is checked and shrinks with everybody who leaves. It makes people irritated, and when it is full
   somebody misses their flight, which is announced and counts as one ordinary mistake. It is shown as faces, never a number, stands still during breaks and does not exist in the tutorial.
+- The `Crowd` is what the queue thinks of what it sees: it laughs at silly things and forgets the time for a while (the same joke again is half as funny), sighs at the seventh thing from the same bag
+  and goes quiet after an arrest. It only knows what can be seen, and never whether you are right.
 - Labels describe and never reveal: "white powder in it", "heavy pistol". What it really is has to be found out, and the `Analyser` (from machine level 5) answers a `Question`. Yes or no takes
   3 seconds, and a no only rules out that one thing; everything takes 12. What a powder or pill really is, is a `Substance`. Its look is a hint (grains, colour, a letter on the pill, a muffin tin beside it)
   and never a proof: everything forbidden has something innocent that can look the same. Look-alikes only exist where there is an analyser, as do pills that are not what the papers say
