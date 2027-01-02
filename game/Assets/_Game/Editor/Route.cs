@@ -23,8 +23,10 @@ namespace Wayc.EditorTools
         }
 
         private const int StopsPerRank = 2;
+        /// <summary>Where you get to see your suitcase, which is not the same as getting it back.</summary>
+        private const string Crossing = "Tokyo";
 
-        // Through all of it, your own suitcase is one airport ahead of you.
+        // Through all of it, your own suitcase is one airport ahead of you. Halfway it comes past on your own belt, and has to be sent on.
         private static readonly Leg[] Route =
         {
             new Leg("MalmoPuruts", 1, "You start where everybody starts."),
@@ -32,12 +34,12 @@ namespace Wayc.EditorTools
             new Leg("CapeDown", 2, "Los Angeless sent your suitcase on, as it had no agent. It was last seen in Cape Down, below a mountain that is being laid for dinner."),
             new Leg("LondonHeathrough", 2, "Your suitcase has left Cape Down with a doggy bag. London has it now, or had it, and is terribly sorry in either case."),
             new Leg("NewYolk", 3, "London put your suitcase on a bus, and then the bus grew. New Yolk says that it is in a taxi. They always say that.", 25, true),
-            new Leg("Sydknee", 3, "A suitcase like yours has been seen in Sydknee, in a fight with a koala. Please identify it from a distance."),
-            new Leg("Paris", 4, "That was somebody else's suitcase. Yours is in Paris, where it has joined the strike. You are to talk to it.", 20, true),
+            new Leg("Denpassport", 3, "The taxi driver was honest, for once, and sent your suitcase back to where the label said. The label said Denpassport. A monkey has it now."),
+            new Leg("Paris", 4, "The monkey wanted eleven bananas for your suitcase. Paris paid, by mistake. It has joined the strike there, and you are to talk to it.", 20, true),
             new Leg("Tokyo", 5, "Your suitcase gave in first, and was sent to Tokyo, where it arrived on time. That means that you are late."),
-            new Leg("Havanap", 6, "Tokyo washed it, folded it and sent it to Havanap with a thank you note. Havanap has found the note.", 20, true),
-            new Leg("LostSeoul", 7, "Your suitcase is in Lost Seoul, where a robot has tidied it away. The robot will not say where."),
-            new Leg("Toronto", 8, "The robot has apologised, and so has Toronto, where your suitcase is now. Find out what for.", 25),
+            new Leg("Istanbulky", 6, "You had it in your hands, and you sent it on. We are very proud of you. It is in Istanbulky, and there is a cat on it.", 20, true),
+            new Leg("Berlin", 7, "The cat got up, so your suitcase could leave. It was sent to the new terminal in Berlin, which is not open. It was very early, or the terminal is very late."),
+            new Leg("Toronto", 8, "Your suitcase could not be unloaded in a building that is not finished, so it stayed on board until Toronto. Toronto has apologised. Find out what for.", 25),
             new Leg("Zurich", 9, "Toronto let your suitcase go first. It reached Zurich at 06:00:00 exactly, and has been offered a permanent position."),
             new Leg("UlaanBarter", 10, "It resigned. It is now on a horse outside Ulaan-Barter, and the horse is faster than our van.", 20, true),
             new Leg("ElTooAlto", 11, "They traded it for a goat. The goat is yours. The suitcase is at four thousand metres, getting its breath back."),

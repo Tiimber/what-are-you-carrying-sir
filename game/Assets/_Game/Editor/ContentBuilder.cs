@@ -60,6 +60,7 @@ namespace Wayc.EditorTools
             ItemDefinition waterPistol = Item(ItemProps.WaterPistol(), "Light pistol", V(2f, .5f, 1.7f), Threat.Replica);
             ItemDefinition knife = Item(ItemProps.ChefKnife(), "Kitchen knife", V(3.1f, .2f, .5f), Threat.Weapon);
             ItemDefinition pistol = Item(ItemProps.Pistol(), "Heavy pistol", V(2.05f, .34f, 1.5f), Threat.Weapon);
+            halves = new[] { Item(ItemProps.HalfPistol(true), "Half of something, heavy", default, Threat.Weapon), Item(ItemProps.HalfPistol(false), "Half of something, with a handle", default, Threat.Weapon) };
 
             ItemDefinition book = Item(ItemProps.Book(), "Book", V(1.4f, .34f, 2.05f));
 
@@ -135,7 +136,7 @@ namespace Wayc.EditorTools
                 new Book("I will be the greatest [INSERT SOMETHING HERE] ever!", "Dolan J Droumpf"), new Book("Tis but a scratch", "Montgomery P Y Thon"));
 
             var figure = FigurePrefab().GetComponent<Figure>();
-            var weapons = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "Knives, pistols, and cakes with something in them. They go to the police, and so does their owner. Nail clippers are fine, however suspicious they look.");
+            var weapons = new Rule(Threat.Weapon, Verdict.Police, "Weapons", "Knives, pistols, half a pistol, and cakes with something in them. They go to the police, and so does their owner. Nail clippers are fine, however suspicious they look.");
             var toys = new Rule(Threat.Replica, Verdict.Bin, "Toy weapons", "They look real to somebody without glasses. In the bin. The police have asked us to stop calling about them.");
             var drinks = new Rule(Threat.Liquid, Verdict.Bin, "Drinks and shampoo", "More than 100 millilitres goes in the bin, also when it is only water. It is always only water.");
             var powders = new Rule(Threat.Drugs, Verdict.Police, "Hidden substances", "Pills in a pill bottle are medicine. A bag inside a book is not. The machine sees the hole, and the book opens when you tap it.");
@@ -201,6 +202,11 @@ namespace Wayc.EditorTools
             PassengerDefinition lost = Passenger("Miss Placed", Exactly(shampoo, teddy, socks, toothbrush, sweater, slippers, notebook, clock), nothing, 0, "Lost property", "Handed in 1974", "Is this yours?", People.Placed,
                 new Book("The Owner's Manual to Somebody Else's Things", "Miss Placed"));
             Set(world.Single(w => w.Item1.name == Route.Last().Airport).Item4, ("finale", lost));
+            // The same things, apart from the shampoo: nobody who works here would have missed that.
+            PassengerDefinition passing = Passenger("Ford Warding", Exactly(teddy, socks, toothbrush, sweater, slippers, notebook, clock), nothing, 0, "Lost property", "On the way", "Not mine. Nobody's.", People.Warding);
+            MissionDefinition crossing = world.Single(w => w.Item1.name == Crossing).Item4;
+            Set(crossing, ("halfway", passing));
+            if (passing.AllItems.FirstOrDefault(i => crossing.Protocol.For(i.Spec.Threat) != Verdict.Ok) is { } wrong) throw new System.InvalidOperationException($"{wrong.DisplayName} may not pass at {Crossing}, and everything in your suitcase must.");
             WriteStory(story, world);
 
             if (only == null) BuildScene(malmo, figure, story, tutorial);
@@ -324,6 +330,9 @@ namespace Wayc.EditorTools
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>What two people can have shared.</summary>
+        private static ItemDefinition[] halves;
+
         private static MissionDefinition Mission(string displayName, AirportDefinition airport, string briefing, int seed, bool tutorial, PassengerDefinition[] cast,
             float piracy = 0, float emptyBatteries = 0, Rule[] extra = null, Threat[] dropped = null, LaptopRule laptops = LaptopRule.AsUsual, MachineFault fault = MachineFault.None, string faultNotice = "")
         {
@@ -332,6 +341,7 @@ namespace Wayc.EditorTools
             Set(mission, ("displayName", displayName), ("airport", airport), ("briefing", briefing), ("seed", seed), ("tutorial", tutorial), ("piracy", piracy), ("emptyBatteries", emptyBatteries), ("faultNotice", faultNotice), ("honest", tutorial ? 0f : Honest));
             var data = new SerializedObject(mission);
             Fill(data.FindProperty("cast"), cast);
+            Fill(data.FindProperty("halves"), tutorial ? new ItemDefinition[0] : halves);
             SerializedProperty rules = data.FindProperty("extraRules"), gone = data.FindProperty("droppedRules");
             rules.arraySize = extra?.Length ?? 0;
             for (int i = 0; i < rules.arraySize; i++) rules.GetArrayElementAtIndex(i).boxedValue = extra[i];

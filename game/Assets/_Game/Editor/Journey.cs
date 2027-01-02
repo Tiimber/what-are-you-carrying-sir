@@ -139,13 +139,13 @@ namespace Wayc.EditorTools
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Ok(Threat.Food, "Packed lunches", "It is a long queue. Let them eat. Some of them brought lunch for last year.")),
                 new Shift { Name = "Red light at the top", Briefing = "Traffic to the summit is heavy this morning. Drivers are advised to have gone in May.", Who = new[] { c.Backpacker, c.Traveller, c.Backpacker, c.Shady, c.Collector, c.Backpacker } }),
 
-            At("Havanap", "Havanap Jose Mañana", "ZZZ", 23f, -82.4f, "El Escaner", Palette.ConsoleTeal, Palette.Cream, Halls.Havanap,
+            At("Havanap", "Havanap Jose Party", "CHAP", 23f, -82.4f, "El Escaner", Palette.ConsoleTeal, Palette.Cream, Halls.Havanap,
                 "The belt there was built in 1957, and is younger than the staff. Be gentle with both of them.",
-                Rules(c.Weapons, c.Powders, c.Props, Ok(Threat.Liquid, "Drinks", "We have read the rule about liquids. Then we had a small sleep, and now nobody can find it."), Bin(Threat.Piracy, "Copied films", "We have one cinema and one film. Another film would only confuse people.")),
-                new Shift { Name = "One wheel ahead", Briefing = "New here: a close-up of the picture. Hold the loupe over anything that looks odd. It was a jeweller's, and it is a little in love.", Films = .3f, Fault = MachineFault.NoPicture, Later = "The screen is having a siesta. Open the bags and use your eyes. They were invented before the X-ray, and need no warming up.", Who = new[] { c.Collector, c.Extra, c.Traveller, c.Shady, c.Extra, c.Backpacker } }),
+                Rules(c.Weapons, c.Powders, c.Props, Ok(Threat.Liquid, "Drinks", "We have read the rule about liquids. Somebody put a glass on it, and now there is a ring where it said no."), Bin(Threat.Piracy, "Copied films", "We have one cinema and one film. Another film would only confuse people.")),
+                new Shift { Name = "One wheel ahead", Briefing = "The cars outside are older than the airport, and some of them are still in one piece. Stand back from the kerb.", Films = .3f, Fault = MachineFault.NoPicture, Later = "The screen has gone out. The spare part is from 1957, and so is the car that it was needed for. Open the bags and use your eyes.", Who = new[] { c.Collector, c.Extra, c.Traveller, c.Shady, c.Extra, c.Backpacker } }),
 
             At("Beijing", "Beijing Taxiing", "PEKE", 40.1f, 116.6f, "Bamboo Ray", Palette.Mustard, Palette.CarpetRed, Halls.BeijingTaxiing,
-                "Havanap says that you worked too fast, and that it was upsetting. You will like it here. They built the terminal on a Tuesday.",
+                "You have seen everything that is older than you in Havanap. Here nothing is. They built the terminal on a Tuesday.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Food, "Plants and food", "The panda outside can smell bamboo through a suitcase, and a suitcase through a wall. For everybody's safety: nothing edible.")),
                 new Shift { Name = "Under construction", Briefing = "The new wing will be finished today. It was finished yesterday as well, and the day before.", Who = new[] { c.Backpacker, c.Commuter, c.Collector, c.Shady, c.Traveller, c.Backpacker } }),
 
@@ -167,7 +167,7 @@ namespace Wayc.EditorTools
             At("LostSeoul", "Lost Seoul Incheonvenient", "ICNT", 37.5f, 126.4f, "Scan 12 Ultra", Palette.ConsoleTeal, Palette.Paper, Halls.LostSeoul,
                 "They clean the airport every night, and they are missing three aircraft. We have told them that you look under things.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Piracy, "Copied films", "We make very good series here, and people cry at the right places. A copy makes them cry at the wrong ones.")),
-                new Shift { Name = "Emptying the bag", Briefing = "New here: the machine can take a layer off. Peel the bag, and see what was behind the first thing. Do not peel the passenger.", Films = .35f, Fault = MachineFault.Mirrored, Later = "The machine was cleaned during the night, and put together again by the robot. Left and right have changed places. It is sorry.", Who = new[] { c.Extra, c.Commuter, c.Cam, c.Traveller, c.Shady, c.Extra } }),
+                new Shift { Name = "Emptying the bag", Briefing = "The robot has cleaned everything that was not moving. Keep moving.", Films = .35f, Fault = MachineFault.Mirrored, Later = "The machine was cleaned during the night, and put together again by the robot. Left and right have changed places. It is sorry.", Who = new[] { c.Extra, c.Commuter, c.Cam, c.Traveller, c.Shady, c.Extra } }),
 
             At("BuenosErrors", "Buenos Errors Ezeizoops", "404", -34.8f, -58.5f, "Tango & Scan", Palette.Aqua, Palette.Paper, Halls.BuenosErrors,
                 "Lost Seoul has found its aircraft, and says thank you. Buenos Errors cannot be found. Please go there and check.",
@@ -235,7 +235,7 @@ namespace Wayc.EditorTools
             At("Istanbulky", "Istanbulky", "ISTT", 41.3f, 28.7f, "Cat Scan", Palette.Copper, Palette.Cream, Halls.Istanbulky,
                 "You have learned patience from a tortoise. Now learn silence from a city of fifteen million people.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Papers, c.NoPapers, Ok(Threat.Food, "Fish, cheese and packed lunches", "For the cat. Everybody brings something for the cat. Say that it is asleep, and let them through.")),
-                new Shift { Name = "Runway asleep", Briefing = "All traffic goes around. Use your indoor voice, also outdoors. The machine is called what it is called.", Who = new[] { c.Patient, c.Backpacker, c.Shady, c.Collector, c.Patient, c.Traveller, c.Commuter } }),
+                new Shift { Name = "Runway asleep", Briefing = "New here: a sharper picture, and a close-up. Hold the loupe over anything that looks odd. All traffic goes around the cat. Use your indoor voice, also outdoors.", Fault = MachineFault.NoPicture, Later = "The cat has moved, and is now on the cable. The screen is dark. Nobody is going to wake her. Open the bags and use your eyes.", Who = new[] { c.Patient, c.Backpacker, c.Shady, c.Collector, c.Patient, c.Traveller, c.Commuter } }),
 
             At("EasterEgg", "Easter Egg Island", "EGGG", -27.1f, -109.4f, "Moai Ray", Palette.Basalt, Palette.Cream, Halls.EasterEgg,
                 "Somebody there has the feeling of being watched. Please go and have a look. Then look away, and look again.",
@@ -265,7 +265,7 @@ namespace Wayc.EditorTools
             At("Berlin", "Berlin Eventually", "BERR", 52.4f, 13.5f, "Scanfräulein", Palette.SodaRed, Palette.Concrete, Halls.Berlin,
                 "You will work in the new terminal. Until it opens, you will work next to it. Bring a book. Bring several.",
                 Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, c.Papers, c.NoPapers),
-                new Shift { Name = "Opening soon", Briefing = "For every part that is put up, one falls down. Both are on schedule.", Who = new[] { c.Commuter, c.Patient, c.Traveller, c.Shady, c.Commuter, c.Patient, c.Shady } }),
+                new Shift { Name = "Opening soon", Briefing = "New here: the machine can take a layer off. Peel the bag, and see what was behind the first thing. Outside, for every part that is put up, one falls down.", Who = new[] { c.Commuter, c.Patient, c.Traveller, c.Shady, c.Commuter, c.Patient, c.Shady } }),
 
             At("ElTooAlto", "El Too Alto", "LPUFF", -16.5f, -68.2f, "Scan Alto", Palette.Tulip, Palette.Sakura, Halls.ElTooAlto,
                 "There is nothing above your new title. To make that easier to see, we have put it at four thousand metres.",

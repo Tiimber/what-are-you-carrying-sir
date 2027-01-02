@@ -45,6 +45,9 @@ namespace Wayc.Rules
         /// <summary>They have been searched in another room, for nothing.</summary>
         public void Accused() => Change(-0.6f);
 
+        /// <summary>All that folding, and nobody looked.</summary>
+        public void Ignored() => Change(-0.3f);
+
         /// <summary>They have to stand in a corner.</summary>
         public void Parked() => Change(-0.1f);
 

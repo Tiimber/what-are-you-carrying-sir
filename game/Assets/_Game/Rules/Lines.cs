@@ -257,6 +257,8 @@ namespace Wayc.Rules
             ["Cake"] = new[] { "It's a family recipe.", "Don't cut it! It's... for later.", "It says there's nothing in it.", "My aunt baked it. She's in the metal business." },
             ["NotAPistol"] = new[] { "I've never seen that note before.", "I was supposed to remove the note.", "It's a hole punch. For big holes.", "Step two. Act normal. Hello." },
             ["ChefKnife"] = new[] { "I'm a chef.", "It's only for vegetables.", "Want me to make you a salad?", "It's not really sharp.", "I'm a nice person." },
+            ["PistolFront"] = new[] { "It's half of something. I forget what.", "It's no use without the other half. Like me.", "It's modern art. It needs a wall." },
+            ["PistolRear"] = new[] { "It's a handle. For anything, really.", "My partner has the rest. Of the story.", "It's half a present." },
             ["Pistol"] = new[] { "It's a cigarette lighter in the shape of a gun.", "It's not mine.", "Do you like it?", "It's broken.", "It's a water pistol." },
             ["WaterPistol"] = new[] { "It's not loaded.", "It's a toy.", "The safety is on.", "I have bigger ones at home." }
         };
@@ -358,7 +360,8 @@ namespace Wayc.Rules
                 (Again, Tone.Annoyed), (Encore, Tone.Annoyed), (Shaken, Tone.Upset), (Stared, Tone.Annoyed), (Drunk, Tone.Annoyed), (Emptied, Tone.Annoyed), (Wired, Tone.Cheerful),
                 (Snowed, Tone.Upset), (Misted, Tone.Upset), (Woozy, Tone.Calm), (Noticed, Tone.Loudspeaker),
                 (LongQueue, Tone.Annoyed), (QueueLaughs, Tone.Cheerful), (QueueBored, Tone.Annoyed), (QueueSighs, Tone.Annoyed), (QueueHushed, Tone.Calm), (Sampled, Tone.Annoyed), (Found, Tone.Calm), (SteppedAside, Tone.Annoyed), (Aside, Tone.Annoyed), (AsideDone, Tone.Annoyed), (CalledBack, Tone.Cheerful),
-                (SentAway, Tone.Upset), (Storming, Tone.Upset), (ToldOff, Tone.Annoyed), (Kept, Tone.Loudspeaker), (Missed, Tone.Loudspeaker)
+                (SentAway, Tone.Upset), (Storming, Tone.Upset), (ToldOff, Tone.Annoyed), (Kept, Tone.Loudspeaker), (Couple, Tone.Cheerful), (Partner, Tone.Cheerful),
+                (Abandoned, Tone.Upset), (FromTheBin, Tone.Cheerful), (Perfect, Tone.Cheerful), (PerfectIgnored, Tone.Upset), (PerfectSeen, Tone.Cheerful), (Halfway, Tone.Calm), (Missed, Tone.Loudspeaker)
             };
             foreach (KeyValuePair<Past, string[]> lines in Returning) groups.Add((lines.Value, lines.Key is Past.Fine or Past.LetThrough ? Tone.Cheerful : Tone.Upset));
             foreach (string[] lines in InUse.Values) groups.Add((lines, Tone.Annoyed));

@@ -13,6 +13,11 @@ namespace Wayc.Game
         public Regular Regular;
         /// <summary>The number that everything about them comes from.</summary>
         public int Identity;
+        public Encounter Encounter;
+        /// <summary>What they have because of that. Null when there is nothing.</summary>
+        public ItemDefinition Extra;
+        /// <summary>Somebody has looked in their bag.</summary>
+        public bool Opened;
         public Mood Mood;
         public Figure Figure;
         public Bag Bag;

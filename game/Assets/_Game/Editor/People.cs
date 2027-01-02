@@ -26,6 +26,13 @@ namespace Wayc.EditorTools
             skin = 2, hair = 6, eyes = 2, top = 5, trousers = 5, topStyle = TopStyle.Shirt, hairStyle = HairStyle.Bun, glasses = GlassesStyle.Square, voicePitch = 1.2f
         };
 
+        /// <summary>Takes lost luggage from one airport to the next, and has never asked why.</summary>
+        public static Appearance Warding => new Appearance
+        {
+            height = 1.03f, girth = 1.06f, eyeSize = .95f, noseWidth = 1.1f, mouthWidth = 1.1f, browThickness = 1.2f, alertness = .5f,
+            skin = 4, hair = 2, eyes = 1, top = 8, trousers = 5, topStyle = TopStyle.Shirt, hairStyle = HairStyle.Short, glasses = GlassesStyle.None, voicePitch = .92f
+        };
+
         /// <summary>Has nothing to hide.</summary>
         public static Appearance Norma => new Appearance
         {

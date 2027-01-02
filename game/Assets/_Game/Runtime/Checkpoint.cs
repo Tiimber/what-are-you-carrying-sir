@@ -60,6 +60,11 @@ namespace Wayc.Game
         private Phase phase;
         /// <summary>Whoever is at the belt, and somebody who waits beside it or is being searched in the other room. There is never anybody else.</summary>
         private Case now, other;
+        /// <summary>What happens today that does not happen every day, by place in the queue.</summary>
+        private Dictionary<int, Encounter> encounters;
+        private bool rested, shared;
+        private Case partner;
+        private ItemDefinition lastBinned;
         private readonly OtherRoom room = new OtherRoom();
         private Case sampled;
         private Figure officer, colleague;
@@ -191,6 +196,11 @@ namespace Wayc.Game
             phrases.Clear();
             returned = 0;
             heldUntil = 0;
+            lastBinned = null;
+            partner = null;
+            encounters = null;
+            // Not on the first day.
+            rested = !what.IsTutorial && stop != 0;
             if (career) regulars.AddRange(Player.Regulars);
             guide = new Guide(what.IsTutorial ? Lessons.Tutorial : Guide.Agreeing(Lessons.Introductions, what.Protocol).Concat(Lessons.About(what.Airport.MachineLevel)), Player.Topics);
             guide.Learned += topic =>
@@ -273,9 +283,11 @@ namespace Wayc.Game
             // Mixing with a large odd number keeps neighbouring passengers from resembling each other.
             var random = new SeededRandom(unchecked(seed + count * 7919));
             PassengerDefinition definition = mission.Cast[PlaceInCast()];
+            Encounter encounter = encounters != null && encounters.TryGetValue(count % queue.Length, out Encounter special) ? special : Encounter.None;
             count++;
-            if (career && IsLast && mission.Finale != null) definition = mission.Finale;
+            if (IsForYou(count)) definition = IsLast ? mission.Finale : mission.Halfway;
             now = new Case { Passenger = definition };
+            Equip(encounter, new SeededRandom(unchecked(seed + count * 3571)));
             BreakMachine();
             now.Person = Meet(definition, random);
             now.Mood = new Mood(random.Range(-.1f, .4f) + (now.Regular?.Grudge ?? 0) - Irritation * .7f);
@@ -297,10 +309,7 @@ namespace Wayc.Game
             figure.WalkTo(DropOff, () =>
             {
                 phase = Phase.Checking;
-                // What matters is said even by those who do not talk.
-                if (now.Passenger == mission.Finale) Say(Lines.Found, Weight.Important);
-                else if (now.Regular != null) Say(Lines.MetBefore(now.Regular.Past), Weight.Important);
-                else Say(Irritation > .5f ? Lines.LongQueue : Lines.Greeting);
+                Greet();
                 Tell(Signal.Arrived);
                 if (notice != null) guide.Interrupt(notice);
                 notice = null;
@@ -311,7 +320,7 @@ namespace Wayc.Game
         private Person Meet(PassengerDefinition definition, SeededRandom random)
         {
             if (definition.IsSomebody) return definition.CreatePerson(random);
-            if (regulars.Count > 0 && returned < Regular.PerShift && random.Chance(Regular.Chance))
+            if (now.Encounter == Encounter.None && regulars.Count > 0 && returned < Regular.PerShift && random.Chance(Regular.Chance))
             {
                 now.Regular = regulars[random.Index(regulars.Count)];
                 regulars.Remove(now.Regular);
@@ -329,14 +338,18 @@ namespace Wayc.Game
         /// <summary>In a bag of their own, or in the first one again when what they have does not fit in that.</summary>
         private Inspection PackBag(PassengerDefinition definition, SeededRandom random)
         {
-            Bag wanted = bagPrefabs[mission.IsTutorial ? 0 : random.Chance(OddBags) ? ordinaryBags + random.Index(bagPrefabs.Length - ordinaryBags) : random.Index(ordinaryBags)];
+            bool yours = mission.IsYours(definition);
+            Bag wanted = bagPrefabs[mission.IsTutorial || yours ? 0 : random.Chance(OddBags) ? ordinaryBags + random.Index(bagPrefabs.Length - ordinaryBags) : random.Index(ordinaryBags)];
             int look = random.Index(int.MaxValue), contents = random.Index(int.MaxValue);
+            // So that you know it when you see it again.
+            if (yours) look = 1957;
+            bool? honest = now.Encounter == Encounter.None ? (bool?)null : now.Encounter != Encounter.Perfect || new SeededRandom(contents).Chance(Encounters.PerfectlyHonest);
             for (;;)
             {
                 now.Bag = Instantiate(wanted, belt.Load);
                 if (bag.TryGetComponent(out Variety variety)) variety.Choose(new SeededRandom(look));
                 var packing = new SeededRandom(contents);
-                Inspection packed = bag.Pack(definition, mission, packing, new BookPile(person.Books, kioskBooks, packing), person.Name);
+                Inspection packed = bag.Pack(definition, mission, packing, new BookPile(person.Books, kioskBooks, packing), person.Name, now.Extra, honest);
                 if (!bag.IsTooSmall || wanted == bagPrefabs[0]) return packed;
                 wanted = bagPrefabs[0];
                 // The machine looks at everything that is on the belt, and a destroyed bag is there until the next picture.
@@ -350,8 +363,48 @@ namespace Wayc.Game
         {
             if (mission.IsTutorial) return count % mission.Cast.Count;
             int place = queue == null ? 0 : count % queue.Length;
-            if (place == 0) queue = Lineup.Of(mission.Cast.Select(c => c.IsSomebody).ToArray(), length, unchecked(seed + count * 104729));
+            if (place == 0)
+            {
+                queue = Lineup.Of(mission.Cast.Select(c => c.IsSomebody).ToArray(), length, unchecked(seed + count * 104729));
+                encounters = rested ? Encounters.Plan(queue.Select((who, i) => !mission.Cast[who].IsSomebody && !IsForYou(i + 1)).ToArray(), new SeededRandom(unchecked(seed + count * 6007))) : new Dictionary<int, Encounter>();
+            }
             return queue[place];
+        }
+
+        /// <summary>Whether your own suitcase comes with this one, counted from 1.</summary>
+        private bool IsForYou(int number) => career && length > 0 && (number == length && mission.Finale != null || number == length / 2 && mission.Halfway != null);
+
+        /// <summary>Gives somebody the thing that makes them different. There may be nothing to give.</summary>
+        private void Equip(Encounter encounter, SeededRandom random)
+        {
+            now.Encounter = encounter;
+            switch (encounter)
+            {
+                case Encounter.Couple:
+                    shared = mission.Halves.Count > 1 && random.Chance(Encounters.SharedWeapon);
+                    partner = now;
+                    if (shared) now.Extra = mission.Halves[0];
+                    break;
+                case Encounter.Partner:
+                    if (shared) now.Extra = mission.Halves[1];
+                    break;
+                case Encounter.Finder:
+                    if (lastBinned == null) now.Encounter = Encounter.None;
+                    now.Extra = lastBinned;
+                    break;
+            }
+        }
+
+        /// <summary>What they say first. What matters is said even by those who do not talk.</summary>
+        private void Greet()
+        {
+            if (now.Passenger == mission.Finale) Say(Lines.Found, Weight.Important);
+            else if (now.Passenger == mission.Halfway) { Say(Lines.Halfway, Weight.Important); notice = Lines.YourSuitcase; }
+            else if (now.Encounter == Encounter.Couple) Say(Lines.Couple, Weight.Important);
+            else if (now.Encounter == Encounter.Partner) Say(partner != null && partner.Inspection.PoliceCalled ? Lines.Abandoned : Lines.Partner, Weight.Important);
+            else if (now.Encounter == Encounter.Perfect) Say(Lines.Perfect, Weight.Important);
+            else if (now.Regular != null) Say(Lines.MetBefore(now.Regular.Past), Weight.Important);
+            else Say(Irritation > .5f ? Lines.LongQueue : Lines.Greeting);
         }
 
         /// <summary>Halfway through the shift, when everybody has just got used to it.</summary>
@@ -404,6 +457,7 @@ namespace Wayc.Game
             bag.SetOpen(!bag.IsOpen);
             sounds.Click();
             if (!bag.IsOpen) return;
+            now.Opened = true;
             mood.BagOpened();
             Tell(Signal.Opened);
         }
@@ -536,7 +590,8 @@ namespace Wayc.Game
             else bag.TakeOut(item);
             handling.PickUp(item);
             TakeInHand(item);
-            Say(Lines.About(item.Inspected.Spec), Weight.SmallTalk);
+            if (now.Encounter == Encounter.Finder && item.Definition == now.Extra) Say(Lines.FromTheBin, Weight.Important);
+            else Say(Lines.About(item.Inspected.Spec), Weight.SmallTalk);
             Gesture(Manners.Shown(item.Inspected.Spec));
             Mutter(Random.value < .5f ? Grunt.Hmm : Grunt.Mhm, .12f);
             Hear(crowd.Search());
@@ -813,6 +868,7 @@ namespace Wayc.Game
                 case Verdict.Bin:
                     item.VanishInto(bin);
                     sounds.Thud();
+                    if (CanBeFound(item)) lastBinned = item.Definition;
                     Say(Lines.Binned, Weight.Important);
                     Gesture(Rules.Gesture.Facepalm);
                     break;
@@ -824,6 +880,10 @@ namespace Wayc.Game
             if (now.BodyScanned && phase == Phase.Checking) ShowBody();
             Tell(verdict == Verdict.Ok ? Signal.Approved : verdict == Verdict.Bin ? Signal.Binned : Signal.Police, item.Inspected.Spec);
         }
+
+        /// <summary>Only what is wrong in itself can be found again. Papers and screens belong to somebody.</summary>
+        private bool CanBeFound(BagItem item) =>
+            item.Note == null && item.Device == null && !(item.Gadget is Hideout) && !(item.Gadget is MedicineBottle) && inspection.Protocol.For(item.Inspected.Spec.Threat) == Verdict.Bin;
 
         public void UseTray()
         {
@@ -871,7 +931,13 @@ namespace Wayc.Game
             if (phase != Phase.Checking) return;
             phase = Phase.Leaving;
             mood.Leaving();
-            Say(mood.Value > 0 ? Lines.GoodbyeHappy : Lines.GoodbyeSour);
+            if (now.Passenger == mission.Halfway && career) notice = Lines.SuitcaseGone;
+            if (now.Encounter == Encounter.Perfect)
+            {
+                if (!now.Opened) mood.Ignored();
+                Say(now.Opened ? Lines.PerfectSeen : Lines.PerfectIgnored, Weight.Important);
+            }
+            else Say(mood.Value > 0 ? Lines.GoodbyeHappy : Lines.GoodbyeSour);
             figure.WalkTo(Gate, Finish);
         }
 

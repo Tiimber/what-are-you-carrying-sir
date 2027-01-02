@@ -34,6 +34,10 @@ namespace Wayc.Game
         [SerializeField] private PassengerDefinition[] cast;
         [Tooltip("Comes last of all when it is part of the career. Usually nobody.")]
         [SerializeField] private PassengerDefinition finale;
+        [Tooltip("Comes in the middle of the shift when it is part of the career. Usually nobody.")]
+        [SerializeField] private PassengerDefinition halfway;
+        [Tooltip("What two who travel together can have shared between them.")]
+        [SerializeField] private ItemDefinition[] halves = System.Array.Empty<ItemDefinition>();
         [Tooltip("The same seed gives the same people and bags. 0 is different every time.")]
         [SerializeField] private int seed;
         [Tooltip("Ends after the last passenger. A passenger who was handled wrongly comes again.")]
@@ -52,9 +56,13 @@ namespace Wayc.Game
         public float Honest => honest;
         public IReadOnlyList<PassengerDefinition> Cast => cast;
         public PassengerDefinition Finale => finale;
+        public PassengerDefinition Halfway => halfway;
+        /// <summary>Whether it is your own suitcase that they have with them.</summary>
+        public bool IsYours(PassengerDefinition passenger) => passenger != null && (passenger == finale || passenger == halfway);
+        public IReadOnlyList<ItemDefinition> Halves => halves;
         public int Seed => seed;
         public bool IsTutorial => tutorial;
-        public IEnumerable<ItemDefinition> AllItems => (finale != null ? cast.Append(finale) : cast).SelectMany(c => c.AllItems);
+        public IEnumerable<ItemDefinition> AllItems => cast.Append(finale).Append(halfway).Where(c => c != null).SelectMany(c => c.AllItems).Concat(halves);
 
         /// <summary>Mistakes in words, for the log. Those of the same kind share a line.</summary>
         public string Describe(IEnumerable<Mistake> mistakes) =>

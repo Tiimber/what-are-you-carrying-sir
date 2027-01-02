@@ -8,7 +8,7 @@ are agreed. Airports marked "built" have a hall.
 
 It goes back and forth over the globe, never to the nearest airport, and there is a rank for every
 second stop. Your own suitcase was put on the belt by mistake on the first day, and is always one
-airport ahead. In Antarctica the last passenger is from Lost property and has it with them. The
+airport ahead. In Tokyo it comes past on your own belt, and staff may not claim luggage. In Antarctica the last passenger is from Lost property and has it with them. The
 shampoo in it holds 250 ml.
 
 | # | Airport | Machine | New there | Passengers |
@@ -18,11 +18,11 @@ shampoo in it holds 250 ml.
 | 3 | Cape Down | 2 | Prints | 13 |
 | 4 | London Heathrough | 2 | | 14 |
 | 5 | New Yolk J.F. Okay | 3 | Side view, and a machine that breaks | 18 |
-| 6 | Sydknee Kingsford Myth | 3 | Food is a crime | 15 |
+| 6 | Denpassport | 3 | Food is a crime | 15 |
 | 7 | Paris Charles de Gone | 4 | Density alarm, and it breaks | 16 |
-| 8 | Tokyo Hanedon't | 5 | Analyser, and medicine | 17 |
-| 9 | Havanap | 6 | Sharp picture, and it breaks | 17 |
-| 10 | Lost Seoul | 7 | Peel | 18 |
+| 8 | Tokyo Hanedon't | 5 | Analyser, medicine, and your suitcase, which you have to send on | 17 |
+| 9 | Istanbulky | 6 | Sharp picture, and it breaks | 17 |
+| 10 | Berlin Eventually | 7 | Peel | 18 |
 | 11 | Toronto Pardon | 8 | Body scanner, and a busy day | 23 |
 | 12 | Zurich Clocked-in | 9 | Turn | 19 |
 | 13 | Ulaan-Barter | 10 | Assistant, and it breaks | 20 |

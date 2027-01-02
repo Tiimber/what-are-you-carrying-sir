@@ -16,7 +16,7 @@ namespace Wayc.Rules
     {
         private static readonly Dictionary<string, Gesture> InUse = new Dictionary<string, Gesture>
         {
-            ["Pistol"] = Gesture.Surrender, ["WaterPistol"] = Gesture.Surrender, ["NotAPistol"] = Gesture.Surrender, ["HairDryer"] = Gesture.Blown,
+            ["Pistol"] = Gesture.Surrender, ["PistolFront"] = Gesture.Lean, ["PistolRear"] = Gesture.Lean, ["WaterPistol"] = Gesture.Surrender, ["NotAPistol"] = Gesture.Surrender, ["HairDryer"] = Gesture.Blown,
             ["Headphones"] = Gesture.Dance, ["AlarmClock"] = Gesture.Startle, ["Umbrella"] = Gesture.Startle, ["ChefKnife"] = Gesture.Startle, ["Razor"] = Gesture.Startle,
             ["Camera"] = Gesture.Pose, ["Sunglasses"] = Gesture.Laugh, ["NeckPillow"] = Gesture.Laugh, ["Lipstick"] = Gesture.Laugh, ["Hat"] = Gesture.Laugh,
             ["Underpants"] = Gesture.CoverEyes, ["Knickers"] = Gesture.CoverEyes, ["Notebook"] = Gesture.CoverEyes, ["TrouserBelt"] = Gesture.CoverEyes,

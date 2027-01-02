@@ -173,6 +173,34 @@ namespace Wayc.EditorTools
             return name == "Pistol" ? Trick(b, TrinketKind.Click, trigger, pushed: V(.09f, 0, 0)) : b;
         }
 
+        /// <summary>For two people who share everything. The end that points, or the end that you hold.</summary>
+        public static PropBuilder HalfPistol(bool front)
+        {
+            var b = new PropBuilder(front ? "PistolFront" : "PistolRear");
+            const float y = .16f;
+            if (front)
+            {
+                b.Add(RoundedBox(.94f, .27f, .34f, .04f), V(0, y, .15f), Palette.Gunmetal, smoothness: .55f, metallic: .7f).XRay(Metal, 1.1f);
+                b.Add(Extrude(.22f, P(-.33f, .02f), P(.45f, .02f), P(.45f, -.2f), P(-.33f, -.18f)), V(0, y, 0), Palette.Shadow, smoothness: .3f).XRay(Metal, .8f);
+                // It goes on inside the other half.
+                b.Add(Cylinder(.075f, .3f, 18), V(.55f, y, .17f), Palette.Steel, V(0, 0, 90), .8f, .9f).XRay(Metal, 2.5f);
+                b.Hidden(Cylinder(.075f, .8f, 14), V(0, y, .17f), V(0, 0, 90)).XRay(Metal, 2.5f);
+                b.Hidden(Cylinder(.045f, .82f, 12), V(-.02f, y, .17f), V(0, 0, 90)).XRay(Metal, -4);
+                b.Add(RoundedBox(.08f, .06f, .08f, .02f, 1), V(-.4f, y, .34f), Palette.Shadow).XRay(Metal, 3);
+                return b;
+            }
+            b.Add(RoundedBox(.94f, .27f, .34f, .04f), V(0, y, .5f), Palette.Gunmetal, smoothness: .55f, metallic: .7f).XRay(Metal, 1.1f);
+            b.Add(Extrude(.22f, P(-.45f, .36f), P(.43f, .36f), P(.51f, .2f), P(.33f, .02f), P(.51f, -.7f), P(.03f, -.72f), P(-.15f, .1f), P(-.45f, .13f)), V(0, y, 0), Palette.Shadow, smoothness: .3f).XRay(Metal, .8f);
+            b.Add(Extrude(.1f, Arch(.62f, .36f, .06f)), V(-.39f, y, .16f), Palette.Shadow, V(0, 180, 0), .3f).XRay(Metal, 2);
+            b.Add(Extrude(.08f, P(-.03f, .16f), P(.09f, .16f), P(.05f, -.08f), P(-.02f, -.1f)), V(-.35f, y, .02f), Palette.Gunmetal, smoothness: .5f, metallic: .7f).XRay(Metal, 3);
+            for (int i = 0; i < 7; i++)
+            {
+                float t = i / 6f;
+                b.Hidden(Capsule(.05f, .27f, 10), V(Mathf.Lerp(.09f, .27f, t), y, Mathf.Lerp(.12f, -.6f, t)), V(0, 12, 90)).XRay(Metal, 6);
+            }
+            return b;
+        }
+
         public static PropBuilder WaterPistol()
         {
             var b = new PropBuilder("WaterPistol");

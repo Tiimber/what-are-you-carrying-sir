@@ -60,13 +60,14 @@ namespace Wayc.Game
         public IReadOnlyList<(BagItem item, BodyPlace place)> Pocketed => pocketed;
         private readonly List<(BagItem, BodyPlace)> pocketed = new List<(BagItem, BodyPlace)>();
 
-        public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books, string owner)
+        public Inspection Pack(PassengerDefinition passenger, MissionDefinition mission, SeededRandom random, BookPile books, string owner, ItemDefinition extra = null, bool? mustBeHonest = null)
         {
             // Whoever has nothing to hide looks like everybody else. They have only read the signs.
-            bool honest = mission.Honest > 0 && passenger != mission.Finale && random.Chance(mission.Honest);
+            bool honest = mustBeHonest ?? mission.Honest > 0 && !mission.IsYours(passenger) && random.Chance(mission.Honest);
             bool Allowed(Threat kind) => !honest || mission.Protocol.For(kind) == Verdict.Ok;
             List<ItemSpec> belongings = passenger.CreatePackingList().Roll(random).Where(i => Allowed(i.Threat)).ToList();
-            Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Distinct().ToDictionary(i => i.Spec);
+            if (extra != null) belongings.Add(extra.Spec);
+            Dictionary<ItemSpec, ItemDefinition> definitions = passenger.AllItems.Concat(extra != null ? new[] { extra } : new ItemDefinition[0]).Distinct().ToDictionary(i => i.Spec);
             bool tested = Machine.Can(mission.Airport.MachineLevel, MachineFeature.Analyser);
             var prescriptions = new List<(ItemSpec item, Medicine medicine)>();
             foreach (ItemSpec item in belongings.ToList())
@@ -81,7 +82,7 @@ namespace Wayc.Game
             belongings.RemoveAll(i => i == lining);
             float floor = lining?.Height ?? 0;
             var pockets = Machine.Can(mission.Airport.MachineLevel, MachineFeature.BodyScanner) ? Pockets.Fill(belongings, MostInPockets, random) : new List<(ItemSpec item, BodyPlace place)>();
-            List<ItemSpec> important = belongings.Where(i => definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _) || definitions[i].Prefab.TryGetComponent(out DoctorsNote _)).ToList();
+            List<ItemSpec> important = belongings.Where(i => i == extra?.Spec || definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _) || definitions[i].Prefab.TryGetComponent(out DoctorsNote _)).ToList();
             PackedBag packed = BagPacker.Pack(belongings, interiorSize.x, interiorSize.y - floor, interiorSize.z, random, important);
             IsTooSmall = packed.LeftOut.Any(i => i.Threat != Threat.None || important.Contains(i)) || packed.LeftOut.Count > 0 && packed.Placements.Count < FewestItems
                 || lining != null && (lining.Width > interiorSize.x || lining.Depth > interiorSize.z);

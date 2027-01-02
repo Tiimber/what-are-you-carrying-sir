@@ -73,7 +73,7 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
 - The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every airport with one
-  shift each). It goes to 15 of the 50 airports: the list is `Editor/Route.cs`, and changing a line there is all it takes to swap one. Your own lost suitcase is always one airport ahead, until the last passenger of the last shift (`MissionDefinition.Finale`). The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
+  shift each). It goes to 15 of the 50 airports: the list is `Editor/Route.cs`, and changing a line there is all it takes to swap one. Your own lost suitcase is always one airport ahead. It comes past on your own belt in Tokyo, where the right thing to do is to send it on (`MissionDefinition.Halfway`), and then not until the last passenger of the last shift (`Finale`). The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
   warning, and the shift is done again. Three warnings lead back to where the rank began. Weapons and false arrests
   count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
 - A `WaitingLine` is the price of every opened bag: it grows while somebody is checked and shrinks with everybody who leaves. It makes people irritated, and when it is full
@@ -82,6 +82,9 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   3 seconds, and a no only rules out that one thing; everything takes 12. What a powder or pill really is, is a `Substance`. Its look is a hint (grains, colour, a letter on the pill, a muffin tin beside it)
   and never a proof: everything forbidden has something innocent that can look the same. Look-alikes only exist where there is an analyser, as do pills that are not what the papers say
   (`Paperwork.Swapped`). It never tells that something is hidden.
+- `Encounters` makes one or two things in a shift different, never on the first day: two who travel together and may have half a pistol each, somebody with what you have just put in the bin, and somebody
+  who has packed perfectly and is offended if you do not look. What they say gives nothing away, because most of them are innocent.
+- What people carry never depends on where they are from. A test checks that nothing that packs a bag is even told.
 - Everything about one passenger is a `Case`, so that somebody can wait beside the belt (`Step aside`) while the next one is checked. There is one place to wait, shared with the other room, so there are never more than
   two people to think of. It is possible once something of theirs has been tested. Whoever is forgotten comes back by themselves at the end of the shift, angry.
 - The `OtherRoom` is for when you are still suspicious. Right: they stay there and the queue gets shorter. Wrong: it costs time and nothing else, more for every time. Either they storm back and hold up the belt, or the

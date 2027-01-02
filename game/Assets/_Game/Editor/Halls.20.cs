@@ -62,7 +62,7 @@ namespace Wayc.EditorTools
         public static GameObject Havanap(AirportDefinition a) => Make("Havanap", a, new Look
         {
             Place = Place.Panorama, Pane = Pane.Window, Wall = Wall.Stripes, Board = Board.Letters, Walls = Palette.Lagoon, Second = Palette.Cream, Floor = Palette.Cream, Tiles = Palette.Tulip, Frame = Palette.Cream,
-            Sky = Palette.Dawn, Ground = Palette.Concrete, Name = Palette.Paper, Ink = Palette.Shadow, Way = "Later »", Notice = "Siesta\n9 to 5", NoticeBoard = Palette.Tulip, NoticeInk = Palette.Paper
+            Sky = Palette.Dawn, Ground = Palette.Concrete, Name = Palette.Paper, Ink = Palette.Shadow, Way = "All wheels »", Notice = "Found wheels\nhanded out daily", NoticeBoard = Palette.Tulip, NoticeInk = Palette.Paper
         }, s =>
         {
             s.Strip(60, 94, Palette.Lagoon, shine: .8f);

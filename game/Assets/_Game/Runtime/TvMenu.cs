@@ -172,7 +172,7 @@ namespace Wayc.Game
             {
                 DayResult.Moved => ("Transferred", $"{Stop.letter}\n\nYour next airport is {place}. We have booked the cheapest flight."),
                 DayResult.Promoted => ("Promoted: " + RankTitle, $"{story.Ranks[career.Rank].letter}\n\n{Stop.letter}"),
-                DayResult.Finished => ("You have seen everything", $"That was your suitcase. Fourteen airports have searched it, and none of them read the label.\n\nYou are {RankTitle.ToLowerInvariant()}, and there is nothing left to find. You may go round again. So may the suitcase."),
+                DayResult.Finished => ("You have seen everything", $"That was your suitcase. Fourteen airports have searched it. One of them was you, and you did not read the label either.\n\nYou are {RankTitle.ToLowerInvariant()}, and there is nothing left to find. You may go round again. So may the suitcase."),
                 DayResult.Demoted => ("Demoted", $"That was warning number {Career.MaxWarnings}. Please leave your chair and the good pen.\n\nYou are still {rank.ToLowerInvariant()}, but you will start it again at {place}."),
                 _ => ("Warning", $"{summary}\nTrouble: {trouble}. We can live with {tolerated}.\nWarnings: {career.Warnings} of {Career.MaxWarnings}. Same again tomorrow.")
             };
@@ -287,7 +287,7 @@ namespace Wayc.Game
             checkpoint.Next();
         }
 
-        private void ShowSign() => tv.ShowSign(current.DisplayName, "Tap for a break");
+        private void ShowSign() => tv.ShowSign(current.DisplayName, "On duty");
 
         private void ShowResult()
         {

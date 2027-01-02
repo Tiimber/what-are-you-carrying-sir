@@ -37,7 +37,7 @@ namespace Wayc.Rules
             ["Cairopractor International"] = "Welcome to {0}. Some of our signs are 4,000 years old. They are still more up to date than the screens.",
             ["Lost Wages Harry Greed"] = "Welcome to {0}. Nine out of ten bags arrive. Would you like to place a bet?",
             ["Can't-mandu"] = "Welcome to {0}. You are now higher up than most aircraft would like.",
-            ["Havanap Jose Mañana"] = "Welcome to {0}. The spare parts have arrived. We are now waiting for the thing they belong to.",
+            ["Havanap Jose Party"] = "Welcome to {0}. The spare parts have arrived. We are now waiting for the thing they belong to.",
             ["Beijing Taxiing"] = "Welcome to {0}. Your gate is a short walk away. Please bring food and water for the walk.",
             ["Pisa Galileaning"] = "Welcome to {0}. The floor is level. We have checked it, and it is you.",
             ["Fidget International"] = "Welcome to {0}. Please relax. This is not advice, it is an instruction.",
