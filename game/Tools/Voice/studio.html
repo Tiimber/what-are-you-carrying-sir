@@ -15,7 +15,8 @@ div.look{grid-column:1/-1}div.look:empty{display:none}button.look{color:var(--ba
 #msg{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:14px 20px;text-align:center;min-height:52px}#msg.bad{background:var(--bad)}
 #now{position:fixed;left:0;right:0;bottom:52px;background:var(--paper);border-top:1px solid var(--line);padding:10px 20px;text-align:center}#now small{display:block;color:var(--soft)}
 progress{width:100%;height:12px;accent-color:var(--brand)}
-#partProgress h3{font-size:15px;margin:18px 0 4px}.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#e3e4ea;vertical-align:-1px}.key i.made,.bar .made{background:var(--brand)}.key i.wait,.bar .wait{background:#9b86e0}
+#partProgress h3{font-size:15px;margin:18px 0 4px}.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#e3e4ea;vertical-align:-1px}.key i.made,.bar .made{background:var(--brand)}.key i.next,.bar .next{background:#e08a1e}.key i.wait,.bar .wait{background:#b9addf}
+#doing{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin:0 0 12px;padding:10px 14px;border-radius:9px;background:#e9f3ea}#doing[hidden]{display:none}#doing small{color:var(--soft);font-size:14px}.meters button.now{background:#e9f3ea}
 .meters{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.meters button{display:grid;grid-template-columns:1fr auto;gap:3px 10px;text-align:left;background:none;border:0;border-radius:8px;padding:6px;margin:0 -6px;min-height:44px;font-weight:400}.meters button:hover{background:#eeeef3}
 .meters b{font-weight:600}.meters small{color:var(--soft);font-variant-numeric:tabular-nums}.bar{grid-column:1/-1;display:flex;gap:2px;height:10px;background:#e3e4ea;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;transition:width .6s}.bar i[hidden]{display:none}
 .live::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-left:7px;vertical-align:1px}
@@ -34,8 +35,8 @@ nav a{padding:8px 14px;min-height:40px;border-radius:9px;color:var(--ink);font-w
 <main>
 <h1>Voice studio</h1><p>Record five tones of voice. The game's lines are then spoken in them. Nothing leaves this computer.</p>
 <nav aria-label="Parts of the page"><a href="#partProgress">Progress</a><a href="#partMic">Microphone</a><a href="#partTones">Tones</a><a href="#partNoises">Noises</a><a href="#partLines">Lines</a><a href="#partAccents">Accents</a><a href="#partListen">Listen and fix</a></nav>
-<section id="partProgress"><h2>Progress</h2><p id="sum"></p>
-<div class="key"><span><i class="made"></i>made</span><span><i class="wait"></i>in the queue</span><span><i></i>not asked for</span></div>
+<section id="partProgress"><h2>Progress</h2><p id="sum"></p><div id="doing"></div>
+<div class="key"><span><i class="made"></i>made</span><span><i class="next"></i>the next 100</span><span><i class="wait"></i>later in the queue</span><span><i></i>not asked for</span></div>
 <h3>Lines and noises</h3><div id="meters" class="meters"></div><h3>Accents</h3><div id="accentMeters" class="meters"></div>
 <h3>Finished per hour, the last 24 hours</h3><div id="hours"></div><details><summary>As a table</summary><table id="hourTable"></table></details></section>
 <section id="partMic"><h2>Microphone</h2><p id="micInfo">Use the built-in microphone, 20 to 30 cm away, in a quiet room. The steady noise of a fan is removed, but less of it is still better. Bluetooth earbuds sound like a phone call.</p>
@@ -92,22 +93,25 @@ const inAccent=(a,l)=>({...l,key:a.id+'/'+l.id,check:a.checks[l.id],mark:a.marks
 const lookAt=(lines,voice,tone)=>[[misheard,'misheard','Heard wrong'],[paused,'paused','Odd pauses']].map(([is,show,name])=>[lines.filter(is).length,show,name]).filter(([n])=>n)
   .map(([n,show,name])=>el('button',{className:'look',textContent:`${name}: ${n}`,onclick:()=>look(voice,tone,show)}));
 const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+const NEXT=100;
 // How far each kind of sound has come. What is made again is still counted as made.
 function kinds(){
-  const busy=new Set(S.busy),current=S.busy[0],row=(name,keys,made,go)=>({name,all:keys.length,made:keys.filter(made).length,wait:keys.filter(k=>!made(k)&&busy.has(k)).length,live:keys.includes(current),go});
+  const busy=new Map(S.busy.map((k,n)=>[k,n])),current=S.busy[0],row=(name,keys,made,go)=>({name,all:keys.length,made:keys.filter(made).length,next:keys.filter(k=>!made(k)&&busy.get(k)<NEXT).length,wait:keys.filter(k=>!made(k)&&busy.get(k)>=NEXT).length,turn:Math.min(...keys.map(k=>busy.get(k)??Infinity)),left:keys.filter(k=>busy.has(k)).length,live:keys.includes(current),go});
   const done=new Set(S.lines.filter(l=>l.done).map(l=>l.id)),noisy=new Set(S.noises.filter(g=>g.parts).map(g=>g.id)),spoken=S.lines.filter(l=>l.tone!=='loudspeaker');
   return {own:[...S.tones.map(t=>row(t.id==='loudspeaker'?'Announcer':t.id[0].toUpperCase()+t.id.slice(1),S.lines.filter(l=>l.tone===t.id).map(l=>l.id),k=>done.has(k),()=>look(S.voices.find(v=>v.id==='middle')?.id||S.voices[0].id,t.id,'all'))),
       row('Noises',S.noises.map(g=>g.id),k=>noisy.has(k),()=>$('partNoises').scrollIntoView())],
     accents:S.accents.map(a=>row(nameOf(a),spoken.map(l=>a.id+'/'+l.id),k=>k.slice(a.id.length+1) in a.made,()=>look(a.id+'-man','all','all')))};
 }
 function meters(box,rows){                       // the same elements are kept, so that the bars grow instead of jumping
-  if(box.children.length!==rows.length)box.replaceChildren(...rows.map(()=>el('button',{},el('b'),el('small'),el('span',{className:'bar'},el('i',{className:'made'}),el('i',{className:'wait'})))));
-  rows.forEach((r,n)=>{const b=box.children[n],[name,text,bar]=b.children;name.textContent=r.name;name.className=r.live?'live':'';text.textContent=`${r.made} of ${r.all}`+(r.wait?`, ${r.wait} in the queue`:'');
-    bar.children[0].style.width=r.made/r.all*100+'%';bar.children[1].style.width=r.wait/r.all*100+'%';bar.children[1].hidden=!r.wait;b.title=r.live?'Being made right now':'';b.onclick=r.go})}
+  if(box.children.length!==rows.length)box.replaceChildren(...rows.map(()=>el('button',{},el('b'),el('small'),el('span',{className:'bar'},el('i',{className:'made'}),el('i',{className:'next'}),el('i',{className:'wait'})))));
+  rows.forEach((r,n)=>{const b=box.children[n],[name,text,bar]=b.children;name.textContent=r.name;name.className=r.live?'live':'';text.textContent=`${r.made} of ${r.all}`+(r.live?', making now':'')+(r.next+r.wait?`, ${r.next+r.wait} in the queue`:'');b.className=r.live?'now':'';
+    ['made','next','wait'].forEach((w,n)=>{bar.children[n].style.width=r[w]/r.all*100+'%';bar.children[n].hidden=!r[w]});b.onclick=r.go})}
 const sorts=[['yours','your lines'],['announcer','announcements'],['accents','accents'],['noises','noises']];
 function drawProgress(){
   const k=kinds(),every=[...k.own,...k.accents],sum=f=>every.reduce((a,r)=>a+r[f],0),h=S.history;
-  $('sum').textContent=`${sum('made')} of ${sum('all')} sounds are made, ${sum('wait')} more are in the queue. Choose a kind to listen to it.`;
+  $('sum').textContent=`${sum('made')} of ${sum('all')} sounds are made, ${sum('next')+sum('wait')} more are in the queue. Choose a kind to listen to it.`;
+  const turns=every.filter(r=>r.left).sort((a,b)=>a.turn-b.turn),[first,...then]=turns;$('doing').hidden=!first;
+  if(first)$('doing').replaceChildren(el('b',{className:'live',textContent:'Now: '+first.name}),el('small',{textContent:`${first.left} left`+(then.length?'. Then '+then.slice(0,5).map(r=>`${r.name} (${r.left})`).join(', ')+(then.length>5?` and ${then.length-5} more`:''):'')}));
   meters($('meters'),k.own);meters($('accentMeters'),k.accents);
   if(!h)return;
   const total=x=>sorts.reduce((a,[s])=>a+x[s],0),most=Math.max(4,...h.map(total)),step=[2,5,10,20,25,50,100,200,500,1000,2000].find(s=>most/s<=4)||5000,top=Math.ceil(most/step)*step,box=$('hours');
