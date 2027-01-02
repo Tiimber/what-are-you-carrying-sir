@@ -52,6 +52,7 @@ ENDINGS = 2         # raise it when speech.py gets better at hearing what does n
 RESTS = 1           # raise it when speech.py gets better at pauses between sentences: accents that are read as English get them again
 STRAY = .35         # seconds: an accent may hesitate a little longer between two words than you do
 NOISES = 1          # raise it when the noises are made in another way
+CLEAR, TURNS = .9, 4     # a woman who is made from a man has to be heard this well, and how many attempts she gets
 LONGEST = 4         # seconds that a noise may last
 ANNOUNCER = {"id": "loudspeaker", "speaker": "p374", "tune": -1}
 ATTEMPTS = 4        # of each noise, so that it is not the same one every time
@@ -263,13 +264,35 @@ def make(line: dict, voices: list[dict]) -> None:
     change(lambda d: d["clips"].__setitem__(key, target))
 
 
-def converted(source: Path, who: str, text: str = "") -> np.ndarray:
+def converted(source: Path, who: str, text: str = "", seed: int = 1) -> np.ndarray:
     """The same words in somebody else's voice. Changing it adds clicks of its own after the last word of the text."""
     work = PRIVATE / "work"
     sp.write(work / "from.wav", sp.clean(sp.read(source)))
-    speaker.ask(source=str(work / "from.wav"), sample=str(speaker_sample(who)), out=str(work / "to.wav"))
+    speaker.ask(source=str(work / "from.wav"), sample=str(speaker_sample(who)), out=str(work / "to.wav"), seed=seed)
     a = sp.clean(sp.read(work / "to.wav"))
     return sp.without_clicks(a, aloud(text)) if text else a
+
+
+def turned(accent: dict, line: dict) -> dict:
+    """Turns the man into the woman. It may blur the words, so she is listened to, and the clearest attempt is kept → what was heard."""
+    man, voice = accented(f"{accent['id']}-man", line["id"]), str(speaker_sample(accent["woman"]))
+    best, trial = None, PRIVATE / "work" / "woman.ogg"       # heard the way the game plays it: packing can tip an unclear word over
+    for seed in range(1, TURNS + 1):
+        now["step"] = "the woman" + (f", attempt {seed}" if seed > 1 else "")
+        a = converted(man, accent["woman"], line["text"], seed)
+        sp.write(trial, a)
+        check = speaker.ask(hear=str(trial), text=line["text"], sample=voice)
+        if not best or check["score"] > best["score"]:
+            best = check
+            sp.write(clip(f"{accent['id']}-woman", line["id"]), a)
+        if best["score"] >= CLEAR:
+            break
+    return {**best, "pauses": []}
+
+
+def unheard(accent: dict, line: dict, d: dict) -> bool:
+    """Whether nobody has listened to the woman who was made from the man."""
+    return accent["reading"] == "en" and "woman" not in (d["check"].get(f"{accent['id']}/{line['id']}") or {})
 
 
 def make_accent(accent: dict, line: dict) -> None:
@@ -277,13 +300,16 @@ def make_accent(accent: dict, line: dict) -> None:
     if accent_done(accent, line, d):
         if restless(accent, line, d):
             rest_accent(accent, line)
+        elif unheard(accent, line, d):
+            her, his = turned(accent, line), d["check"].get(key) or {"score": 1, "heard": "", "pauses": []}
+            change(lambda d: d["check"].__setitem__(key, {**his, **({"score": her["score"], "heard": her["heard"]} if her["score"] < his["score"] else {}), "woman": her["score"]}))
         return
     target, checks = accent_recipe(accent, line, d), []
     for who in ("man", "woman"):
         now["step"] = f"the {who}"
         voice, file = f"{accent['id']}-{who}", accented(f"{accent['id']}-man", line["id"])
         if who == "woman" and accent["reading"] == "en":        # he has the accent, and keeps it when he is turned into her
-            sp.write(clip(voice, line["id"]), converted(file, accent["woman"], line["text"]))
+            checks.append(turned(accent, line))
             continue
         file = accented(voice, line["id"])
         checks.append(speaker.ask(text=line["text"], say=read_as(accent, line, d), sample=str(speaker_sample(accent[who])),
@@ -291,7 +317,7 @@ def make_accent(accent: dict, line: dict) -> None:
         sp.write(clip(voice, line["id"]), sp.clean(sp.read(file)))
     worst = min(checks, key=lambda c: c["score"])
     odd = list(dict.fromkeys(p for c in checks for p in c["pauses"]))
-    change(lambda d: (d["check"].__setitem__(key, {**worst, "pauses": odd, "rests": RESTS}), d["mark"].pop(key, None)))
+    change(lambda d: (d["check"].__setitem__(key, {**worst, "pauses": odd, "rests": RESTS, "woman": checks[-1]["score"]}), d["mark"].pop(key, None)))
     change(lambda d: (d["clips"].pop(key, None), d["clips"].__setitem__(key, target)))       # last, as the newest
     list_accents()
 
@@ -302,10 +328,10 @@ def rest_accent(accent: dict, line: dict) -> None:
     now["step"] = "pauses between the sentences"
     check = speaker.ask(rest=str(man), text=line["text"], stray=STRAY, sample=str(speaker_sample(accent["man"])))
     if check.pop("changed"):
-        woman = converted(man, accent["woman"], line["text"])
-        sp.write(clip(f"{accent['id']}-man", line["id"]), sp.clean(sp.read(man)))
-        sp.write(clip(f"{accent['id']}-woman", line["id"]), woman)
-    change(lambda d: d["check"].__setitem__(key, {**check, "rests": RESTS}))
+        sp.write(clip(f"{accent['id']}-man", line["id"]), sp.without_clicks(sp.clean(sp.read(man)), aloud(line["text"])))
+    her = turned(accent, line)
+    worst = her if her["score"] < check["score"] else check
+    change(lambda d: d["check"].__setitem__(key, {**worst, "pauses": check["pauses"], "rests": RESTS, "woman": her["score"]}))
 
 
 def list_accents() -> None:
@@ -422,7 +448,7 @@ def go_on() -> None:
             add_line(l["id"], SOON)
     for a in s["accents"]:                      # made before, but not the way it would be made now
         for l in passengers(s):
-            if f"{a['id']}/{l['id']}" in d["clips"] and (not accent_done(a, l, d) or restless(a, l, d)):
+            if f"{a['id']}/{l['id']}" in d["clips"] and (not accent_done(a, l, d) or restless(a, l, d) or unheard(a, l, d)):
                 add_line(f"{a['id']}/{l['id']}", SOON)
     if pending:
         print(f"Going on with the {len(pending)} lines that were left.", flush=True)

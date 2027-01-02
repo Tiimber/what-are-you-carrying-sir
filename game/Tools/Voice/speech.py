@@ -480,8 +480,9 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
     return a, points, got, odd
 
 
-def convert(source: Path, sample: Path) -> np.ndarray:
-    """What was said, with the timing and the temper it was said with, in the voice of the sample. Keeps the accent."""
+def convert(source: Path, sample: Path, seed: int = 1) -> np.ndarray:
+    """What was said, with the timing and the temper it was said with, in the voice of the sample. Keeps the accent. Another seed
+    may be clearer."""
     global _converter, _target
     import torch
     from chatterbox.vc import ChatterboxVC
@@ -490,7 +491,7 @@ def convert(source: Path, sample: Path) -> np.ndarray:
     if _target != str(sample):
         _converter.set_target_voice(str(sample))
         _target = str(sample)
-    torch.manual_seed(1)
+    torch.manual_seed(seed)
     a = _converter.generate(str(source)).squeeze().cpu().numpy().astype(np.float32)
     gc.collect()
     torch.mps.synchronize()
@@ -508,15 +509,19 @@ def memory() -> float:
 
 
 def serve() -> None:
-    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out}, {check, text, say} for a line that was made before, {rest, text, stray} to get pauses between its sentences, or {source, sample, out}."""
+    """Answers one question per line until the studio is gone: {text, say, sample, lively, seed, reading, out}, {check, text, say} for a line that was made before, {rest, text, stray} to get pauses between its sentences, {hear, text} for what is heard in a clip, or {source, sample, out, seed}."""
     answers = os.fdopen(os.dup(1), "w")
     os.dup2(2, 1)               # the libraries print whatever they like
     for question in sys.stdin:
         q = json.loads(question)
         try:
             if "source" in q:
-                write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"])))
+                write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"]), q.get("seed", 1)))
                 answer = {}
+            elif "hear" in q:
+                a, text = read(Path(q["hear"])), aloud(q["text"])
+                got, _ = heard(a, bool(numbers(text)))
+                answer = {"score": round(score(text, got, len(a) / RATE), 2), "heard": got}
             elif "rest" in q:
                 text = aloud(q["text"])
                 a, got, odd, changed = rested(read(Path(q["rest"])), text, q["stray"])
