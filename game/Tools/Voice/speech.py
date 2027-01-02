@@ -1,6 +1,7 @@
 """Sound in, sound out: speaks a text in a recorded voice, listens to the result, and shifts it to other voices."""
 import ctypes
 import difflib
+import functools
 import gc
 import json
 import os
@@ -15,9 +16,14 @@ import soundfile as sf
 from scipy.ndimage import uniform_filter
 from scipy.signal import butter, fftconvolve, istft, sosfilt, stft
 
+from aloud import aloud, misread, numbers
+
 RATE = 24000                 # what the speech model makes
 WHISPER = "mlx-community/whisper-large-v3-turbo"
+# Without an example it leaves out a number at the end when it may not write digits.
+IN_WORDS = "Flight B A seven oh three, row eight, since nineteen seventy-six. Ninety-nine! Number five."
 GOOD, TRIES = 0.85, 3        # good enough to stop trying, and how often to try
+MISREAD = 0.75               # the most a line can get when a number in it is wrong
 SPOILED = 0.6                # the most a line can get when something is said after it
 STRAY, SHORT, LONG = .22, .1, 1.0    # seconds: a pause between two words, one between two sentences, and one that is too long anywhere
 QUIET = .03                  # of the loudest: less than this is a pause
@@ -223,13 +229,22 @@ def words(s: str) -> str:
     return re.sub(r"[^a-z0-9åäöéü]", "", s.lower())
 
 
-def heard(a: np.ndarray) -> tuple[str, list[tuple[str, float, float]]]:
-    """What a listener hears, and each word with its start and end."""
+@functools.cache
+def digits() -> list[int]:
+    """What the listener may not write. It would put "31" also when it heard "three to one"."""
+    from mlx_whisper.tokenizer import get_tokenizer
+    t = get_tokenizer(True, num_languages=100, language="en", task="transcribe")
+    return [i for i in range(t.eot) if re.search(r"[0-9%$£€]", t.encoding.decode([i]))]
+
+
+def heard(a: np.ndarray, spelled: bool = False) -> tuple[str, list[tuple[str, float, float]]]:
+    """What a listener hears, and each word with its start and end. Spelled: with the numbers as words, just as they were said."""
     import librosa
     import mlx.core as mx
     import mlx_whisper
     r = mlx_whisper.transcribe(librosa.resample(a, orig_sr=RATE, target_sr=16000), path_or_hf_repo=WHISPER, language="en",
-                               word_timestamps=True, condition_on_previous_text=False)
+                               word_timestamps=True, condition_on_previous_text=False,
+                               **({"suppress_tokens": [-1, *digits()], "initial_prompt": IN_WORDS} if spelled else {}))
     mx.clear_cache()
     return r["text"].strip(), [(w["word"], float(w["start"]), float(w["end"])) for s in r["segments"] for w in s.get("words", [])]
 
@@ -290,7 +305,7 @@ def odd_pauses(a: np.ndarray, text: str, each: list[tuple[str, float, float]]) -
     for (_, word), bare, pause in zip(places, bares, longest):
         if pause > LONG:
             odd.append(f'a long pause after "{word}"')
-        elif pause >= STRAY and bare[-1:] not in ".!?,;:-\u2026\u2013\u2014":
+        elif pause >= STRAY and not (len(bare) == 1 and bare in "PU") and bare[-1:] not in ".!?,;:-\u2026\u2013\u2014":
             odd.append(f'a pause after "{word}"')
         elif pause < SHORT and bare[-1:] in "!?." and bare.lower() not in ("mr.", "mrs.", "ms.", "dr.", "no.", "st."):
             odd.append(f'no pause after "{word}"')
@@ -301,7 +316,7 @@ def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str, li
     """Cuts off what is said after the line → (sound, what was heard, "clean", "cut" or "spoiled" when it could not be cut, odd pauses)."""
     result = "clean"
     for _ in range(3):
-        got, each = heard(a)
+        got, each = heard(a, bool(numbers(text)))
         if not each:
             return a, got, result, []
         many = max(belonging(t, [w for w, *_ in each]) for t in (text, say))
@@ -329,7 +344,8 @@ def ending(a: np.ndarray, text: str, say: str) -> tuple[np.ndarray, str, str, li
 def score(text: str, got: str, seconds: float) -> float:
     """0 to 1: how much of the text was heard, lowered when it takes far longer than the words need."""
     same = difflib.SequenceMatcher(None, words(text), words(got), autojunk=False).ratio()
-    return same * min(1, (1.4 + syllables(text) * .45) / max(seconds, .01))
+    points = same * min(1, (1.4 + syllables(text) * .45) / max(seconds, .01))
+    return min(points, MISREAD) if misread(text, got) else points
 
 
 def syllables(text: str) -> int:
@@ -340,6 +356,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
     """Says `say` in the voice and tone of the sample. English that is read as if it were another language gets its accent. Tries again when it can't be understood → (sound, score, what was heard, odd pauses)."""
     global _longest
     import torch
+    text, say = aloud(text), aloud(say)
     m = model()
     tone = (str(sample), sample.stat().st_mtime_ns, lively)
     if tone not in _tones:                               # once per tone: learning it takes time, and memory that is not given back
@@ -412,9 +429,9 @@ def serve() -> None:
                 write(Path(q["out"]), convert(Path(q["source"]), Path(q["sample"])))
                 answer = {}
             elif "check" in q:
-                file = Path(q["check"])
-                a, got, result, odd = ending(read(file), q["text"], q["say"])
-                points = max(score(t, got, len(a) / RATE) for t in (q["text"], q["say"]))
+                file, text, say = Path(q["check"]), aloud(q["text"]), aloud(q["say"])
+                a, got, result, odd = ending(read(file), text, say)
+                points = max(score(t, got, len(a) / RATE) for t in (text, say))
                 if result == "cut" and points < .75:        # there was not much of the line itself
                     result = "spoiled"
                 elif result == "cut":

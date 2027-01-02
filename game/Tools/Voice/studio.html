@@ -6,7 +6,7 @@ main{max-width:980px;margin:auto;padding:24px 16px 170px}h1{font-size:28px;margi
 section{background:var(--paper);border-radius:14px;padding:20px;margin-top:16px}
 button,select,input{font:inherit;color:inherit;border-radius:9px;border:1px solid var(--line);background:#fff;padding:8px 14px;min-height:40px}
 button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}button.main{background:var(--brand);border-color:var(--brand);color:#fff}
-button.rec{background:var(--bad);border-color:var(--bad);color:#fff}:focus-visible{outline:3px solid #9b86e0;outline-offset:2px}
+div.look{grid-column:1/-1}div.look:empty{display:none}button.look{color:var(--bad);border-color:var(--bad)}button.rec{background:var(--bad);border-color:var(--bad);color:#fff}:focus-visible{outline:3px solid #9b86e0;outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tone{border-top:1px solid var(--line);padding:16px 0}.tone:last-child{padding-bottom:0}
 .tone h3{margin:0;font-size:17px;text-transform:capitalize}.read{font-size:19px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:8px 0 12px}
 .meter{height:8px;width:160px;background:#e6e6e6;border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ok)}
@@ -24,10 +24,10 @@ progress{width:100%;height:12px;accent-color:var(--brand)}
 <section><h2>1. Record the tones</h2><p>Act a bit more than feels natural. The way you say it is copied too, not only the voice.</p><div id="tones"></div></section>
 <section><h2>2. Make your noises</h2><p>The officer never talks, but mumbles, chews and burps. Do each one three or four times in a row, a little differently, with a second of silence in between. They are disguised, and passengers borrow them too. "Another person" turns the noise into somebody else, which needs a noise with voice in it. Without it, only the pitch is changed. "Play" goes through both of the officer's voices.</p><div id="noises"></div></section>
 <section><h2>3. Make the lines</h2><p>Only lines that are missing or have changed are made, never the finished ones. Small portions go before what is already in the queue.</p><p id="progressText"></p><progress id="progress" value="0" max="1"></progress>
-<div class="row" style="margin-top:12px"><button id="few">Try 2 lines per tone</button><button id="one">Make 1</button><button id="chunk">Make 100</button><button id="all" class="main">Make all missing</button><button id="stop">Stop</button></div></section>
+<div class="row" style="margin-top:12px"><button id="few">Try 2 lines per tone</button><button id="one">Make 1</button><button id="chunk">Make 100</button><button id="all" class="main">Make all missing</button><button id="stop">Stop</button></div><div class="row" id="flagged" style="margin-top:12px"></div></section>
 <section><h2>4. Accents</h2><p>People from some places speak English the way it is spoken there. These lines are not acted by you, but read by somebody from there. An accent is used in the game when nearly all of its lines are made. "Play" starts with the newest. To go through them one by one, choose the accent as the voice in part 5.</p><div id="accents"></div></section>
 <section><h2>5. Listen and fix</h2><p>"Make" makes only that line, right away. "Again" makes another attempt. "Act it" uses your own recording of the line. "Spelling" is for words that are pronounced wrong: write them the way they sound. Lines that were hard to understand, or have a pause in the wrong place, are marked in red. "Later" keeps them in a list of their own, and "Dismiss" says that they are fine.</p>
-<div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label>Show <select id="show"><option value="all">all</option><option value="missing">not made</option><option value="made">made</option><option value="odd">to look at</option><option value="later">kept for later</option></select></label><button id="these" hidden></button><span id="count"></span></div>
+<div class="row"><label>Voice <select id="voice"></select></label><label>Tone <select id="filter"></select></label><label>Show <select id="show"><option value="all">all</option><option value="missing">not made</option><option value="made">made</option><option value="odd">to look at</option><option value="misheard">words heard wrong</option><option value="paused">odd pauses</option><option value="later">kept for later</option></select></label><button id="these" hidden></button><span id="count"></span></div>
 <div id="lines" style="margin-top:12px"></div></section>
 </main><div id="now" hidden></div><div id="msg" role="status">Ready.</div>
 <script>
@@ -64,11 +64,14 @@ function recButton(label,path,q){const on=rec&&rec.key===path+JSON.stringify(q);
 
 const turn={};
 const faults=l=>!l.check||l.take?[]:[...l.check.score<.8?['sounds like: '+l.check.heard]:[],...l.check.pauses||[]];
-const odd=l=>!l.mark&&faults(l).length>0,later=l=>l.mark==='later';
+const odd=l=>!l.mark&&faults(l).length>0,misheard=l=>odd(l)&&l.check.score<.8,paused=l=>odd(l)&&!misheard(l),later=l=>l.mark==='later';
 const nameOf=a=>({southafrican:'South African'}[a.id]||a.id[0].toUpperCase()+a.id.slice(1));
 // The accent that is chosen as the voice, and a line the way it is in that accent.
 const accentOf=()=>S.accents.find(a=>['-man','-woman'].some(w=>$('voice').value===a.id+w));
 const inAccent=(a,l)=>({...l,key:a.id+'/'+l.id,check:a.checks[l.id],mark:a.marks[l.id],made:a.made[l.id],done:!!a.made[l.id],take:false,ready:true});
+// Buttons to the lines that may have something wrong with them.
+const lookAt=(lines,voice,tone)=>[[misheard,'misheard','Heard wrong'],[paused,'paused','Odd pauses']].map(([is,show,name])=>[lines.filter(is).length,show,name]).filter(([n])=>n)
+  .map(([n,show,name])=>el('button',{className:'look',textContent:`${name}: ${n}`,onclick:()=>look(voice,tone,show)}));
 function draw(force){
   if(!S||editing&&!force)return;
   if(!S.noises||S.accents.some(a=>!a.checks))return say('The studio has been updated. Stop it with Ctrl+C and start it again: it goes on where it was.',true);
@@ -81,17 +84,20 @@ function draw(force){
   $('accents').replaceChildren(...S.accents.map(a=>{const n=Object.keys(a.made).length,wait=S.busy.filter(b=>b.startsWith(a.id+'/')).length;return el('div',{className:'line'},
     el('div',{},el('b',{textContent:nameOf(a)+' '}),el('small',{textContent:`${n} of ${all} lines${wait?`, ${wait} in the queue`:''}`})),
     el('div',{className:'row'},...[1,4,100].map(k=>el('button',{textContent:'Make '+k,disabled:n+wait>=all,onclick:()=>act('/accent',{accent:a.id,limit:k})})),el('button',{textContent:'Make all missing',disabled:n+wait>=all,onclick:()=>act('/accent',{accent:a.id})}),
-      ...['man','woman'].map(w=>el('button',{textContent:'Play '+w,disabled:!n,onclick:()=>{const ids=Object.keys(a.made).reverse();turn[a.id]=((turn[a.id]??-1)+1)%ids.length;const line=ids[turn[a.id]];say(S.lines.find(l=>l.id===line).text);play('/clip?'+new URLSearchParams({voice:a.id+'-'+w,line,v:a.made[line]}))}}))))}));
+      ...['man','woman'].map(w=>el('button',{textContent:'Play '+w,disabled:!n,onclick:()=>{const ids=Object.keys(a.made).reverse();turn[a.id]=((turn[a.id]??-1)+1)%ids.length;const line=ids[turn[a.id]];say(S.lines.find(l=>l.id===line).text);play('/clip?'+new URLSearchParams({voice:a.id+'-'+w,line,v:a.made[line]}))}}))),
+    el('div',{className:'row look'},...lookAt(S.lines.filter(l=>l.tone!=='loudspeaker').map(l=>inAccent(a,l)),a.id+'-man','all')))}));
   const ready=S.lines.filter(l=>l.ready),done=ready.filter(l=>l.done);
   $('progress').max=Math.max(1,ready.length);$('progress').value=done.length;
   $('progressText').textContent=!ready.length?`${S.lines.length} lines are waiting for a recording.`:`${done.length} of ${ready.length} lines are made`+(ready.length<S.lines.length?`. ${S.lines.length-ready.length} more need a tone that is not recorded.`:'.')+(S.busy.length?` ${S.busy.length} in the queue.`:'');
   const left=ready.filter(l=>!l.done&&!S.busy.includes(l.id)).length;for(const id of['few','one','chunk','all'])$(id).disabled=!left;$('all').textContent=left?`Make all missing (${left})`:'Make all missing';$('stop').disabled=!S.busy.length;
+  const plainVoice=S.voices.find(v=>v.id==='middle')?.id||S.voices[0].id,own=S.lines.map(l=>({...l,key:l.id}));
+  $('flagged').replaceChildren(...[['Passengers',own.filter(l=>l.tone!=='loudspeaker'),'all'],['Announcer',own.filter(l=>l.tone==='loudspeaker'),'loudspeaker']].flatMap(([name,lines,tone])=>{const b=lookAt(lines,plainVoice,tone);return b.length?[name+':',...b]:[]}));
   if(!$('voice').options.length){$('voice').append(...S.voices.map(v=>el('option',{textContent:v.id,selected:v.id==='middle'})),...S.accents.flatMap(a=>['man','woman'].map(w=>el('option',{value:a.id+'-'+w,textContent:nameOf(a)+' '+w}))));$('filter').append(el('option',{textContent:'all'}),...S.tones.map(t=>el('option',{textContent:t.id})))}
-  const accent=accentOf(),show={all:()=>true,missing:l=>!l.done,made:l=>l.made,odd,later}[$('show').value];
+  const accent=accentOf(),show={all:()=>true,missing:l=>!l.done,made:l=>l.made,odd,misheard,paused,later}[$('show').value];
   const every=S.lines.filter(l=>!accent||l.tone!=='loudspeaker').map(l=>accent?inAccent(accent,l):{...l,key:l.id}),which=l=>accent?{line:l.id,accent:accent.id}:{line:l.id};
   const again=every.filter(l=>($('filter').value==='all'||l.tone===$('filter').value)&&show(l)&&!S.busy.includes(l.key)&&!l.take);
-  $('count').textContent=`${every.filter(odd).length} to look at, ${every.filter(later).length} kept for later`;
-  $('these').hidden=!['odd','later'].includes($('show').value)||!again.length;$('these').textContent=`Make these ${again.length} again`;
+  $('count').textContent=`${every.filter(misheard).length} with words heard wrong, ${every.filter(paused).length} with odd pauses, ${every.filter(later).length} kept for later`;
+  $('these').hidden=!['odd','misheard','paused','later'].includes($('show').value)||!again.length;$('these').textContent=`Make these ${again.length} again`;
   $('these').onclick=async()=>{$('these').disabled=true;try{for(const l of again)await post('/again',which(l));say(again.length+' lines are made again.')}catch(e){say(e.message,true)}$('these').disabled=false;await load()};
   $('lines').replaceChildren(...every.filter(l=>($('filter').value==='all'||l.tone===$('filter').value)&&show(l)).map(l=>{
     const busy=S.busy.includes(l.key),red=S.errors[l.key]||odd(l)||later(l),note=S.errors[l.key]?S.errors[l.key]:busy?'in the queue':odd(l)?faults(l).join(', '):later(l)?'kept for later: '+faults(l).join(', '):l.take?'your own recording':l.done?'':l.ready?'not made':'tone not recorded';
@@ -102,6 +108,7 @@ function draw(force){
         ...accent?[]:[recButton('Act it','/take',{line:l.id}),l.take?el('button',{textContent:'Remove mine',onclick:()=>act('/untake',{line:l.id})}):el('button',{textContent:'Spelling',disabled:!l.ready,onclick:()=>{editing=editing===l.id?null:l.id;draw(true)}})]));
     if(editing===l.id){const i=el('input',{value:l.say||l.text,ariaLabel:'How to say it'});i.onkeydown=e=>{if(e.key==='Escape'){editing=null;draw(true)}if(e.key==='Enter'){editing=null;act('/say',{line:l.id},i.value.trim()===l.text?'':i.value)}};row.append(i);setTimeout(()=>i.focus())}
     return row}))}
+function look(voice,tone,show){$('voice').value=voice;$('filter').value=tone;$('show').value=show;editing=null;draw(true);$('filter').closest('section').scrollIntoView()}
 for(const id of['filter','show','voice'])$(id).onchange=()=>{editing=null;draw(true)};
 $('few').onclick=()=>act('/make',{limit:2});$('one').onclick=()=>act('/make',{next:1});$('chunk').onclick=()=>act('/make',{next:100});$('all').onclick=()=>act('/make');$('stop').onclick=()=>act('/stop');
 const long=s=>{const m=Math.max(1,Math.round(s/60)),h=Math.floor(m/60),r=h?Math.round(m%60/5)*5:m;return h?(r===60?h+1+' h':h+' h'+(r?` ${r} min`:'')):m+' min'};

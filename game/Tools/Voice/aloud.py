@@ -1,4 +1,5 @@
-"""Numbers as English words. A voice that reads English as if it were German also says "600" in German."""
+"""Numbers and flights as English words. The model says "gate three to one" for "gate 31" and "poo" for "PU", and "600" in
+German when it reads English as if it were German."""
 import re
 
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
@@ -27,7 +28,7 @@ def aloud(text: str) -> str:
     """The same line without any digits."""
     def digits(s: str) -> str:
         return " ".join("oh" if c == "0" else ONES[int(c)] for c in s)
-    text = re.sub(r"\b(PU )(\d+)", lambda m: m[1] + digits(m[2]), text)                        # flights
+    text = re.sub(r"\b(PU) (\d+)", lambda m: "P U " + digits(m[2]), text)                      # flights
     text = re.sub(r"\b(\d{1,2}):00\b", lambda m: f"{number(int(m[1]))} o'clock", text)
     text = re.sub(r"\b(\d{1,2}):(\d\d)\b", lambda m: f"{number(int(m[1]))} {'oh ' if m[2][0] == '0' else ''}{number(int(m[2]))}", text)
     text = re.sub(r"\b(\d+) 1/2", lambda m: f"{number(int(m[1]))} and a half", text)
@@ -39,3 +40,25 @@ def aloud(text: str) -> str:
     text = re.sub(r"\b(1[1-9]\d\d|20\d\d)\b", lambda m: year(int(m[1])), text)
     text = re.sub(r"\d+", lambda m: number(int(m[0])), text)
     return re.sub(r"(^|[.!?] )([a-z])", lambda m: m[1] + m[2].upper(), text)
+
+
+NUMBER = "|".join(sorted([*ONES, *TENS[2:], "oh", "hundred", "thousand", "million"], key=len, reverse=True))
+SAME = {"o": "oh", "foro": "fouroh", "zero": "oh", "for": "four", "to": "two", "too": "two", "won": "one", "and": ""}
+
+
+def plain(s: str) -> str:
+    """What sounds the same, written the same."""
+    return "".join(SAME.get(w, w) for w in re.sub(r"[^a-z]+", " ", s.lower().replace("'", "")).split())
+
+
+def numbers(text: str) -> list[str]:
+    """The numbers in a line, and the letters of a flight, as they should be heard. "One" alone is seldom a number."""
+    found = re.findall(rf"\b(?:P U )?(?:{NUMBER})\b(?:(?:[ -]| and )(?:{NUMBER})\b)*", aloud(text), re.IGNORECASE)
+    return [n for n in found if n.lower() not in ("one", "oh")]
+
+
+def misread(text: str, got: str) -> list[str]:
+    """The numbers that were not heard. In a long line they hardly lower the score."""
+    def ways(n: str) -> list[str]:
+        return [n, re.sub(r"^twenty (?=\w+teen|ten|eleven|twelve|twenty)", "two thousand ", n, flags=re.IGNORECASE)]     # 2017
+    return [n for n in numbers(text) if not any(plain(w) in plain(got) for w in ways(n))]

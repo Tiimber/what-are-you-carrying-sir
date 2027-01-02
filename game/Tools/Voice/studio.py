@@ -145,7 +145,7 @@ def listened(line: dict, d: dict) -> bool:
 
 
 def read_as(accent: dict, line: dict, d: dict) -> str:
-    """What a speaker with an accent is given to read."""
+    """What a speaker with an accent is given to read, when that changes how the clip is made. speech.py writes out the numbers for everybody."""
     say = d["say"].get(line["id"]) or line["text"]
     return say if accent["reading"] == "en" else aloud(say)
 
