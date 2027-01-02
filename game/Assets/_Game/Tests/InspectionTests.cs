@@ -117,7 +117,7 @@ namespace Wayc.Rules.Tests
             Add(Result(Shirt, Verdict.Bin));
             CollectionAssert.AreEqual(new[]
             {
-                (MistakeKind.LetThrough, Threat.Weapon, 1), (MistakeKind.LetThrough, Threat.Weapon, 2), (MistakeKind.LetThrough, Threat.Weapon, 3), (MistakeKind.LetThrough, Threat.Weapon, 3),
+                (MistakeKind.LetThrough, Threat.Weapon, 1), (MistakeKind.LetThrough, Threat.Weapon, 2), (MistakeKind.LetThrough, Threat.Weapon, 3), (MistakeKind.LetThrough, Threat.Weapon, 4),
                 (MistakeKind.LetThrough, Threat.Liquid, 1), (MistakeKind.WrongConfiscation, Threat.None, 1)
             }, heard);
             Assert.AreEqual(5, log.Count(MistakeKind.LetThrough));

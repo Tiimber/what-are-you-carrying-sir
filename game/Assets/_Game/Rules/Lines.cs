@@ -251,16 +251,6 @@ namespace Wayc.Rules
 
         public static string[] About(ItemSpec item) => Items.TryGetValue(item.Id, out string[] lines) ? lines : AnyItem;
 
-        public static readonly string[] Announcements =
-        {
-            "Welcome to {0}. We apologise in advance.",
-            "This is an announcement to all passengers. Please don't leave your luggage unattended.",
-            "To all passengers on flight PU 404: there is a small delay of 2 hours. Please buy some drinks and chillax while waiting.",
-            "Personal announcement to Otto Pilot. Please go to gate 9B urgently. They cannot find the other one.",
-            "The moving walkway is now a walkway.",
-            "Would the owner of a grey suitcase please describe it in more detail."
-        };
-
         /// <summary>What the loudspeaker says about something that got through, by how often it has happened.</summary>
         public static string Announcement(Threat threat, int severity)
         {
@@ -359,8 +349,9 @@ namespace Wayc.Rules
             foreach (string[] lines in Hidden.Values) groups.Add((lines, Tone.Upset));
             groups.Add((Empty, Tone.Calm));
             foreach (string[] lines in Items.Values) groups.Add((lines, Tone.Calm));
-            foreach (string airport in airports)
-                foreach (string line in Announcements) groups.Add((new[] { string.Format(line, airport) }, Tone.Loudspeaker));
+            foreach (string airport in airports) groups.Add((new[] { string.Format(Welcome, airport) }, Tone.Loudspeaker));
+            groups.Add((Announcements, Tone.Loudspeaker));
+            groups.Add((Repeated, Tone.Loudspeaker));
             foreach (Threat threat in System.Enum.GetValues(typeof(Threat)))
                 for (int severity = 1; severity <= 3; severity++) groups.Add((new[] { Announcement(threat, severity) }, Tone.Loudspeaker));
             foreach (string[] lines in Oversights.Values) groups.Add((lines, Tone.Loudspeaker));

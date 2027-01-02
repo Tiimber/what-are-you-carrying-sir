@@ -22,6 +22,15 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
+        public void ShiftsBeginShortAndGrowSlowly()
+        {
+            int[] lengths = Enumerable.Range(0, 50).Select(stop => Lineup.Length(stop, Lineup.Ordinary)).ToArray();
+            Assert.AreEqual((12, Lineup.Ordinary), (lengths[0], lengths[49]));
+            for (int i = 1; i < 50; i++) Assert.That(lengths[i] - lengths[i - 1], Is.InRange(0, 1));
+            Assert.Less(lengths[10], 17);
+        }
+
+        [Test]
         public void IsTheSameForTheSameSeed() => CollectionAssert.AreEqual(Lineup.Of(Cast, 20, 5), Lineup.Of(Cast, 20, 5));
 
         [Test]

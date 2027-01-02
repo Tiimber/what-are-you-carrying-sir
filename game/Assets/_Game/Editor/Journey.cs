@@ -29,6 +29,7 @@ namespace Wayc.EditorTools
             public Rule[] Extra;
             public Threat[] Without;
             public LaptopRule Laptops = LaptopRule.AsUsual;
+            /// <summary>When the shifts are full, which they are not at the first airports.</summary>
             public int Passengers = Lineup.Ordinary;
             /// <summary>What happens to the machine halfway, and what the supervisor says about it.</summary>
             public MachineFault Fault = MachineFault.None;

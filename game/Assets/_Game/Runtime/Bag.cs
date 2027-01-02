@@ -8,18 +8,40 @@ namespace Wayc.Game
     /// <summary>A bag in the world. Knows its lid, the space inside it and what is in there.</summary>
     public sealed class Bag : MonoBehaviour
     {
-        private const int LidColumns = 5, MostInPockets = 3;
+        /// <summary>Something that moves when the bag is opened: a lid, a flap, or a piece of cloth.</summary>
+        [System.Serializable]
+        public sealed class Panel
+        {
+            public Transform part;
+            [Tooltip("Halfway, for what does not go the shortest way.")]
+            public Vector3 viaShift, viaTurn;
+            [Tooltip("When it is open. Degrees, around its own origin.")]
+            public Vector3 shift, turn;
+            [Tooltip("When it starts and when it is done, from 0 to 1.")]
+            public float from, to = 1;
+            [System.NonSerialized] public Vector3 home;
+        }
+
+        [System.Serializable]
+        public sealed class Net
+        {
+            [Tooltip("X and Y span the net, Z points out of it.")]
+            public Transform place;
+            public Vector2 size;
+            public int columns = 5, rows = 2;
+        }
+
+        private const int MostInPockets = 3, FewestItems = 5;
         private const float EmptyHideouts = .15f;
 
         [Tooltip("The origin is the middle of the floor inside the bag.")]
         [SerializeField] private Transform interior;
         [SerializeField] private Vector3 interiorSize = new Vector3(5, 1.5f, 3.2f);
-        [SerializeField] private Transform lid;
-        [Tooltip("Checked items hang here while the bag is open. X and Y span the lid, Z points out of it.")]
-        [SerializeField] private Transform lidNet;
+        [SerializeField] private Panel[] panels = new Panel[0];
+        [Tooltip("Checked items hang here while the bag is open, in the first one first.")]
+        [SerializeField] private Net[] nets = new Net[0];
         [Tooltip("What you tap to open it. Out of the way while the bag is open.")]
         [SerializeField] private Collider shell;
-        [SerializeField] private float openAngle = 124;
         [Tooltip("How far the open bag leans towards you, so that its front does not hide what is in it.")]
         [SerializeField] private float tilt = 24;
         [Tooltip("The bottom edge it leans on.")]
@@ -27,11 +49,11 @@ namespace Wayc.Game
 
         private readonly List<BagItem> items = new List<BagItem>();
         private readonly List<BagItem> inLid = new List<BagItem>();
-        private float angle;
-
-        private float sway;
+        private float open, sway;
 
         public bool IsOpen { get; private set; }
+        /// <summary>Something that matters had no room, or hardly anything had. An ordinary sweater left at home is nobody's business.</summary>
+        public bool IsTooSmall { get; private set; }
         /// <summary>What its owner carries on their body instead. Hidden until it is handed over.</summary>
         public IReadOnlyList<(BagItem item, BodyPlace place)> Pocketed => pocketed;
         private readonly List<(BagItem, BodyPlace)> pocketed = new List<(BagItem, BodyPlace)>();
@@ -56,9 +78,10 @@ namespace Wayc.Game
             belongings.RemoveAll(i => i == lining);
             float floor = lining?.Height ?? 0;
             var pockets = Machine.Can(mission.Airport.MachineLevel, MachineFeature.BodyScanner) ? Pockets.Fill(belongings, MostInPockets, random) : new List<(ItemSpec item, BodyPlace place)>();
-            PackedBag packed = BagPacker.Pack(belongings,
-                interiorSize.x, interiorSize.y - floor, interiorSize.z, random,
-                belongings.Where(i => definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _) || definitions[i].Prefab.TryGetComponent(out DoctorsNote _)).ToList());
+            List<ItemSpec> important = belongings.Where(i => definitions[i].Prefab.TryGetComponent(out MedicineBottle _) || definitions[i].Prefab.TryGetComponent(out Hideout _) || definitions[i].Prefab.TryGetComponent(out DoctorsNote _)).ToList();
+            PackedBag packed = BagPacker.Pack(belongings, interiorSize.x, interiorSize.y - floor, interiorSize.z, random, important);
+            IsTooSmall = packed.LeftOut.Any(i => i.Threat != Threat.None || important.Contains(i)) || packed.LeftOut.Count > 0 && packed.Placements.Count < FewestItems
+                || lining != null && (lining.Width > interiorSize.x || lining.Depth > interiorSize.z);
             var inspection = new Inspection(packed.Placements.Select(p => p.Item).Concat(pockets.Select(p => p.item)).Concat(lining != null ? new[] { lining } : new ItemSpec[0]), mission.Protocol);
             for (int i = 0; i < packed.Placements.Count; i++)
             {
@@ -106,6 +129,7 @@ namespace Wayc.Game
                 var garment = item.Gadget as Garment;
                 item.Quirks = Quirks.Roll(random, garment != null ? garment.Flaws : 0, garment != null ? garment.Designs : 0);
                 if (garment != null) { garment.Show(item.Quirks.Flaw); garment.Wear(item.Quirks.Design); }
+                if (item.TryGetComponent(out Variety variety)) variety.Choose(random);
             }
             return inspection;
         }
@@ -164,10 +188,18 @@ namespace Wayc.Game
             int slot = inLid.IndexOf(null);
             if (slot < 0) { slot = inLid.Count; inLid.Add(null); }
             inLid[slot] = item;
-            var cell = new Vector2(.94f, 1.45f);
-            float scale = Mathf.Min(.84f / item.Definition.Size.x, 1.2f / item.Definition.Size.z, .8f);
-            var place = new Vector3(((LidColumns - 1) / 2f - slot % LidColumns) * cell.x, (.5f - slot / LidColumns % 2) * cell.y, .04f);
-            item.MoveTo(lidNet, place, Quaternion.LookRotation(Vector3.up, Vector3.forward), scale);
+            slot %= nets.Sum(n => n.columns * n.rows);
+            Net net = nets[0];
+            foreach (Net next in nets)
+            {
+                net = next;
+                if (slot < net.columns * net.rows) break;
+                slot -= net.columns * net.rows;
+            }
+            var cell = new Vector2(net.size.x / net.columns, net.size.y / net.rows);
+            float scale = Mathf.Min(cell.x * .9f / item.Definition.Size.x, cell.y * .84f / item.Definition.Size.z, .8f);
+            var place = new Vector3(((net.columns - 1) / 2f - slot % net.columns) * cell.x, ((net.rows - 1) / 2f - slot / net.columns) * cell.y, .04f);
+            item.MoveTo(net.place, place, Quaternion.LookRotation(Vector3.up, Vector3.forward), scale);
         }
 
         /// <summary>The clothes that are closest to a place, for everything that lands on clothes.</summary>
@@ -176,12 +208,22 @@ namespace Wayc.Game
         /// <summary>Somebody has been spinning it around.</summary>
         public void Sway() => sway = 1;
 
+        private void Awake()
+        {
+            foreach (Panel panel in panels) panel.home = panel.part.localPosition;
+        }
+
         private void Update()
         {
             sway = Mathf.MoveTowards(sway, 0, Time.deltaTime / 2.6f);
-            angle = Mathf.Lerp(angle, IsOpen ? openAngle : 0, 1 - Mathf.Exp(-9 * Time.deltaTime));
-            lid.localRotation = Quaternion.Euler(angle, 0, 0);
-            Quaternion lean = Quaternion.Euler(-tilt * angle / openAngle, Mathf.Sin(sway * 21) * sway * 5, Mathf.Sin(sway * 26) * sway * 2.5f);
+            open = Mathf.Lerp(open, IsOpen ? 1 : 0, 1 - Mathf.Exp(-8 * Time.deltaTime));
+            foreach (Panel panel in panels)
+            {
+                float done = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(panel.from, panel.to, open)) * 2;
+                Vector3 shift = done < 1 ? panel.viaShift * done : Vector3.Lerp(panel.viaShift, panel.shift, done - 1), turn = done < 1 ? panel.viaTurn * done : Vector3.Lerp(panel.viaTurn, panel.turn, done - 1);
+                panel.part.SetLocalPositionAndRotation(panel.home + shift, Quaternion.Euler(turn));
+            }
+            Quaternion lean = Quaternion.Euler(-tilt * open, Mathf.Sin(sway * 21) * sway * 5, Mathf.Sin(sway * 26) * sway * 2.5f);
             transform.SetLocalPositionAndRotation(frontEdge - lean * frontEdge, lean);
         }
     }

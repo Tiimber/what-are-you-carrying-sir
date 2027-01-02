@@ -126,6 +126,8 @@ namespace Wayc.EditorTools
                 string name = mesh.name;
                 EditorUtility.CopySerialized(fine, mesh);
                 mesh.name = name;
+                // Otherwise it is drawn in its old shape until the editor is restarted.
+                mesh.UploadMeshData(false);
             }
             Object.DestroyImmediate(fine);
             return part;

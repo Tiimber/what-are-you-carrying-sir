@@ -22,6 +22,24 @@ namespace Wayc.Tests
         }
 
         [Test]
+        public void NothingIsAnnouncedAgainBeforeEverythingElse()
+        {
+            var random = new SeededRandom(7);
+            var deck = new Deck(Lines.Announcements);
+            string[] first = Lines.Announcements.Select(_ => deck.Draw(random.Index)).ToArray();
+            Assert.That(first, Is.EquivalentTo(Lines.Announcements));
+            for (int i = 0; i < 300; i++)
+            {
+                string before = first[first.Length - 1], next = deck.Draw(random.Index);
+                Assert.AreNotEqual(before, next);
+                first[first.Length - 1] = next;
+            }
+            Assert.AreEqual("only", new Deck(new[] { "only" }).Draw(random.Index));
+            Assert.Greater(Lines.Announcements.Length, 30);
+            Assert.That(Lines.Announcements.Concat(Lines.Repeated), Is.SubsetOf(All.Select(l => l.Text)));
+        }
+
+        [Test]
         public void EveryToneIsUsed() => Assert.That(All.Select(l => l.Tone).Distinct().Count(), Is.EqualTo(5));
 
         [Test]

@@ -73,7 +73,7 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   with nothing to hide, one who has not read the signs, and a prisoner in stripes. A
   passenger who is handled wrongly there comes again.
 - The story is a `Career` (rules) through a `StoryDefinition` (ranks, and a stop for every airport with one
-  shift each). A shift is 20 passengers, and 25 or 30 at some airports. More than one mistake for every second passenger is a
+  shift each). The first shift is 12 passengers and they grow slowly to 20, with up to 30 at busy airports (`Lineup.Length`). More than one mistake for every second passenger is a
   warning, and the shift is done again. Three warnings lead back to where the rank began. Weapons and false arrests
   count extra. After the last airport it all goes round again. How much is left is a thin bar, never a number.
 - `Lineup` decides who comes: everybody with a name once, in a random place, and random people in between. Nearly half
@@ -85,6 +85,10 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
   prints, side view, alarm, close-up, peeling, turning, the assistant and updates. What a
   passenger has in their pockets (`Pockets`) only matters where there is a body scanner. A
   `MachineFault` strikes halfway through the shift, and the supervisor tells about it then.
+- Announcements are drawn from a `Deck`: everything is said once before anything is said again. They are in `Lines.Airport.cs`.
+- People come with one of 25 kinds of bag (`Editor/Suitcases.cs`), in different sizes and ways to open (`Bag.Panel`). Whoever owns something important that does
+  not fit gets the first kind. All bags look about the same in the X-ray picture, and the bag never gives anything away.
+- `Variety` gives a prop parts and colours that are not always the same. What hides something comes in the same variants as what does not.
 - `Medicine` decides what the label and the doctor's note say. It is only checked where the protocol has a
   rule about `Threat.Undocumented`. A note that is picked up is pinned below the passport.
 - A `Hideout` is an item that opens and has something in it: heels, bears, thermos flasks, hats and the lining

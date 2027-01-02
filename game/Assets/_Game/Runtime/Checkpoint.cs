@@ -21,11 +21,17 @@ namespace Wayc.Game
         private static readonly Vector3 Pocket = new Vector3(0, 3, -1);
 
         private const string KnownTopics = "Known topics";
+        /// <summary>How many have packed in something that was not made for it.</summary>
+        private const float OddBags = .4f;
+        /// <summary>Seconds, at least, between two noises from the officer, and before a yawn when nothing else is heard.</summary>
+        private const float MutterAfter = 10, YawnAfter = 90;
 
         [SerializeField] private Book[] kioskBooks;
         [Header("Prefabs")]
         [SerializeField] private Figure figurePrefab;
-        [SerializeField] private Bag bagPrefab;
+        [Tooltip("The ordinary ones first.")]
+        [SerializeField] private Bag[] bagPrefabs;
+        [SerializeField] private int ordinaryBags = 1;
         [SerializeField] private Tray trayPrefab;
         [Header("Scene")]
         [SerializeField] private Belt belt;
@@ -59,6 +65,7 @@ namespace Wayc.Game
         private int[] queue;
         private bool faulty;
         private string notice;
+        private readonly Deck announcements = new Deck(Lines.Announcements), repeated = new Deck(Lines.Repeated), noticed = new Deck(Lines.Noticed);
         private float nextStep, nextMutter, nextYawn, laterAt;
         private Antics antics = new Antics();
         private Talk talk = new Talk();
@@ -156,7 +163,8 @@ namespace Wayc.Game
             arch.Report(null);
             scanner.ShowAll();
             nextNotice = Time.time + 45;
-            hud.Announce(string.Format(Lines.Announcements[0], what.Airport.DisplayName));
+            nextYawn = Time.time + Random.Range(YawnAfter, YawnAfter * 2);
+            hud.Announce(string.Format(Lines.Welcome, what.Airport.DisplayName));
         }
 
         private bool IsLast => length > 0 && count == length;
@@ -222,8 +230,7 @@ namespace Wayc.Game
             person = definition.CreatePerson(random);
             mood = new Mood(random.Range(-.1f, .4f));
             belt.Restart();
-            bag = Instantiate(bagPrefab, belt.Load);
-            inspection = bag.Pack(definition, mission, random, new BookPile(person.Books, kioskBooks, random), person.Name);
+            inspection = PackBag(definition, random);
             hud.ForgetNotes();
             machine.Expect(count - 1, bag.GetComponentsInChildren<BagItem>(), mission.AllItems.Select(i => i.DisplayName).Distinct().ToList(), random);
             bodyScanned = false;
@@ -246,6 +253,26 @@ namespace Wayc.Game
                 if (notice != null) guide.Interrupt(notice);
                 notice = null;
             });
+        }
+
+        /// <summary>In a bag of their own, or in the first one again when what they have does not fit in that.</summary>
+        private Inspection PackBag(PassengerDefinition definition, SeededRandom random)
+        {
+            Bag wanted = bagPrefabs[mission.IsTutorial ? 0 : random.Chance(OddBags) ? ordinaryBags + random.Index(bagPrefabs.Length - ordinaryBags) : random.Index(ordinaryBags)];
+            int look = random.Index(int.MaxValue), contents = random.Index(int.MaxValue);
+            for (;;)
+            {
+                bag = Instantiate(wanted, belt.Load);
+                if (bag.TryGetComponent(out Variety variety)) variety.Choose(new SeededRandom(look));
+                var packing = new SeededRandom(contents);
+                Inspection packed = bag.Pack(definition, mission, packing, new BookPile(person.Books, kioskBooks, packing), person.Name);
+                if (!bag.IsTooSmall || wanted == bagPrefabs[0]) return packed;
+                wanted = bagPrefabs[0];
+                // The machine looks at everything that is on the belt, and a destroyed bag is there until the next picture.
+                bag.transform.SetParent(null);
+                bag.gameObject.SetActive(false);
+                Destroy(bag.gameObject);
+            }
         }
 
         private int PlaceInCast()
@@ -427,7 +454,7 @@ namespace Wayc.Game
             TakeInHand(item);
             Say(Lines.About(item.Inspected.Spec), Weight.SmallTalk);
             Gesture(Manners.Shown(item.Inspected.Spec));
-            Mutter(Random.value < .5f ? Grunt.Hmm : Grunt.Mhm, .3f);
+            Mutter(Random.value < .5f ? Grunt.Hmm : Grunt.Mhm, .12f);
             Tell(Signal.Picked, item.Inspected.Spec);
         }
 
@@ -512,7 +539,7 @@ namespace Wayc.Game
                     Return(item, true);
                     sounds.Good();
                     Say(Lines.Approved);
-                    Gesture(Rules.Gesture.Relief);
+                    Gesture(Rules.Gesture.Nod);
                     break;
                 case Verdict.Bin:
                     item.VanishInto(bin);
@@ -581,7 +608,7 @@ namespace Wayc.Game
         private void Finish()
         {
             InspectionResult result = inspection.Finish();
-            foreach (Consequence news in Log.Add(result, person.Name)) hud.Announce(Lines.Announcement(news.Mistake, news.Severity));
+            foreach (Consequence news in Log.Add(result, person.Name)) hud.Announce(news.Severity > ShiftLog.MaxSeverity ? Draw(repeated) : Lines.Announcement(news.Mistake, news.Severity));
             hud.ShowGrade(person.Name, result);
             Tell(Signal.Left);
             again = mission.IsTutorial && result.Mistakes.Count > 0;
@@ -592,7 +619,7 @@ namespace Wayc.Game
             arch.Report(null);
             phase = Phase.Between;
             nextStep = Time.time + (IsLast && !again ? LastBreath : Breath);
-            if (result.Mistakes.Count == 0) { sounds.Good(); Mutter(Grunt.Mhm, .25f); } else sounds.Bad();
+            if (result.Mistakes.Count == 0) { sounds.Good(); Mutter(Grunt.Mhm, .15f); } else sounds.Bad();
         }
 
         /// <summary>The next one, please. After the last one, everybody gets to hear what the loudspeaker has to say about it.</summary>
@@ -613,7 +640,7 @@ namespace Wayc.Game
                 case Antic.Encore: Say(Lines.Encore); break;
                 case Antic.Shaken: Say(Lines.Shaken); break;
                 case Antic.Stared: Say(Lines.Stared); Mutter(Grunt.Hmm); break;
-                case Antic.Noticed: if (!hud.IsAnnouncing) hud.Announce(Lines.Noticed[Random.Range(0, Lines.Noticed.Length)]); Mutter(Grunt.Oops); break;
+                case Antic.Noticed: if (!hud.IsAnnouncing) hud.Announce(Draw(noticed)); Mutter(Grunt.Oops); break;
             }
             Gesture(Manners.About(antic));
         }
@@ -624,12 +651,16 @@ namespace Wayc.Game
             if (!talk.IsBusy(Time.time) && Manners.Sound(what) is { } sound) talk.Began(Time.time, sounds.React(sound, Voice.For(person.Appearance.voicePitch).Id));
         }
 
-        /// <summary>The officer, who never says a word.</summary>
+        private static string Draw(Deck deck) => deck.Draw(count => Random.Range(0, count));
+
+        /// <summary>The officer, who never says a word, and is not that talkative without them either.</summary>
         private void Mutter(Grunt grunt, float chance = 1)
         {
-            if (Time.time < nextMutter || Random.value > chance) return;
-            if (sounds.Mutter(grunt)) nextMutter = Time.time + 1.5f;
-            nextYawn = Time.time + Random.Range(35, 70);
+            // What is in the mouth is always heard.
+            bool mouth = grunt is Grunt.Chew or Grunt.Burp or Grunt.Cough;
+            if (!mouth && (Time.time < nextMutter || Random.value > chance)) return;
+            if (sounds.Mutter(grunt)) nextMutter = Time.time + Random.Range(MutterAfter, MutterAfter * 2);
+            nextYawn = Time.time + Random.Range(YawnAfter, YawnAfter * 2);
         }
 
         /// <summary>Says one of them, if they feel like it and are not saying something already. What is important is said afterwards.</summary>
@@ -693,8 +724,8 @@ namespace Wayc.Game
             if (!Paused && phase == Phase.Between && Time.time > nextStep) GoOn();
             if (mission != null && Time.time > nextNotice && !hud.IsAnnouncing && !(IsLast && phase == Phase.Between))
             {
-                nextNotice = Time.time + 70;
-                hud.Announce(Lines.Announcements[Random.Range(1, Lines.Announcements.Length)]);
+                nextNotice = Time.time + Random.Range(75, 110);
+                hud.Announce(Draw(announcements));
             }
         }
 

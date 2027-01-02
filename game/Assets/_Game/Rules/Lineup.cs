@@ -11,6 +11,13 @@ namespace Wayc.Rules
     {
         /// <summary>How many there are in an ordinary shift, and how long it takes before somebody comes back when there is no end.</summary>
         public const int Ordinary = 20;
+        /// <summary>The first shift is this much of a full one, and they are full from this stop on.</summary>
+        private const float Beginner = .6f;
+        private const int FullFrom = 24;
+
+        /// <summary>Shifts are short to begin with, and grow slowly.</summary>
+        /// <param name="full">How many come to that airport when they no longer go easy on you.</param>
+        public static int Length(int stop, int full) => (int)System.Math.Round(full * System.Math.Min(1, Beginner + (1 - Beginner) * stop / FullFrom), System.MidpointRounding.AwayFromZero);
 
         /// <param name="named">For each in the cast, whether there is only one of them.</param>
         /// <param name="length">How many come in all. 0 is without an end.</param>

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 namespace Wayc.Rules
 {
     /// <summary>What people do with their hands when words are not enough.</summary>
-    public enum Gesture { None, Startle, CoverEyes, Facepalm, Reach, ShakeHead, Lean, Surrender, Dance, Pose, Blown, Relief, Laugh }
+    public enum Gesture { None, Startle, CoverEyes, Facepalm, Reach, ShakeHead, Lean, Surrender, Dance, Pose, Blown, Nod, Laugh }
 
     /// <summary>A sound somebody makes without saying anything.</summary>
-    public enum Grunt { Mhm, Hmm, Aha, Oh, Ooh, Oops, Ugh, Gasp, Laugh, Sigh, Tsk, Yawn, Chew, Gulp, Sip, Burp, Cough, Sniff, Hum, Phew }
+    public enum Grunt { Mhm, Hmm, Aha, Oh, Ooh, Oops, Ugh, Gasp, Laugh, Sigh, Tsk, Yawn, Chew, Gulp, Sip, Burp, Cough, Sniff, Hum }
 
     /// <summary>
     /// How passengers behave when their things are handled. Only about what everybody can see already: nobody may give away
@@ -41,7 +41,7 @@ namespace Wayc.Rules
         public static Grunt? Sound(Gesture gesture) => gesture switch
         {
             Gesture.Startle => Grunt.Gasp, Gesture.Surrender => Grunt.Gasp, Gesture.CoverEyes => Grunt.Ugh, Gesture.Facepalm => Grunt.Sigh, Gesture.ShakeHead => Grunt.Tsk,
-            Gesture.Lean => Grunt.Hmm, Gesture.Dance => Grunt.Hum, Gesture.Relief => Grunt.Phew, Gesture.Laugh => Grunt.Laugh, _ => (Grunt?)null
+            Gesture.Lean => Grunt.Hmm, Gesture.Dance => Grunt.Hum, Gesture.Nod => Grunt.Mhm, Gesture.Laugh => Grunt.Laugh, _ => (Grunt?)null
         };
 
         /// <summary>Noises made with the voice, where you could hear who it is. They are converted to somebody else, like the lines. The rest have only breath or food in them.</summary>
@@ -68,8 +68,7 @@ namespace Wayc.Rules
             Grunt.Burp => "Burp. A small one. A real one is best.",
             Grunt.Cough => "Cough, as if somebody had sprayed you with perfume.",
             Grunt.Sniff => "Sniff at something, twice.",
-            Grunt.Hum => "Hum a tune that nobody has written, for a few seconds.",
-            _ => "Pheeew! Say it like a word, with your voice falling. Do not whistle or blow."
+            _ => "Hum a tune that nobody has written, for a few seconds."
         };
     }
 }

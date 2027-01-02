@@ -7,7 +7,7 @@ namespace Wayc.Rules
     public readonly struct Consequence
     {
         public readonly Mistake Mistake;
-        /// <summary>1 the first time this kind of thing happens, then 2, then 3 for the rest of the shift.</summary>
+        /// <summary>1 the first time this kind of thing happens, then 2, then 3. After that there is nothing new to say about it.</summary>
         public readonly int Severity;
 
         public Consequence(Mistake mistake, int severity) { Mistake = mistake; Severity = severity; }
@@ -47,7 +47,7 @@ namespace Wayc.Rules
             {
                 counts.TryGetValue(same.Key, out int before);
                 counts[same.Key] = before + same.Count();
-                news.Add(new Consequence(same.First(), Math.Min(before + 1, MaxSeverity)));
+                news.Add(new Consequence(same.First(), before + 1));
             }
             return news.OrderByDescending(n => n.Mistake.Trouble).Take(MostAnnounced).ToList();
         }

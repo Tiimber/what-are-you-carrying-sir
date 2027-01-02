@@ -472,10 +472,12 @@ namespace Wayc.EditorTools
             else
             {
                 const float block = pages - .05f;
-                b.Add(RoundedBox(width - .1f, block, depth - .1f, .01f, 1), V(.01f, .05f + block / 2, 0), Palette.Passenger, smoothness: .05f).XRay(Organic, 1.6f);
+                // The last page has a parent of its own, or the text would be printed on the cover, which is in front of it.
+                Transform last = b.Pivot("Last page", Vector3.zero);
+                b.Add(RoundedBox(width - .1f, block, depth - .1f, .01f, 1), V(.01f, .05f + block / 2, 0), Palette.Passenger, smoothness: .05f, parent: last).XRay(Organic, 1.6f);
+                b.Print("To be continued\nat gate 9B.", V(.03f, .055f + block, .1f), P(1.05f, .9f), 1.5f, Palette.Shadow, FaceUp, last);
                 // The edges of a few hundred pages.
                 for (int i = 0; i < 5; i++) b.Add(RoundedBox(width - .095f, .004f, depth - .094f, .001f, 1), V(.012f, .08f + i * .036f, 0), Palette.BrickGrey, smoothness: .05f);
-                b.Print("To be continued\nat gate 9B.", V(.03f, .055f + block, .1f), P(1.05f, .9f), 1.5f, Palette.Shadow, FaceUp);
                 Pages.Leaf Page(int i, string recto, string verso) => Leaf(b, V(-width / 2 + .05f, .08f + block + .036f - i * .012f, 0), width - .1f, depth - .1f, recto, verso, Palette.Paper, Palette.Shadow, 1.3f);
                 leaves = new[]
                 {

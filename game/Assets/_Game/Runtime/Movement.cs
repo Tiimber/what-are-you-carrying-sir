@@ -14,7 +14,7 @@ namespace Wayc.Game
         public static Movement Of(Gesture gesture, float t)
         {
             var m = new Movement();
-            float length = gesture switch { Gesture.Dance => 5, Gesture.Blown => 2.6f, Gesture.Facepalm => 2.4f, Gesture.Startle => 1.1f, _ => 1.9f };
+            float length = gesture switch { Gesture.Dance => 5, Gesture.Blown => 2.6f, Gesture.Facepalm => 2.4f, Gesture.Startle => 1.1f, Gesture.Nod => 1.05f, _ => 1.9f };
             if (gesture == Gesture.None || t >= length) return m;
             float much = Mathf.SmoothStep(0, 1, t / .22f) * Mathf.SmoothStep(0, 1, (length - t) / .35f);
             void Both(Vector3 arm, Vector3 forearm) { m.Left = m.Right = (arm, forearm, much); }
@@ -55,10 +55,9 @@ namespace Wayc.Game
                     m.Head = new Vector3(9 + Mathf.Sin(t * 37) * 3, 0, 0) * much;
                     Both(new Vector3(-38 + Mathf.Sin(t * 29) * 5, 0, 30), new Vector3(8, 0, 0));
                     break;
-                case Gesture.Relief:
-                    m.Up = -.16f * much;
-                    m.Head = new Vector3(12 * Mathf.Sin(Mathf.Min(1, t / .8f) * Mathf.PI), 0, 0);
-                    m.Right = (new Vector3(140, 0, 6), new Vector3(56, 0, -40), much);
+                case Gesture.Nod:
+                    // Twice, and a little less the second time.
+                    m.Head = new Vector3(-15 * Mathf.Abs(Mathf.Sin(t * 6)) * (t < .52f ? 1 : .6f) * much, 0, 0);
                     break;
                 case Gesture.Laugh:
                     m.Up = Mathf.Abs(Mathf.Sin(t * 17)) * .07f * much;

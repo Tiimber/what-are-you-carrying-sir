@@ -50,7 +50,7 @@ namespace Wayc.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             MakeFont();
-            ItemDefinition shirt = Item(ItemProps.Shirt(), "Shirt", V(2.1f, .36f, 2.6f));
+            ItemDefinition shirt = Item(ItemProps.Shirt(), "Shirt", V(2.1f, .54f, 2.7f));
             ItemDefinition slippers = Item(ItemProps.Slippers(), "Slippers", V(2.04f, .5f, 2.5f));
             ItemDefinition laptop = Item(ItemProps.Laptop(), "Bapple laptop", V(3.1f, .2f, 2.1f), tray: true);
             ItemDefinition pills = Item(ItemProps.PillBottle(), "Pill bottle"), syrup = Item(ItemProps.CoughSyrup(), "Cough mixture, 200 ml", default, Threat.Liquid), note = Item(ItemProps.DoctorsNote(), "Doctor's note");
@@ -74,7 +74,7 @@ namespace Wayc.EditorTools
             ItemDefinition shampoo = Item(ItemProps.Shampoo(), "Shampoo, 250 ml", default, Threat.Liquid);
             ItemDefinition water = Item(ItemProps.WaterBottle(), "Water, half a litre", default, Threat.Liquid);
             ItemDefinition globe = Item(ItemProps.SnowGlobe(), "Snow globe", default, Threat.Liquid);
-            ItemDefinition lipstick = Item(ItemProps.Lipstick(), "Lipstick"), teddy = Item(ItemProps.TeddyBear(), "Teddy bear"), keys = Item(ItemProps.Keys(), "Keys");
+            ItemDefinition lipstick = Item(ItemProps.Lipstick(), "Lipstick"), teddy = Item(ItemProps.TeddyBear(), "Teddy bear"), keys = Item(ItemProps.Keys(), "Keys", V(1.66f, .34f, 2.1f));
             ItemDefinition headphones = Item(ItemProps.Headphones(), "Headphones"), camera = Item(ItemProps.Camera(), "Cannot camera"), dryer = Item(ItemProps.HairDryer(), "Hair dryer");
             ItemDefinition banana = Item(ItemProps.Banana(), "Banana", default, Threat.Food), umbrella = Item(ItemProps.Umbrella(), "Umbrella");
             ItemDefinition cake = Item(ItemProps.Cake(), "Cake with nothing in it", default, Threat.Weapon);
@@ -192,10 +192,10 @@ namespace Wayc.EditorTools
             var story = LoadOrCreate<StoryDefinition>($"{Root}/Content/Story.asset");
             var journey = new (AirportDefinition airport, string letter, MissionDefinition free, MissionDefinition shift, int passengers)[]
             {
-                (malmo, "You start where everybody starts.", ordinary, first, 25),
-                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, hollywood, 25),
-                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, turnItOn, 30),
-                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, fruit, 25)
+                (malmo, "You start where everybody starts.", ordinary, first, Lineup.Ordinary),
+                (losAngeless, "You have been noticed. Mostly by the cleaner, but he spoke to somebody. The sun is included in your salary.", hollywood, hollywood, Lineup.Ordinary),
+                (london, "Los Angeless says you were adequate. Over there that is an insult.", turnItOn, turnItOn, Lineup.Ordinary),
+                (sydknee, "They need somebody who can tell a banana from a snake. We said that you could.", fruit, fruit, Lineup.Ordinary)
             };
             WriteStory(story, journey.Concat(Onwards(cast)).ToArray());
 
@@ -287,7 +287,7 @@ namespace Wayc.EditorTools
                 stop.FindPropertyRelative("rank").intValue = i / StopsPerRank;
                 // A better machine with every rank.
                 Set(journey[i].airport, ("machineLevel", 1 + i / StopsPerRank));
-                stop.FindPropertyRelative("passengers").intValue = journey[i].passengers;
+                stop.FindPropertyRelative("passengers").intValue = Lineup.Length(i, journey[i].passengers);
                 stop.FindPropertyRelative("free").objectReferenceValue = journey[i].free;
                 stop.FindPropertyRelative("shift").objectReferenceValue = journey[i].shift;
             }
@@ -355,62 +355,6 @@ namespace Wayc.EditorTools
             for (int i = 0; i < contraband.Length; i++) bad.GetArrayElementAtIndex(i).objectReferenceValue = contraband[i];
             data.ApplyModifiedPropertiesWithoutUndo();
             return passenger;
-        }
-
-        private static GameObject Suitcase()
-        {
-            const float width = 5.4f, depth = 3.6f, corner = .7f, wall = .08f, seam = 1.18f, top = 1.8f, floor = .2f;
-            var b = new PropBuilder("Suitcase");
-            Vector2[] outer = RoundedRect(width, depth, corner), inner = RoundedRect(width - 2 * wall, depth - 2 * wall, corner - wall);
-            Vector2[] rim = RoundedRect(width + .1f, depth + .1f, corner + .05f);
-
-            void Shell(Transform parent, float from, float to, float plateY)
-            {
-                float height = to - from;
-                b.Add(Ring(height, outer, inner), V(0, from + height / 2, 0), Palette.Luggage, smoothness: .5f, parent: parent).XRay(XRayMaterial.Other, .7f);
-                b.Add(Extrude(.06f, outer), V(0, plateY, 0), Palette.Luggage, smoothness: .5f, parent: parent).XRay(XRayMaterial.Other, .7f);
-            }
-
-            Shell(null, 0, seam, .03f);
-            b.Add(Extrude(.03f, inner), V(0, floor - .015f, 0), Palette.LuggageLining, smoothness: .05f).XRay(XRayMaterial.Other, .7f);
-            b.Add(Ring(.07f, rim, inner), V(0, seam, 0), Palette.Steel, smoothness: .75f, metallic: .8f).XRay(XRayMaterial.Metal, 3);
-            foreach (int side in new[] { -1, 1 })
-            {
-                // The telescopic handle runs under the floor, as it does in every cabin bag you have ever scanned.
-                b.Hidden(Cylinder(.045f, width - .6f, 10), V(0, .11f, side * .62f), V(0, 0, 90)).XRay(XRayMaterial.Metal, 3);
-                b.Hidden(Cylinder(.03f, width - .5f, 10), V(0, .11f, side * .62f), V(0, 0, 90)).XRay(XRayMaterial.Metal, -3);
-                b.Add(Cylinder(.2f, .16f, 20), V(-width / 2 - .02f, .24f, side * 1.05f), Palette.Shadow, V(90, 0, 0)).XRay(XRayMaterial.Other, 3);
-                b.Hidden(Cylinder(.05f, .3f, 10), V(-width / 2 - .02f, .24f, side * 1.05f), V(90, 0, 0)).XRay(XRayMaterial.Metal, 4);
-            }
-            b.Add(Extrude(.16f, Arch(1.3f, .36f, .11f)), V(0, .72f, -depth / 2), Palette.Shadow, V(0, 180, 0)).XRay(XRayMaterial.Other, 2);
-            foreach (int side in new[] { -1, 1 })
-                b.Add(RoundedBox(.5f, .34f, .1f, .05f), V(side * 1.7f, seam, -depth / 2 - .04f), Palette.Steel, default, .75f, .8f).XRay(XRayMaterial.Metal, 1.5f);
-
-            Transform lid = b.Pivot("Lid", V(0, seam + .035f, depth / 2));
-            Transform lidShell = new GameObject("Shell").transform;
-            lidShell.SetParent(lid, false);
-            lidShell.localPosition = V(0, -seam - .035f, -depth / 2);
-            Shell(lidShell, seam + .035f, top, top - .03f);
-            b.Add(Extrude(.02f, inner), V(0, top - .075f, 0), Palette.LuggageLining, smoothness: .05f, parent: lidShell);
-            foreach (float z in new[] { -.7f, 0, .7f })
-                b.Add(RoundedBox(4.1f, .1f, .2f, .05f), V(0, top, z), Palette.Luggage, smoothness: .5f, parent: lidShell).XRay(XRayMaterial.Other, .7f);
-
-            Transform net = b.Pivot("Net", V(0, top - .09f, 0));
-            net.SetParent(lid, true);
-            net.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
-            var shell = b.Root.AddComponent<BoxCollider>();
-            shell.center = V(0, top / 2, 0);
-            shell.size = V(width, top, depth);
-
-            Transform interior = b.Pivot("Interior", V(0, floor, 0));
-            var bag = new SerializedObject(b.Root.AddComponent<Bag>());
-            bag.FindProperty("interior").objectReferenceValue = interior;
-            bag.FindProperty("interiorSize").vector3Value = V(4.9f, 1.48f, 3.1f);
-            bag.FindProperty("lid").objectReferenceValue = lid;
-            bag.FindProperty("lidNet").objectReferenceValue = net;
-            bag.FindProperty("shell").objectReferenceValue = shell;
-            bag.ApplyModifiedPropertiesWithoutUndo();
-            return b.Save(PrefabFolder);
         }
 
         private static GameObject Machine(AirportDefinition airport, out Vector3 monitorPosition, out Vector2 monitorSize)
@@ -701,7 +645,7 @@ namespace Wayc.EditorTools
             var checkpoint = game.AddComponent<Checkpoint>();
             var surroundings = game.AddComponent<Surroundings>();
             Set(surroundings, ("first", airport), ("tv", tv), ("rig", rig));
-            Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("snapshot", snapshot), ("figurePrefab", figure), ("bagPrefab", Suitcase().GetComponent<Bag>()), ("trayPrefab", Tray().GetComponent<Tray>()),
+            Set(checkpoint, ("screen", DeviceScreen()), ("surroundings", surroundings), ("snapshot", snapshot), ("figurePrefab", figure), ("trayPrefab", Tray().GetComponent<Tray>()),
                 ("belt", belt), ("handling", handling), ("pointer", pointer), ("hud", hud), ("rig", rig), ("photo", booth),
                 ("sounds", sounds), ("scanner", scanner), ("machine", xray), ("arch", gate), ("bin", mouth),
                 ("lamps", machine.transform.Find("Lamp Metal")), ("monitor", monitor.transform));
@@ -709,6 +653,8 @@ namespace Wayc.EditorTools
             Set(menu, ("tv", tv), ("rig", rig), ("checkpoint", checkpoint), ("pointer", pointer), ("hud", hud), ("sounds", sounds),
                 ("tutorial", tutorial), ("story", story));
             var data = new SerializedObject(checkpoint);
+            Fill(data.FindProperty("bagPrefabs"), ItemProps.Suitcases(PrefabFolder + "/Bags", out int ordinary).Select(bag => bag.GetComponent<Bag>()).ToArray());
+            data.FindProperty("ordinaryBags").intValue = ordinary;
             Fill(data.FindProperty("kioskBooks"), new[]
             {
                 new Book("Hur jag lärde mig att andas", "Kristina Hysterisk"), new Book("Vem fan är Donald J Duck?", "Kristina Lögn"),
