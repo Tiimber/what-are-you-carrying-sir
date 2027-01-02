@@ -322,10 +322,16 @@ namespace Wayc.Game
         /// <summary>Somebody new, or somebody who has been here before. Nobody has the same phrase in their passport as anybody else today.</summary>
         private Person Meet(PassengerDefinition definition, SeededRandom random)
         {
-            if (definition.IsSomebody) return definition.CreatePerson(random);
-            if (now.Encounter == Encounter.None && regulars.Count > 0 && returned < Regular.PerShift && random.Chance(Regular.Chance))
+            if (definition.IsSomebody)
             {
-                now.Regular = regulars[random.Index(regulars.Count)];
+                Person known = definition.CreatePerson(random);
+                now.Regular = regulars.LastOrDefault(r => r.Is(known.Name));
+                return known;
+            }
+            List<Regular> strangers = regulars.Where(r => !r.IsSomebody).ToList();
+            if (now.Encounter == Encounter.None && strangers.Count > 0 && returned < Regular.PerShift && random.Chance(Regular.Chance))
+            {
+                now.Regular = strangers[random.Index(strangers.Count)];
                 regulars.Remove(now.Regular);
                 returned++;
                 now.Identity = now.Regular.Seed;
@@ -978,8 +984,8 @@ namespace Wayc.Game
         {
             InspectionResult result = who.Inspection.Finish();
             foreach (Consequence news in Log.Add(result, who.Person.Name)) hud.Announce(news.Severity > ShiftLog.MaxSeverity ? Draw(repeated) : Lines.Announcement(news.Mistake, news.Severity));
-            if (career && !who.Passenger.IsSomebody)
-                met.Add(Regular.Of(who.Identity, who.Inspection, result, mission.Airport.DisplayName, spec => mission.AllItems.First(i => i.Spec == spec).DisplayName));
+            if (career && !mission.IsYours(who.Passenger))
+                met.Add(Regular.Of(who.Identity, who.Inspection, result, mission.Airport.DisplayName, spec => mission.AllItems.First(i => i.Spec == spec).DisplayName, who.Passenger.IsSomebody ? who.Person.Name : ""));
             hud.ShowGrade(who.Person.Name, result);
             if (result.Mistakes.Count == 0) { sounds.Good(); Mutter(Grunt.Mhm, .15f); } else sounds.Bad();
             return result;

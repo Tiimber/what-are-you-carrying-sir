@@ -12,7 +12,7 @@ namespace Wayc.Game
 
         [SerializeField] private InputActionAsset actions;
         [SerializeField] private Hud hud;
-        private InputAction point, press, belt;
+        private InputAction point, press, belt, run, reverse;
         private Vector2 startedAt, last;
         private bool down, dragging;
 
@@ -24,7 +24,8 @@ namespace Wayc.Game
         public event Action<Verdict> VerdictPressed;
         public event Action<XRayMaterial> FilterPressed;
 
-        public float BeltKeys => belt.ReadValue<float>();
+        /// <summary>Space runs the belt, and shift makes it run backwards.</summary>
+        public float BeltKeys => !run.IsPressed() ? belt.ReadValue<float>() : reverse.IsPressed() ? -1 : 1;
 
         private void Awake()
         {
@@ -34,6 +35,8 @@ namespace Wayc.Game
             point = map.FindAction("Point", true);
             press = map.FindAction("Press", true);
             belt = map.FindAction("Belt", true);
+            run = map.FindAction("Run", true);
+            reverse = map.FindAction("Reverse", true);
             map.FindAction("Open", true).performed += _ => OpenPressed?.Invoke();
             map.FindAction("Back", true).performed += _ => BackPressed?.Invoke();
             map.FindAction("Continue", true).performed += _ => ContinuePressed?.Invoke();
@@ -56,6 +59,7 @@ namespace Wayc.Game
             foreach (string name in new[] { "Ok", "Tray", "Test", "Bin", "Police", "Open" })
                 hud.ShowKey(name.ToLowerInvariant(), actions.FindAction(name).GetBindingDisplayString());
             hud.ShowKey("forward", "Space");
+            hud.ShowKey("backward", "Shift + Space");
             hud.ShowKey("print", actions.FindAction("Print").GetBindingDisplayString());
             hud.ShowKey("sideView", actions.FindAction("Side view").GetBindingDisplayString());
             hud.ShowKey("stepBack", actions.FindAction("Zoom").GetBindingDisplayString());

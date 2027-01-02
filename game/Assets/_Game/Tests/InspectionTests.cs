@@ -86,14 +86,20 @@ namespace Wayc.Rules.Tests
         }
 
         [Test]
-        public void PoliceTakeOverWhatWasNotJudged()
+        public void NothingElseInTheBagMattersWhenThePoliceTakeOver()
         {
-            var inspection = new Inspection(new[] { Shirt, Knife, Soda }, Ordinary);
-            inspection.Judge(inspection.Items[0], Verdict.Bin);
-            inspection.Judge(inspection.Items[1], Verdict.Police);
-            Assert.Throws<InvalidOperationException>(() => inspection.Judge(inspection.Items[2], Verdict.Bin));
-            InspectionResult result = inspection.Finish();
-            Assert.AreEqual(MistakeKind.WrongConfiscation, result.Mistakes.Single().Kind);
+            Inspection Called(int guilty)
+            {
+                var inspection = new Inspection(new[] { Shirt, Knife, Soda, Laptop, Soda }, Ordinary);
+                inspection.Judge(inspection.Items[0], guilty == 0 ? Verdict.Undecided : Verdict.Bin);
+                inspection.Judge(inspection.Items[2], Verdict.Ok);
+                inspection.Judge(inspection.Items[3], Verdict.Ok);
+                inspection.Judge(inspection.Items[guilty], Verdict.Police);
+                Assert.Throws<InvalidOperationException>(() => inspection.Judge(inspection.Items[4], Verdict.Bin));
+                return inspection;
+            }
+            Assert.AreEqual(Grade.A, Called(1).Finish().Grade);
+            Assert.AreEqual(MistakeKind.FalseArrest, Called(0).Finish().Mistakes.Single().Kind, "but they must have been called for a reason");
         }
 
         [Test]

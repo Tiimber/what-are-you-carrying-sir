@@ -44,7 +44,7 @@ possible from the start:
 4. The player can open a bag, pick up an item, rotate it and look closer. Some
    items do something when inspected.
 5. Each item gets a verdict: **OK**, **bin**, **tray** (scan it again
-   separately) or **police**.
+   separately) or **police**. After a rightful call to the police, nothing else in that bag counts.
 6. A bag that leaves the belt is graded, A to F. An item that was never inspected counts
    as OK. The next passenger comes by itself.
 7. Mistakes have consequences: loudspeaker announcements that escalate each time. They are
@@ -94,6 +94,7 @@ tray, which goes back to the start and passes the machine again by itself. Nail 
 - The `OtherRoom` is for when you are still suspicious: from machine level 7, and only after an unclear answer about a powder or a pill (`Report.Unclear`). Right: they stay there and the queue gets shorter. Wrong: it costs time and nothing else, more for every time. Either they storm back and hold up the belt, or the
   officer from in there comes out and tells you off.
 - A `Regular` has met the officer before and remembers how it went. The profile keeps the last 12, as the number that everything about a person comes from, and up to three come back in a shift.
+  Those with a name of their own are kept by name and never forgotten.
 - `Lineup` decides who comes: everybody with a name once, in a random place, and random people in between. Nearly half
   of all passengers are `honest` and have nothing forbidden at all; with those who happen not to, it is about 70 %.
 - Airports are chosen on the `WorldMap` on the TV. Its land is dots in `Editor/WorldMap.txt`, made

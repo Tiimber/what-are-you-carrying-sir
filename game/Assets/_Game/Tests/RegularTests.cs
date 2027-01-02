@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 
 namespace Wayc.Rules.Tests
@@ -19,6 +21,18 @@ namespace Wayc.Rules.Tests
 
         [Test]
         public void RemembersWhatTheyLost() => Assert.That(After(Threat.Liquid, Verdict.Bin).Stamp, Does.Contain("Their Thing"));
+
+        [Test]
+        public void SomebodyWithANameIsNeverForgottenAndOnlyTheLastTimeCounts()
+        {
+            var profile = new Profile();
+            profile.Meet(new[] { new Regular(0, Past.Binned, "Malmo", "Water", "Rob, Mister"), new Regular(0, Past.Fine, "Malmo", "", "Lars") }.Concat(Enumerable.Range(1, 30).Select(i => new Regular(i, Past.Fine, "Malmo"))));
+            profile.Meet(profile.Regulars.Append(new Regular(0, Past.Arrested, "London", "", "Lars")));
+            List<Regular> loaded = Regular.Load(Regular.Save(profile.Regulars));
+            Assert.AreEqual(Regular.Most, loaded.Count(r => !r.IsSomebody));
+            Assert.AreEqual(Past.Binned, loaded.Single(r => r.Is("Rob, Mister")).Past);
+            Assert.AreEqual((Past.Arrested, "London"), (loaded.Single(r => r.Is("Lars")).Past, loaded.Single(r => r.Is("Lars")).Where));
+        }
 
         [Test]
         public void WhatCannotBeReadIsForgotten() => Assert.AreEqual(1, Regular.Load("nonsense;1,99,Malmo,;5,1,Malmo,Water;;x,1,a,b").Count);

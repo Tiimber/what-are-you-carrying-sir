@@ -6,7 +6,7 @@ namespace Wayc.Rules
     public enum Gesture { None, Startle, CoverEyes, Facepalm, Reach, ShakeHead, Lean, Surrender, Dance, Pose, Blown, Nod, Laugh }
 
     /// <summary>A sound somebody makes without saying anything.</summary>
-    public enum Grunt { Mhm, Hmm, Aha, Oh, Ooh, Oops, Ugh, Gasp, Laugh, Sigh, Tsk, Yawn, Chew, Gulp, Sip, Burp, Cough, Sniff, Hum }
+    public enum Grunt { Mhm, Hmm, Aha, Oh, Ooh, Oops, Ugh, Gasp, Laugh, Sigh, Yawn, Chew, Gulp, Sip, Burp, Cough, Sniff, Hum }
 
     /// <summary>
     /// How passengers behave when their things are handled. Only about what everybody can see already: nobody may give away
@@ -40,7 +40,7 @@ namespace Wayc.Rules
         /// <summary>What can be heard from somebody who does that. Null is nothing.</summary>
         public static Grunt? Sound(Gesture gesture) => gesture switch
         {
-            Gesture.Startle => Grunt.Gasp, Gesture.Surrender => Grunt.Gasp, Gesture.CoverEyes => Grunt.Ugh, Gesture.Facepalm => Grunt.Sigh, Gesture.ShakeHead => Grunt.Tsk,
+            Gesture.Startle => Grunt.Gasp, Gesture.Surrender => Grunt.Gasp, Gesture.CoverEyes => Grunt.Ugh, Gesture.Facepalm => Grunt.Sigh,
             Gesture.Lean => Grunt.Hmm, Gesture.Dance => Grunt.Hum, Gesture.Nod => Grunt.Mhm, Gesture.Laugh => Grunt.Laugh, _ => (Grunt?)null
         };
 
@@ -60,7 +60,6 @@ namespace Wayc.Rules
             Grunt.Gasp => "Gasp: a quick, frightened breath in.",
             Grunt.Laugh => "Ha-ha-ha! Short, and with a lot of voice, almost like words. Not only breath.",
             Grunt.Sigh => "Sigh: a long and tired one.",
-            Grunt.Tsk => "Tsk, tsk. With the tongue.",
             Grunt.Yawn => "Yawn with your voice on: aaah-oooh-ah. Not only breath.",
             Grunt.Chew => "Chew on something crunchy, close to the microphone.",
             Grunt.Gulp => "Gulp: drink three big mouthfuls of water.",

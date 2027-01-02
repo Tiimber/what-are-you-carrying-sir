@@ -16,13 +16,14 @@ namespace Wayc.Rules
         /// <summary>Whether there is nothing to lose.</summary>
         public bool IsEmpty => topics.Count == 0 && Career.Split(';').Take(5).All(n => n == "" || n == "0");
 
-        /// <summary>People who have met this officer, the latest last.</summary>
+        /// <summary>People who have met this officer, the latest last. Those there is only one of are never forgotten, and come first.</summary>
         public IReadOnlyList<Regular> Regulars { get; private set; } = Array.Empty<Regular>();
 
         public void Meet(IEnumerable<Regular> people)
         {
             List<Regular> all = people.ToList();
-            Regulars = all.Skip(Math.Max(0, all.Count - Regular.Most)).ToList();
+            List<Regular> strangers = all.Where(r => !r.IsSomebody).ToList();
+            Regulars = all.Where(r => r.IsSomebody).GroupBy(r => r.Name).Select(g => g.Last()).Concat(strangers.Skip(Math.Max(0, strangers.Count - Regular.Most))).ToList();
         }
 
         public void Learn(IEnumerable<string> learned) => topics.UnionWith(learned.Where(t => t.Length > 0));

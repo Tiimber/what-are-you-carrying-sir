@@ -224,7 +224,7 @@ namespace Wayc.EditorTools
 
             At("HongKong", "Hong Kong Check Laptop", "HKCL", 22.3f, 113.9f, "Scan 888", Palette.NeonPink, Palette.PaleMint, Halls.HongKong,
                 "Zurich thanks you for eleven days, four hours and nine seconds. In your next hotel, please take the washing in at night.",
-                Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Dummy, "Things that only look like a laptop", "We are called what we are called. An empty shell is a personal attack.")),
+                Rules(c.Weapons, c.Powders, c.Toys, c.Drinks, Police(Threat.Dummy, "Fake laptops", "Open it and turn it on. A real one shows something, if only that the battery is empty. If the screen stays black it is a fake. We are called what we are called, and take it personally.")),
                 new Shift { Name = "Low approach", Briefing = "Aircraft are coming in between the houses. If you are hit by a shirt, hand it in at gate 31.", Who = new[] { c.Commuter, c.Commuter, c.Extra, c.Shady, c.Commuter, c.Traveller, c.Collector } }),
 
             At("Galapagoslow", "Galápagoslow", "SLOOO", -.5f, -90.3f, "Darwin 1835", Palette.Turtle, Palette.Aqua, Halls.Galapagoslow,

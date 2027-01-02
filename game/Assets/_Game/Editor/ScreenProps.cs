@@ -173,8 +173,8 @@ namespace Wayc.EditorTools
             b.Add(Extrude(.006f, Ellipse(.88f, .88f, 48)), Vector3.zero, Palette.Steel, smoothness: .95f, metallic: .7f, parent: disc);
             b.Add(Extrude(.007f, Ellipse(.16f, .16f)), V(0, .002f, 0), Palette.Paper, smoothness: .1f, parent: disc);
             Disc(b, .025f);
-            b.Print("DIE VERY HARD", V(0, .008f, .27f), new Vector2(.75f, .2f), 1.6f, Palette.SodaRed, V(90, 4, 0), disc);
-            b.Print("copy of the copy", V(0, .008f, -.25f), new Vector2(.7f, .18f), 1.4f, Palette.MetalLamp, V(90, -5, 0), disc);
+            b.Print("DIE VERY\nHARD", V(0, .008f, .22f), new Vector2(.54f, .22f), 1.6f, Palette.SodaRed, V(90, 4, 0), disc);
+            b.Print("copy of\nthe copy", V(0, .008f, -.22f), new Vector2(.5f, .2f), 1.4f, Palette.MetalLamp, V(90, -5, 0), disc);
             return Trick(b, TrinketKind.Twist, disc);
         }
 

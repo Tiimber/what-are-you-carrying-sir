@@ -112,8 +112,8 @@ namespace Wayc.Rules
             var mistakes = new List<Mistake>();
             foreach (InspectedItem item in items)
             {
-                // Once the police take over, whatever was not judged is their problem.
-                if (PoliceCalled && item.Verdict == Verdict.Undecided) continue;
+                // Once the police take over, they go through all of it again. Nothing else in the bag matters, however it was judged.
+                if (PoliceCalled && item.Verdict != Verdict.Police) continue;
                 MistakeKind? mistake = MistakeWith(item);
                 if (mistake.HasValue) mistakes.Add(new Mistake(mistake.Value, item));
             }
