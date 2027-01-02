@@ -257,18 +257,19 @@ def make(line: dict, voices: list[dict]) -> None:
     for v in voices_of(line, voices):
         if v["speaker"] not in said:                # two voices may share a speaker
             now["step"] = f"turning it into person {len(said) + 1} of {all_of}"
-            said[v["speaker"]] = converted(spoken(key), v["speaker"])
+            said[v["speaker"]] = converted(spoken(key), v["speaker"], line["text"])
         a = sp.shift(said[v["speaker"]], v["tune"], v["tune"] * .6)
         sp.write(clip(v["id"], key), sp.loudspeaker(a) if v["id"] == "loudspeaker" else a)
     change(lambda d: d["clips"].__setitem__(key, target))
 
 
-def converted(source: Path, who: str) -> np.ndarray:
-    """The same words in somebody else's voice."""
+def converted(source: Path, who: str, text: str = "") -> np.ndarray:
+    """The same words in somebody else's voice. Changing it adds clicks of its own after the last word of the text."""
     work = PRIVATE / "work"
     sp.write(work / "from.wav", sp.clean(sp.read(source)))
     speaker.ask(source=str(work / "from.wav"), sample=str(speaker_sample(who)), out=str(work / "to.wav"))
-    return sp.clean(sp.read(work / "to.wav"))
+    a = sp.clean(sp.read(work / "to.wav"))
+    return sp.without_clicks(a, text) if text else a
 
 
 def make_accent(accent: dict, line: dict) -> None:
@@ -282,7 +283,7 @@ def make_accent(accent: dict, line: dict) -> None:
         now["step"] = f"the {who}"
         voice, file = f"{accent['id']}-{who}", accented(f"{accent['id']}-man", line["id"])
         if who == "woman" and accent["reading"] == "en":        # he has the accent, and keeps it when he is turned into her
-            sp.write(clip(voice, line["id"]), converted(file, accent["woman"]))
+            sp.write(clip(voice, line["id"]), converted(file, accent["woman"], line["text"]))
             continue
         file = accented(voice, line["id"])
         checks.append(speaker.ask(text=line["text"], say=read_as(accent, line, d), sample=str(speaker_sample(accent[who])),
@@ -301,7 +302,7 @@ def rest_accent(accent: dict, line: dict) -> None:
     now["step"] = "pauses between the sentences"
     check = speaker.ask(rest=str(man), text=line["text"], stray=STRAY, sample=str(speaker_sample(accent["man"])))
     if check.pop("changed"):
-        woman = converted(man, accent["woman"])
+        woman = converted(man, accent["woman"], line["text"])
         sp.write(clip(f"{accent['id']}-man", line["id"]), sp.clean(sp.read(man)))
         sp.write(clip(f"{accent['id']}-woman", line["id"]), woman)
     change(lambda d: d["check"].__setitem__(key, {**check, "rests": RESTS}))

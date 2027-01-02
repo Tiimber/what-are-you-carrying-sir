@@ -160,6 +160,30 @@ def without_ghost(a: np.ndarray, text: str) -> np.ndarray:
     return a
 
 
+def without_clicks(a: np.ndarray, text: str) -> np.ndarray:
+    """Cuts off clicks and hiss that come when the last word is over and it has been silent: what is too short or too weak to be a
+    word. A final "t" or "k" comes after a silence too, but a shorter one."""
+    hop = RATE // 200
+    n = len(a) // hop
+    if n < 40:
+        return a
+    level = np.sqrt(np.mean(a[:n * hop].reshape(n, hop) ** 2, axis=1) + 1e-12)
+    level /= np.percentile(level, 95)
+
+    def runs(on: np.ndarray) -> list[tuple[int, int]]:
+        edge = np.diff(np.concatenate([[0], on.astype(int), [0]]))
+        return list(zip(np.flatnonzero(edge == 1), np.flatnonzero(edge == -1)))
+    last = re.sub(r"[^a-z]", "", (text.lower().split() or [""])[-1])
+    pops = re.search(r"([ptkdbgcxq]|[ptkdbgc]e|ch|[ptkdbgc]e?s|ght)$", last)
+    word = max((end for start, end in runs(level > .06) if end - start >= 12), default=0)        # 60 ms of sound
+    for start, end in runs(level < .004):
+        if start >= word and end - start >= (26 if pops else 12) and end < n:
+            a = a[:(start + 8) * hop].copy()
+            a[-4 * hop:] *= np.linspace(1, 0, 4 * hop, dtype=np.float32)
+            break
+    return a
+
+
 # --- effects ---
 
 def shift(a: np.ndarray, pitch: float, head: float) -> np.ndarray:
@@ -438,7 +462,7 @@ def speak(text: str, say: str, sample: Path, lively: float, seed: int, reading: 
         a = trim(out)
         if a is None:
             continue
-        a, got, result, odd = ending(without_ghost(a, say), text, say, stray)
+        a, got, result, odd = ending(without_clicks(without_ghost(a, say), say), text, say, stray)
         points = max(score(text, got, len(a) / RATE), score(say, got, len(a) / RATE))
         if result == "spoiled":
             points = min(points, SPOILED)
